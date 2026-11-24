@@ -1,5 +1,5 @@
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
 import pytest
@@ -152,6 +152,32 @@ def test_a_poll_fetches_every_pr_it_polls_ahead_in_one_go(settings):
     _poll(settings, github=github)
 
     assert github.fetched_ahead == [[a_pr(23, REPO), a_pr(24, REPO)]]
+
+
+class _Moving:
+    def __init__(self, now: datetime) -> None:
+        self.now = now
+
+    def __call__(self) -> datetime:
+        return self.now
+
+
+class _SlowAhead(FakeGitHub):
+    def __init__(self, clock: _Moving) -> None:
+        super().__init__(account=GH_ACCOUNT)
+        self.clock = clock
+
+    def prefetch(self, prs):
+        super().prefetch(prs)
+        self.clock.now += timedelta(minutes=1)
+
+
+def test_a_poll_is_stamped_no_later_than_the_read_ahead_of_its_state(settings):
+    clock = _Moving(datetime(2026, 9, 24, 12, 0, tzinfo=timezone.utc))
+
+    poll = _poll(settings, github=_SlowAhead(clock), clock=clock)
+
+    assert poll.facts.polled_at == "2026-09-24T12:00:00Z"
 
 
 def test_a_poll_assembles_state(settings):
