@@ -4,12 +4,13 @@ from typing import Any
 import pytest
 
 from github_orchestrator.board_api.interface import NoticeCode
+from github_orchestrator.domain import IgnoredChecks, IgnoreFor
 from github_orchestrator.github import PullRequestState
 from github_orchestrator.github.fake import Check, FakeGitHub
 from tests.change_detection.support import failing, passing
 from tests.change_detection.support import seen as seen_by
 from tests.pr_manager.support import THE_PR, ServerPanel, polled, run_manager
-from tests.settings.support import disk_rerequests
+from tests.settings.support import disk_ci_ignores, disk_rerequests
 from tests.thread_records.support import disk_thread_records, keep, thread
 
 ASKED_AT = "2026-06-10T09:00:00Z"
@@ -25,6 +26,7 @@ class Poll:
     pending: tuple[str, ...] = ()
     at: str = POLLED_AT
     head: str = "sha1"
+    draft: bool = False
 
 
 @dataclass(frozen=True)
@@ -32,6 +34,7 @@ class Case:
     polls: tuple[Poll, ...] = (Poll(),)
     threads: tuple[dict[str, Any], ...] = ()
     queued: tuple[str, ...] = ("carol",)
+    ignoring: frozenset[str] = frozenset()
 
 
 def _thread(key, *, by="carol", state="resolved", opened_at="2026-06-10T10:00:00Z",
@@ -49,9 +52,12 @@ CHECKS_THEN_NONE = (Poll(head="sha0"), Poll(checks=()))
 
 
 def _seeded(settings, case):
+    if case.ignoring:
+        disk_ci_ignores(settings.data_dir).ignore(THE_PR, IgnoredChecks(case.ignoring),
+                                                  IgnoreFor.THIS_PR, case.polls[-1].head)
     polled(settings, *(seen_by(settings.config.gh_account, polled_at=each.at,
                                head_sha=each.head, checks=each.checks,
-                               pending_reviewers=each.pending)
+                               pending_reviewers=each.pending, draft=each.draft)
                        for each in case.polls))
     records = disk_thread_records(settings.threads_dir).of(THE_PR)
     for each in case.threads:
@@ -80,6 +86,16 @@ WAITING = ((), ("carol",))
                  id="ci pending waits"),
     pytest.param(Case(polls=(Poll(checks=(failing(),)),), threads=(SETTLED,)), WAITING,
                  id="ci failing waits"),
+    pytest.param(Case(polls=(Poll(draft=True),), threads=(SETTLED,)), WAITING,
+                 id="a draft waits"),
+    pytest.param(Case(polls=(Poll(draft=True, at=ASKED_AT), Poll()), threads=(SETTLED,)), ASKED,
+                 id="a draft made ready again asks"),
+    pytest.param(Case(polls=(Poll(checks=(failing("Vercel"),)),), threads=(SETTLED,),
+                      ignoring=frozenset({"Vercel"})), ASKED,
+                 id="every check ignored asks"),
+    pytest.param(Case(polls=(Poll(checks=(failing("Vercel"), RUNNING)),), threads=(SETTLED,),
+                      ignoring=frozenset({"Vercel"})), WAITING,
+                 id="a check still counted and pending waits"),
     pytest.param(Case(threads=(_thread("t1", accept="pending"),)), WAITING,
                  id="an accept pending waits"),
     pytest.param(Case(threads=(_thread("t1", accept="running"),)), WAITING,
@@ -124,6 +140,20 @@ WAITING = ((), ("carol",))
 def test_a_queued_reviewer_is_asked_once_the_fixes_are_pushed_and_ci_is_green(
         settings, tmp_path, case, answer):
     assert _after_a_tick(settings, tmp_path, case) == answer
+
+
+def test_a_manager_started_again_before_the_next_poll_does_not_ask_the_reviewer_twice(
+        settings, tmp_path):
+    rerequests = _seeded(settings, Case(threads=(SETTLED,)))
+    github = FakeGitHub()
+    github.add_pr(THE_PR, PullRequestState())
+    run_manager(settings, worktree=tmp_path, is_author=True, github=github)
+    github.add_pr(THE_PR, PullRequestState())
+
+    run_manager(settings, worktree=tmp_path, is_author=True, github=github)
+
+    assert github.pr_state(THE_PR).pending_reviewers == ()
+    assert rerequests.queued(THE_PR) == ("carol",)
 
 
 def test_a_re_request_github_refuses_says_why_in_the_notice_and_leaves_the_queue(settings,

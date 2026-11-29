@@ -28,7 +28,7 @@ def due(facts: Facts, conversations: Sequence[Conversation], queued: Sequence[st
     drop = tuple(login for login in queued
                  if login in facts.pending_reviewers
                  or (login in asked and _polled_since(facts.polled_at, asked[login])))
-    if not _pushed_and_green(facts, conversations):
+    if facts.draft or not _pushed_and_green(facts, conversations):
         return Due(ask=(), drop=drop)
     ask = tuple(login for login in queued
                 if login not in drop and login not in asked
@@ -51,7 +51,7 @@ def _pushed_and_green(facts: Facts, conversations: Sequence[Conversation]) -> bo
                                            if accept.state == OperationState.APPLIED)):
         return False
     if facts.had_checks:
-        return facts.ci_status is CiStatus.PASSING
+        return facts.ci_passed
     return facts.ci_status not in (CiStatus.FAILING, CiStatus.PENDING)
 
 

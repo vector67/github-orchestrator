@@ -235,6 +235,23 @@ def test_a_reviewer_queued_twice_is_held_once(switches):
     assert switches.rerequests.queued(a_pr(7, REPO)) == ("carol",)
 
 
+def test_a_reviewer_marked_asked_stays_queued_with_the_poll_it_was_asked_after(switches):
+    switches.rerequests.queue(a_pr(7, REPO), "octocat")
+    switches.rerequests.mark_asked(a_pr(7, REPO), "carol", "2026-06-10T11:00:00Z")
+    switches.rerequests.queue(a_pr(7, REPO), "carol")
+
+    assert switches.rerequests.queued(a_pr(7, REPO)) == ("octocat", "carol")
+    assert switches.rerequests.asked(a_pr(7, REPO)) == {"carol": "2026-06-10T11:00:00Z"}
+
+
+def test_a_dropped_reviewer_queued_again_is_not_yet_asked(switches):
+    switches.rerequests.mark_asked(a_pr(7, REPO), "carol", None)
+    switches.rerequests.drop(a_pr(7, REPO), "carol")
+    switches.rerequests.queue(a_pr(7, REPO), "carol")
+
+    assert switches.rerequests.asked(a_pr(7, REPO)) == {}
+
+
 def test_a_re_request_waits_on_its_own_pr_only(switches):
     switches.rerequests.queue(a_pr(7, REPO), "carol")
 

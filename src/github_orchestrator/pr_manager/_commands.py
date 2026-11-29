@@ -52,7 +52,6 @@ class ManagerCommands:
         self._notice: Notice | None = None
         self._notice_at = 0.0
         self._closed_at: float | None = None
-        self._asked: dict[str, str | None] = {}
 
     def obey(self, *, frozen: bool, agents_held: Callable[[], bool]) -> None:
         for pending in self._command_files.pending(self._config.pr):
@@ -253,12 +252,11 @@ class ManagerCommands:
         queued = self._rerequests.queued(pr)
         if not queued or facts is None or not facts.is_author:
             return
-        answer = due(facts, conversations, queued, self._asked)
+        answer = due(facts, conversations, queued, self._rerequests.asked(pr))
         for login in answer.drop:
             log.info("%s: %s is already asked to review on GitHub — off the re-request queue",
                      pr, login)
             self._rerequests.drop(pr, login)
-            self._asked.pop(login, None)
         for login in answer.ask:
             log.info("%s: pushed and green — re-requesting %s's review", pr, login)
             self._ask_again(login)
@@ -287,7 +285,6 @@ class ManagerCommands:
         if not self._yours_to_assign():
             return
         self._rerequests.drop(self._config.pr, login)
-        self._asked.pop(login, None)
         log.info("%s: re-request of %s cancelled", self._config.pr, login)
 
     def _send_rerequest_now(self, login: str) -> None:
@@ -300,11 +297,9 @@ class ManagerCommands:
         pr = self._config.pr
         if not self._assign_reviewers([login], None):
             self._rerequests.drop(pr, login)
-            self._asked.pop(login, None)
             return
         facts = self._change_detection.facts(pr)
-        self._rerequests.queue(pr, login)
-        self._asked[login] = facts.polled_at if facts is not None else None
+        self._rerequests.mark_asked(pr, login, None if facts is None else facts.polled_at)
 
     def _assign_when_ready(self, pick: ReviewerPick) -> None:
         pr = self._config.pr
