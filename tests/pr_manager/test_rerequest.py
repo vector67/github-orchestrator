@@ -4,12 +4,13 @@ from typing import Any
 import pytest
 
 from github_orchestrator.board_api.interface import NoticeCode
+from github_orchestrator.domain import IgnoredChecks, IgnoreFor
 from github_orchestrator.github import PullRequestState
 from github_orchestrator.github.fake import Check, FakeGitHub
 from tests.change_detection.support import failing, passing
 from tests.change_detection.support import seen as seen_by
 from tests.pr_manager.support import THE_PR, ServerPanel, polled, run_manager
-from tests.settings.support import disk_rerequests
+from tests.settings.support import disk_ci_ignores, disk_rerequests
 from tests.thread_records.support import disk_thread_records, keep, thread
 
 ASKED_AT = "2026-06-10T09:00:00Z"
@@ -32,6 +33,7 @@ class Case:
     polls: tuple[Poll, ...] = (Poll(),)
     threads: tuple[dict[str, Any], ...] = ()
     queued: tuple[str, ...] = ("carol",)
+    ignoring: frozenset[str] = frozenset()
 
 
 def _thread(key, *, by="carol", state="resolved", opened_at="2026-06-10T10:00:00Z",
@@ -49,6 +51,9 @@ CHECKS_THEN_NONE = (Poll(head="sha0"), Poll(checks=()))
 
 
 def _seeded(settings, case):
+    if case.ignoring:
+        disk_ci_ignores(settings.data_dir).ignore(THE_PR, IgnoredChecks(case.ignoring),
+                                                  IgnoreFor.THIS_PR, case.polls[-1].head)
     polled(settings, *(seen_by(settings.config.gh_account, polled_at=each.at,
                                head_sha=each.head, checks=each.checks,
                                pending_reviewers=each.pending)
@@ -80,6 +85,12 @@ WAITING = ((), ("carol",))
                  id="ci pending waits"),
     pytest.param(Case(polls=(Poll(checks=(failing(),)),), threads=(SETTLED,)), WAITING,
                  id="ci failing waits"),
+    pytest.param(Case(polls=(Poll(checks=(failing("Vercel"),)),), threads=(SETTLED,),
+                      ignoring=frozenset({"Vercel"})), ASKED,
+                 id="every check ignored asks"),
+    pytest.param(Case(polls=(Poll(checks=(failing("Vercel"), RUNNING)),), threads=(SETTLED,),
+                      ignoring=frozenset({"Vercel"})), WAITING,
+                 id="a check still counted and pending waits"),
     pytest.param(Case(threads=(_thread("t1", accept="pending"),)), WAITING,
                  id="an accept pending waits"),
     pytest.param(Case(threads=(_thread("t1", accept="running"),)), WAITING,

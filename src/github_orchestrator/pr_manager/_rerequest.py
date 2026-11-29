@@ -51,7 +51,7 @@ def _pushed_and_green(facts: Facts, conversations: Sequence[Conversation]) -> bo
                                            if accept.state == OperationState.APPLIED)):
         return False
     if facts.had_checks:
-        return facts.ci_status is CiStatus.PASSING
+        return facts.ci_passed
     return facts.ci_status not in (CiStatus.FAILING, CiStatus.PENDING)
 
 

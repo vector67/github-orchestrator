@@ -146,6 +146,15 @@ def test_a_check_ignored_after_the_poll_stops_counting_without_waiting_for_anoth
         ("Vercel", True, True), ("tests", False, False)]
 
 
+def test_a_pr_whose_every_check_is_ignored_counts_as_ci_passed(ignoring):
+    detection, ignores = ignoring
+    detection.advance(THE_PR, poll(pr_state(head_sha="sha1", checks=(failing("Vercel"),))), set())
+
+    ignores.ignore(THE_PR, IgnoredChecks(frozenset({"Vercel"})), IgnoreFor.THIS_PR, "sha1")
+
+    assert detection.facts(THE_PR).ci_passed is True
+
+
 def test_a_check_ignored_until_the_push_fails_the_pr_again_on_the_next_head(ignoring):
     detection, ignores = ignoring
     detection.advance(THE_PR, VERCEL_BLOCKED, set())

@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 
 from github_orchestrator.desktop import Badge
+from github_orchestrator.domain import IgnoredChecks, IgnoreFor
 from github_orchestrator.github import PullRequestState
 from github_orchestrator.github.fake import Check
 from github_orchestrator.pr_processes import ManagerPane
@@ -22,7 +23,7 @@ from tests.pr_event_queue.support import (
     queue_of,
 )
 from tests.pr_processes.support import a_worktree, checked_out
-from tests.settings.support import disk_dismissals
+from tests.settings.support import disk_ci_ignores, disk_dismissals
 from tests.watcher.support import watcher_over, watching
 
 REPO = "octocat/hello-world"
@@ -191,6 +192,19 @@ def test_a_pr_dismissed_until_ci_passes_opens_again_once_ci_passes(
     disk_dismissals(settings.data_dir).dismiss_until_ci_passes(THE_PR)
 
     _cycle(settings, world, copies, notifications, _ci_github(settings, conclusion="success"))
+
+    assert not dismissed_file(settings.dismissed_dir, THE_PR).exists()
+    assert world.manager(THE_PR) is ManagerPane.RUNNING
+
+
+def test_a_pr_dismissed_until_ci_passes_opens_again_once_every_check_is_ignored(
+        settings, world, copies, notifications, tmp_path):
+    checked_out(copies, tmp_path / EXPECTED, EXPECTED)
+    disk_dismissals(settings.data_dir).dismiss_until_ci_passes(THE_PR)
+    disk_ci_ignores(settings.data_dir).ignore(THE_PR, IgnoredChecks(frozenset({"tests"})),
+                                              IgnoreFor.THIS_PR, "sha1")
+
+    _cycle(settings, world, copies, notifications, _ci_github(settings, conclusion="failure"))
 
     assert not dismissed_file(settings.dismissed_dir, THE_PR).exists()
     assert world.manager(THE_PR) is ManagerPane.RUNNING

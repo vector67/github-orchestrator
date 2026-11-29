@@ -217,7 +217,9 @@ class Facts:
 
     @property
     def ci_passed(self) -> bool:
-        return self.ci_status is CiStatus.PASSING
+        if self.ci_status is CiStatus.PASSING:
+            return True
+        return bool(self.checks) and all(check.ignored for check in self.checks)
 
     @property
     def approved(self) -> bool:
