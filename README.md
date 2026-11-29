@@ -241,8 +241,8 @@ Runtime state lives under the resolved data dir; see
 
 `http://127.0.0.1:8720` is the hub, and where you start. Its home is the wall,
 every PR grouped by who has to move next. Opening one gives that PR's page with
-**Summary | Board | Dashboard | Terminal | Diff** tabs, and **Runs** lists the week's Claude runs
-under the watcher's health. [The hub](docs/how-to-use.md#the-hub) has the keys
+**Summary | Board | Dashboard | Terminal | Diff** tabs, **Runs** lists the week's Claude runs
+under the watcher's health, and **Terminals** lists every open terminal session. [The hub](docs/how-to-use.md#the-hub) has the keys
 and the rest. When a PR's worktree has diverged from origin, the Diff tab's
 timeline offers **Reset to origin**, or **Reset when the agent finishes** while
 an agent is working in it.
