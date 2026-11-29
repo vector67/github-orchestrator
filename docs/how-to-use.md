@@ -249,7 +249,7 @@ and every page's top bar says `Board font missing`, with the reason in its
 tooltip.
 
 `hub_port` (default 8720) is the port of the [hub](#the-hub), which serves the
-wall, each PR's page with its board, and the Runs page.
+wall, each PR's page with its board, the Runs page and the Terminals page.
 
 `hub_host` (default `"127.0.0.1"`) is the address the hub listens on. Set it to
 `"0.0.0.0"` to open the board from another device on your network, such as a
@@ -338,8 +338,10 @@ threads/          one record per review thread, with its lock and pending decisi
 thread-worktrees/ the worktree each thread's fix is built in
 transcripts/      append-only Claude stream-json, per PR
 runs.jsonl        one line per finished run, every PR
-summaries/        each PR's latest pr-summary, <n>.json, beside <n>/, the working
-                  folder its newest run left; lane.lock names the run in flight
+summaries/        each PR's latest pr-summary, <n>.json, the primer its last run
+                  wrote, <n>.primer.json, and what that run printed, <n>.run/;
+                  <n>/ is the working folder of a run in flight, removed when it
+                  ends, and lane.lock names that run. Closing the PR removes them all
 pr_managers/      one <n>.json per running agent manager: its pid and worktree
 harvest-extension/ the board's copy of the Harvest extension, once you set it up
 logs/             watcher.log, agent-manager.log, server.log, launchd.log,
@@ -361,9 +363,9 @@ watcher's health in one line.
   one PR's history. It holds what Claude printed that was not JSON (its stderr,
   mostly) and every git or GitHub call that failed and what it said.
 - `server.log`: the server, which serves the hub and every PR's board. Each line
-  reads `[<pid>]`, the worker that wrote it. It holds each board action that
-  failed with its traceback, each request refused (INFO) or failed (WARNING),
-  and errors the board's page hit in the browser, as
+  reads `[<pid>]`, the worker that wrote it. It holds every request with its
+  status and how long it took (INFO, or WARNING for a 5xx), each board action
+  that failed with its traceback, and errors the board's page hit in the browser, as
   `board page error in <where>`. `logs` does not tail it.
 - `gh_calls.csv`: one row per request `gh` made, with the time, the account,
   the method, the URL, `gh`'s exit code, the HTTP status and the body's size,
@@ -377,8 +379,7 @@ watcher's health in one line.
   finished Claude run with its exit code, cost and duration, and the full
   stream of what each run did.
 
-Set `log_level = "DEBUG"` to add every board request and every `gh` call's
-timing. `curl 127.0.0.1:8720/pr/<owner>/<name>/<number>/api/health` answers
+Set `log_level = "DEBUG"` to add every `gh` call's timing. `curl 127.0.0.1:8720/pr/<owner>/<name>/<number>/api/health` answers
 the pid of the server worker that served it, which is the pid on its lines in
 `server.log`.
 
@@ -446,7 +447,8 @@ move is something else, is red; on a PR you review nothing is. The chips are
 not the move, **N fixes to decide**, **N unsent** review comments, **N
 unresolved** GitHub threads, **N answered** of your threads, **N unpushed**
 commits (**diverged from origin** instead, with no count, when origin also holds
-commits the worktree lacks), **N queued** events, **approved**, **mentioned**, **detailed
+commits the worktree lacks), **N queued** events, **N terminals waiting** for you
+on the [Terminals page](#the-terminals-page), **approved**, **mentioned**, **detailed
 reviewer** (the PR description's `Detailed reviewer: @<login>` line names you)
 and **draft**. Hovering a chip says what it means. A run is
 named for what started it: CI fix, rebase on main, review, re-review, thread
@@ -473,14 +475,16 @@ day off.
 | `o`       | open the PR on GitHub                                                   |
 | `y`       | copy the PR's link                                                      |
 
-On a draft, `d` also offers `r`, until it is ready for review: the PR stays off
-the wall whatever events arrive, and comes back once GitHub says it is no longer
-a draft.
+While CI fails, `d` also offers `c`, until CI passes: the PR stays off the wall
+until CI passes. On a draft it also offers `r`, until it is ready for review:
+the PR stays off the wall whatever events arrive, and comes back once GitHub
+says it is no longer a draft. The dialog shows the command that reverses a
+dismissal, `github-orchestrator undismiss --repo <owner/name> <pr>`.
 
 Hold `/` to show the key on every button and link, on every page; releasing it
 hides them again.
 
-The bar at the top has **Wall**, **Runs** and **Setup**, the repo filter, and
+The bar at the top has **Wall**, **Runs**, **Terminals** and **Setup**, the repo filter, and
 the watcher's health. That reads `polled 14:02:11, 40s ago` while polls keep
 time and `no poll yet` before the first. In red it reads
 `no poll since <time>, <age> ago`, `can't reach GitHub, retrying each poll`
@@ -489,7 +493,9 @@ must fix (the error itself when the watcher knows no fix),
 `mentions search failing: <error>`,
 `in setup, polling nothing` or `config broken, polling nothing`. When the hub
 stops answering it reads `the board server is not answering`, or
-`the system is under heavy load` while the health check still answers. Beside
+`the system is under heavy load` while the health check still answers, or while
+a terminal session on the page has gone 5 seconds with its pings taking over 3
+seconds to come back. Beside
 it are today's runs,
 since local midnight, and what they cost. The wall reads the hub every five
 seconds.
@@ -522,6 +528,9 @@ wall's bar too, holds the theme, the [Harvest timer](#harvest-timer) switch,
 **Commit box sizing** for the Diff tab (Full, Minimal or Hidden),
 **Auto read** for marking commits read on their own,
 **Agent sessions** (below),
+**Names** for how the board names people (First name, Full name, the default,
+or Username; kept in this browser, in place of the retired `first_names_only`
+config key),
 **Terminal colours** for the Terminal tab and
 the watcher's last poll: a green dot, **Polled successfully** and how long ago,
 or a red dot and what went wrong when polls fail. **N mismatches** is the
@@ -557,7 +566,12 @@ back to the wall.
 
 The Summary tab is headed by the PR's title, how long ago it was opened, its
 commits, and the lines added and removed beside five squares, green and red
-for their shares and grey for the rest. Under that, the pr-summary plugin's latest summary of the PR
+for their shares and grey for the rest. Under it is the PR's description, with
+**Edit** and **Hide**; **Show description** beside the title brings it back.
+**Edit** opens the title and description, with Write and Preview tabs, and
+**Save** writes both to GitHub. A save is refused when either changed on GitHub
+since you opened them: GitHub's title and description show under yours, with
+**Save over GitHub's** and **Start again from GitHub's**. Under that, the pr-summary plugin's latest summary of the PR
 sits below a one-line strip. The strip says which state it is in: waiting for
 its turn (a PR you review) or a **Summarise** button (your own); running, with
 the head it reads, how long it has run and each witness ticked off as it
@@ -602,7 +616,9 @@ The band at the top has your move and why, and the buttons: **Open the Board**
 (`h`), **Carry on** (`c`), **Start a review agent** (`a`) when your move is to
 review or re-review, which starts the review agent a review request would, for
 when the automatic one went wrong, **Ready for review** (`r`, then `y`) on your
-own draft, which first lists what is still outstanding (nobody asked to review,
+own draft, which first lists what is still outstanding (a description starting
+with 🤖, first, until someone opens it with that list's **Show the description**
+or in the Summary tab's editor; nobody asked to review,
 unsent drafts, Board threads waiting on you, threads unresolved on GitHub that
 the Board has not resolved or does not track, failing CI, a needed rebase,
 unpushed commits and agent work) and then marks it ready on GitHub; while
@@ -620,15 +636,27 @@ waiting pick, and assigning when ready again replaces it, **Take over**
 (`⇧T`, then `y`) on someone else's PR, except one from a fork (see
 [A PR from a fork](#a-pr-from-a-fork)), after which the orchestrator treats it as yours:
 agents fix CI, rebase and answer its comments, the author's buttons appear, and
-the reviewer threads you had become your move, **Dismiss #N** (`d`, then `u`, `f`, or on a draft
-`r` until it is ready for review), which takes the PR off the wall, and **Close PR #N** (`⇧Q`, then `y`), which closes the PR on
+the reviewer threads you had become your move, **Dismiss #N** (`d`, then a
+choice as on [the wall](#the-wall)), which takes the PR off the wall, and **Close PR #N** (`⇧Q`, then `y`), which closes the PR on
 GitHub. On a PR you review with threads waiting on the author, **Check all
 threads for fixes** (`⇧F`) asks an agent, for each of them, whether the
 changes since your comment address it: Assumed done if they do, My move if
 not. **Set importance** opens Important (`i`), Normal (`n`) and Someday (`s`),
 which rank the PR on the wall (see [The wall](#the-wall)); until one is set
 the button carries a dot and the Dashboard tab's problem count includes it. **I nudged them** shows
-while the move is Nudge. Each button's tooltip says what
+while the move is Nudge.
+
+On your own PR, a decision that closes the last open thread of a reviewer's
+round asks whether to re-request their review, listing that round's comments and
+what became of each: **<decision> and re-request** (`r`) or **<decision> only**
+(`o`). While a reviewer is owed one, the move reads **Re-request review** and
+the band's button of that name (`e`) asks the same, with **Not yet** (`n`). A
+re-request waits in a queue: the manager asks the reviewer on GitHub once the
+fixes are pushed, CI is green and they hold no open thread, and drops it when
+GitHub already shows them asked. While one waits, the band has **Cancel** (`x`)
+and **Send now** (`s`).
+
+Each button's tooltip says what
 it does, or why it is held back. After Close, Ready for review and Take over,
 the toast offers the way back for eight seconds: **Reopen PR #N**, **Convert to
 draft** or **Hand back**. From the press, by button or key, the band is
@@ -636,8 +664,12 @@ faded, the pressed button says what it is doing and the others wait; Ready for
 review and Close stay that way, with a turning ring, until the dashboard shows
 the PR ready or closed. A command the manager refuses says why on the band, in
 red; a refused Close or Dismiss says so in a toast instead. The wall's rows do
-the same, with the word among the row's chips. `github-orchestrator undismiss --repo <owner/name> <pr>`
-reverses a dismissal. Under it are the Status, Since you last acted, System and Git blocks.
+the same, with the word among the row's chips. Under it are the Status, Since you last acted, System and Git blocks.
+While CI fails, the CI row has **Ignore CI**, which lists the checks to tick,
+or All checks, and how long to ignore them: until the next push, always on this
+PR, or always in this repo. Nothing changes on GitHub; the board stops asking
+you to fix the ticked checks, and the row reads **N ignored**, which opens the
+same dialog with **Stop ignoring**.
 Unpushed in the System block is the count behind the wall's unpushed chip,
 which reads **diverged from origin** instead when the worktree has diverged.
 The right pane shows the agent's notes from `agent-changes.md`, or Claude's
@@ -842,6 +874,16 @@ what it cost. A failed run, one that exited non-zero or that Claude reported as
 an error, is red; one Claude reported as an error that still exited 0 says
 `errored`. Clicking a run's PR opens that PR's Dashboard on Claude's output.
 A run on a PR the watcher no longer holds has no link.
+
+### The Terminals page
+
+`/terminals` on the hub, the **Terminals** link in the top bar, lists every
+terminal session open on any PR: whether it is working, waiting for you or idle,
+its PR, its command, its branch and how long it has been open. Clicking one
+shows its screen beside the list. Each session's actions menu opens its PR, its
+diff, the session in the PR's Terminal tab or full screen, a new shell in its
+worktree and, for one a thread opened, that thread; copies its worktree path or
+branch; and has **Close**, which asks first and hangs up its command.
 
 ### Notifications
 
@@ -1070,23 +1112,25 @@ model (`summary_model`, `haiku` by default; with `agents_enabled = false` the ro
 shows the comment's own first line instead). A card appears with that first line
 and the gist replaces it when the model answers, however long it takes: the pane
 never waits on it, so keys stay live while gists are being written. The third
-line says who opened the thread — their display name where GitHub has one — and
+line says who opened the thread — named as the gear's **Names** says — and
 what the row is doing: that it is outdated or how many replies it carries, what
 it is waiting for, how long the agent has been running and how many of its
 planned changes are done, the commit that landed, or a reply that would not
 post.
 
-Rows are for scanning. Reading and deciding happen in the panel, top to bottom:
-the square, the state and where the comment points, then the reviewer's name and
-how they left their review — requested changes, commented, approved; the
-whole thread, oldest first; a link to reply behind, which opens a box with a line
-under it saying where the reply goes; the code in the PR's own diff at the line
-the thread was left on;
-what the agent proposed — the state it is in and how many of its planned changes
-are done, its one-line summary, the steps with the file each touched, how
-confident it is and why, the files the fix touches with their plus and minus
-counts, and what it says of the tests — and the diff it wrote; and the buttons,
-pinned to the bottom over a rule, the first of them filled black.
+Rows are for scanning. Reading and deciding happen in the panel, in two rows of
+two columns. On the left of the first: the square, the state and where the
+comment points, then the reviewer's name and how they left their review —
+requested changes, commented, approved; the whole thread, oldest first; and a
+link to reply behind, which opens a box with a line under it saying where the
+reply goes. Beside them is the code in the PR's own diff at the line the thread
+was left on. Below a rule, on the left, is what the agent proposed — the state
+it is in and how many of its planned changes are done, its one-line summary, the
+steps with the file each touched, how confident it is and why, the files the fix
+touches with their plus and minus counts, and what it says of the tests — and
+beside it the diff it wrote, which starts with every file open and offers
+**Collapse all** and **Expand all**. A narrow panel stacks the columns. The
+buttons are pinned to the bottom over a rule, the first of them filled black.
 
 The board wears its own design system: the face `board_font_dir` names where it
 names one, black type on white, no radii and no shadows, hairlines between rows and
