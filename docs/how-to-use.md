@@ -652,7 +652,8 @@ what became of each: **<decision> and re-request** (`r`) or **<decision> only**
 (`o`). While a reviewer is owed one, the move reads **Re-request review** and
 the band's button of that name (`e`) asks the same, with **Not yet** (`n`). A
 re-request waits in a queue: the manager asks the reviewer on GitHub once the
-fixes are pushed, CI is green and they hold no open thread, and drops it when
+fixes are pushed, CI is green (a PR whose every check is ignored counts as
+green), the PR is not a draft and they hold no open thread, and drops it when
 GitHub already shows them asked. While one waits, the band has **Cancel** (`x`)
 and **Send now** (`s`).
 
