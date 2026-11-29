@@ -28,7 +28,7 @@ def due(facts: Facts, conversations: Sequence[Conversation], queued: Sequence[st
     drop = tuple(login for login in queued
                  if login in facts.pending_reviewers
                  or (login in asked and _polled_since(facts.polled_at, asked[login])))
-    if not _pushed_and_green(facts, conversations):
+    if facts.draft or not _pushed_and_green(facts, conversations):
         return Due(ask=(), drop=drop)
     ask = tuple(login for login in queued
                 if login not in drop and login not in asked

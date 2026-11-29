@@ -26,6 +26,7 @@ class Poll:
     pending: tuple[str, ...] = ()
     at: str = POLLED_AT
     head: str = "sha1"
+    draft: bool = False
 
 
 @dataclass(frozen=True)
@@ -56,7 +57,7 @@ def _seeded(settings, case):
                                                   IgnoreFor.THIS_PR, case.polls[-1].head)
     polled(settings, *(seen_by(settings.config.gh_account, polled_at=each.at,
                                head_sha=each.head, checks=each.checks,
-                               pending_reviewers=each.pending)
+                               pending_reviewers=each.pending, draft=each.draft)
                        for each in case.polls))
     records = disk_thread_records(settings.threads_dir).of(THE_PR)
     for each in case.threads:
@@ -85,6 +86,10 @@ WAITING = ((), ("carol",))
                  id="ci pending waits"),
     pytest.param(Case(polls=(Poll(checks=(failing(),)),), threads=(SETTLED,)), WAITING,
                  id="ci failing waits"),
+    pytest.param(Case(polls=(Poll(draft=True),), threads=(SETTLED,)), WAITING,
+                 id="a draft waits"),
+    pytest.param(Case(polls=(Poll(draft=True, at=ASKED_AT), Poll()), threads=(SETTLED,)), ASKED,
+                 id="a draft made ready again asks"),
     pytest.param(Case(polls=(Poll(checks=(failing("Vercel"),)),), threads=(SETTLED,),
                       ignoring=frozenset({"Vercel"})), ASKED,
                  id="every check ignored asks"),
