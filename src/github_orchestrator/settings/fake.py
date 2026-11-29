@@ -82,6 +82,7 @@ class FakeReviewerPicks:
 class FakeRerequests:
     def __init__(self) -> None:
         self._queued: dict[Pr, tuple[str, ...]] = {}
+        self._asked: dict[Pr, dict[str, str | None]] = {}
 
     def queued(self, pr: Pr) -> tuple[str, ...]:
         return self._queued.get(pr, ())
@@ -90,11 +91,20 @@ class FakeRerequests:
         if login not in self.queued(pr):
             self._queued[pr] = (*self.queued(pr), login)
 
+    def asked(self, pr: Pr) -> dict[str, str | None]:
+        return dict(self._asked.get(pr, {}))
+
+    def mark_asked(self, pr: Pr, login: str, polled_at: str | None) -> None:
+        self.queue(pr, login)
+        self._asked[pr] = {**self.asked(pr), login: polled_at}
+
     def drop(self, pr: Pr, login: str) -> None:
         self._queued[pr] = tuple(each for each in self.queued(pr) if each != login)
+        self._asked.get(pr, {}).pop(login, None)
 
     def forget(self, pr: Pr) -> bool:
         self._queued.pop(pr, None)
+        self._asked.pop(pr, None)
         return True
 
 

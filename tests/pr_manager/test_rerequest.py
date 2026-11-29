@@ -142,6 +142,20 @@ def test_a_queued_reviewer_is_asked_once_the_fixes_are_pushed_and_ci_is_green(
     assert _after_a_tick(settings, tmp_path, case) == answer
 
 
+def test_a_manager_started_again_before_the_next_poll_does_not_ask_the_reviewer_twice(
+        settings, tmp_path):
+    rerequests = _seeded(settings, Case(threads=(SETTLED,)))
+    github = FakeGitHub()
+    github.add_pr(THE_PR, PullRequestState())
+    run_manager(settings, worktree=tmp_path, is_author=True, github=github)
+    github.add_pr(THE_PR, PullRequestState())
+
+    run_manager(settings, worktree=tmp_path, is_author=True, github=github)
+
+    assert github.pr_state(THE_PR).pending_reviewers == ()
+    assert rerequests.queued(THE_PR) == ("carol",)
+
+
 def test_a_re_request_github_refuses_says_why_in_the_notice_and_leaves_the_queue(settings,
                                                                                  tmp_path):
     rerequests = _seeded(settings, Case(threads=(SETTLED,)))

@@ -198,32 +198,46 @@ class JsonFileRerequests:
         self._rerequests_dir = rerequests_dir
 
     def queued(self, pr: Pr) -> tuple[str, ...]:
-        try:
-            return tuple(json.loads(self._path(pr).read_text())["reviewers"])
-        except FileNotFoundError:
-            return ()
-        except (OSError, ValueError, KeyError, TypeError):
-            log.warning("%s: unreadable re-request queue at %s", pr, self._path(pr), exc_info=True)
-            return ()
+        return self._read(pr)[0]
 
     def queue(self, pr: Pr, login: str) -> None:
-        queued = self.queued(pr)
+        queued, asked = self._read(pr)
         if login not in queued:
-            self._write(pr, (*queued, login))
+            self._write(pr, (*queued, login), asked)
+
+    def asked(self, pr: Pr) -> dict[str, str | None]:
+        return self._read(pr)[1]
+
+    def mark_asked(self, pr: Pr, login: str, polled_at: str | None) -> None:
+        queued, asked = self._read(pr)
+        self._write(pr, queued if login in queued else (*queued, login),
+                    {**asked, login: polled_at})
 
     def drop(self, pr: Pr, login: str) -> None:
-        queued = self.queued(pr)
-        if login in queued:
-            self._write(pr, tuple(each for each in queued if each != login))
+        queued, asked = self._read(pr)
+        if login in queued or login in asked:
+            self._write(pr, tuple(each for each in queued if each != login),
+                        {each: at for each, at in asked.items() if each != login})
 
     def forget(self, pr: Pr) -> bool:
         return _remove(pr, self._path(pr))
 
-    def _write(self, pr: Pr, reviewers: tuple[str, ...]) -> None:
+    def _read(self, pr: Pr) -> tuple[tuple[str, ...], dict[str, str | None]]:
+        try:
+            fields = json.loads(self._path(pr).read_text())
+            return tuple(fields["reviewers"]), dict(fields.get("asked", {}))
+        except FileNotFoundError:
+            return (), {}
+        except (OSError, ValueError, KeyError, TypeError):
+            log.warning("%s: unreadable re-request queue at %s", pr, self._path(pr), exc_info=True)
+            return (), {}
+
+    def _write(self, pr: Pr, reviewers: tuple[str, ...], asked: dict[str, str | None]) -> None:
         if not reviewers:
             self.forget(pr)
             return
-        write_atomically(self._path(pr), json.dumps({"reviewers": list(reviewers)}).encode())
+        write_atomically(self._path(pr), json.dumps(
+            {"reviewers": list(reviewers), "asked": asked}).encode())
 
     def _path(self, pr: Pr) -> Path:
         return repo_subdir(self._rerequests_dir, pr.repo) / f"{pr.number}.json"
