@@ -196,6 +196,33 @@ def test_a_pr_dismissed_until_ci_passes_opens_again_once_ci_passes(
     assert world.manager(THE_PR) is ManagerPane.RUNNING
 
 
+def test_a_ci_failure_queued_while_dismissed_until_ci_passes_is_dropped_once_ci_passes(
+        settings, world, copies, notifications, tmp_path):
+    checked_out(copies, tmp_path / EXPECTED, EXPECTED)
+    disk_dismissals(settings.data_dir).dismiss_until_ci_passes(THE_PR)
+    queue = disk_event_queue(settings.queues_dir)
+    queue.add(THE_PR, ci_failed("tests"))
+    queue.add(THE_PR, mergeable())
+
+    _cycle(settings, world, copies, notifications, _ci_github(settings, conclusion="success"))
+
+    waiting = [event.kind for event in pending_of(queue, THE_PR)]
+    assert "ci-failed" not in waiting
+    assert "became-mergeable" in waiting
+
+
+def test_a_ci_failure_queued_while_ci_still_fails_waits_out_the_dismissal(
+        settings, world, copies, notifications, tmp_path):
+    checked_out(copies, tmp_path / EXPECTED, EXPECTED)
+    disk_dismissals(settings.data_dir).dismiss_until_ci_passes(THE_PR)
+    queue = disk_event_queue(settings.queues_dir)
+    queue.add(THE_PR, ci_failed("tests"))
+
+    _cycle(settings, world, copies, notifications, _ci_github(settings, conclusion="failure"))
+
+    assert [event.kind for event in pending_of(queue, THE_PR)] == ["ci-failed"]
+
+
 def test_a_dead_manager_is_started_again_in_its_window(settings, world, copies, notifications, archiving):
     manager = _window(world, copies, running=False, path=archiving)
 

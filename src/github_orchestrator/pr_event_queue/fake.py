@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
-from github_orchestrator.change_detection import PrClosed, PrEvent
+from github_orchestrator.change_detection import CiFailed, PrClosed, PrEvent
 from github_orchestrator.conversation import ThreadActivity
 from github_orchestrator.domain import Pr, Repo
 from github_orchestrator.pr_event_queue._responses import (
@@ -164,10 +164,16 @@ class FakePrEventQueue:
             queue.in_flight = []
 
     def withdraw_close(self, pr: Pr) -> None:
+        self._withdraw(pr, PrClosed)
+
+    def withdraw_ci_failures(self, pr: Pr) -> None:
+        self._withdraw(pr, CiFailed)
+
+    def _withdraw(self, pr: Pr, kind: type[PrEvent]) -> None:
         queue = self._queues.get(pr)
         if queue is not None:
             queue.pending = [held for held in queue.pending
-                             if not isinstance(held.event, PrClosed)]
+                             if not isinstance(held.event, kind)]
 
     def forget(self, pr: Pr) -> bool:
         self._queues.pop(pr, None)

@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Optional
 
-from github_orchestrator.change_detection import PrClosed, PrEvent
+from github_orchestrator.change_detection import CiFailed, PrClosed, PrEvent
 from github_orchestrator.conversation import ThreadActivity
 from github_orchestrator.domain import Pr, Repo
 from github_orchestrator.pr_event_queue._responses import (
@@ -254,13 +254,13 @@ def drop_in_flight(queues_dir: Path, pr: Pr) -> None:
             logger.warning("Failed to remove %s", processing_file, exc_info=True)
 
 
-def withdraw_close(queues_dir: Path, pr: Pr) -> None:
+def withdraw(queues_dir: Path, pr: Pr, kind: type[PrEvent]) -> None:
     for file in _queue_dir_for_pr(queues_dir, pr).glob(f"*{_PENDING}"):
         try:
-            if isinstance(_load(file), PrClosed):
+            if isinstance(_load(file), kind):
                 file.unlink()
         except (Unreadable, OSError):
-            logger.warning("Could not withdraw the close in %s", file, exc_info=True)
+            logger.warning("Could not withdraw the %s in %s", kind.kind, file, exc_info=True)
 
 
 def mark_torn_down(queues_dir: Path, pr: Pr) -> None:
@@ -384,7 +384,10 @@ class DiskPrEventQueue:
         drop_in_flight(self._queues_dir, pr)
 
     def withdraw_close(self, pr: Pr) -> None:
-        withdraw_close(self._queues_dir, pr)
+        withdraw(self._queues_dir, pr, PrClosed)
+
+    def withdraw_ci_failures(self, pr: Pr) -> None:
+        withdraw(self._queues_dir, pr, CiFailed)
 
     def forget(self, pr: Pr) -> bool:
         queue_dir = _queue_dir_for_pr(self._queues_dir, pr)

@@ -243,6 +243,23 @@ def test_withdrawing_a_close_from_a_pr_with_no_queue_does_nothing(event_queue):
     assert pending_of(event_queue, THE_PR) == []
 
 
+def test_withdrawing_ci_failures_keeps_every_other_event(event_queue):
+    event_queue.add(THE_PR, ci_failed("lint"))
+    event_queue.add(THE_PR, mergeable())
+    event_queue.add(THE_PR, ci_failed("unit").retried("exit 1"))
+    event_queue.add_thread_activity(THE_PR, activity("t1"))
+
+    event_queue.withdraw_ci_failures(THE_PR)
+
+    assert kinds(pending_of(event_queue, THE_PR)) == ["became-mergeable", "thread-activity"]
+
+
+def test_withdrawing_ci_failures_from_a_pr_with_no_queue_does_nothing(event_queue):
+    event_queue.withdraw_ci_failures(THE_PR)
+
+    assert pending_of(event_queue, THE_PR) == []
+
+
 def test_a_pr_never_added_to_has_nothing_waiting(event_queue):
     assert event_queue.waiting(THE_PR) == Waiting(count=0, closing=False,
                                                   failed_checks=frozenset())

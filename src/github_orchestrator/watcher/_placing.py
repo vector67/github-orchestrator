@@ -3,7 +3,7 @@ from pathlib import Path
 from typing import Protocol
 
 from github_orchestrator.change_detection import ChangeDetection
-from github_orchestrator.domain import Pr, UtcClock
+from github_orchestrator.domain import DismissUntil, Pr, UtcClock
 from github_orchestrator.pr_event_queue import Queues, Worklist
 from github_orchestrator.pr_processes import ManagerPane, PrProcesses
 from github_orchestrator.settings import Dismissals
@@ -35,10 +35,12 @@ class WindowPlacement:
 
     def ensure(self, pr: Pr, *, fetch: bool = False, for_a_mention: bool = False) -> None:
         facts = self._change_detection.facts(pr)
+        ci_passing = facts is not None and facts.ci_passed
+        if ci_passing and self._dismissals.dismissal(pr) is DismissUntil.CI_PASSES:
+            self._worklist.withdraw_ci_failures(pr)
         if not for_a_mention and self._dismissals.is_hidden(
                 pr, events_waiting=bool(self._worklist.waiting(pr).count),
-                draft=facts is None or facts.draft,
-                ci_passing=facts is not None and facts.ci_passed):
+                draft=facts is None or facts.draft, ci_passing=ci_passing):
             if (not self._dismissals.is_dismissed_forever(pr)
                     and self._pr_processes.manager(pr) is ManagerPane.EXITED):
                 log.info("ensure_pr_window %s: dismissed and its manager has exited; "
