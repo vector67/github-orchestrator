@@ -209,11 +209,12 @@ class PollingWatcher:
             count += 1
         return count
 
-    def _fetch(self, pr: Pr, review_requested: bool) -> Fetched:
+    def _fetch(self, pr: Pr, review_requested: bool, read_from: datetime) -> Fetched:
         log.debug("Polling %s (review_requested=%s)", pr, review_requested)
         return fetch_pr_state(self._pull_requests, self._conversation_managers, pr,
                               review_requested=review_requested,
-                              mentioned=pr in self._mentioned or pr in self._unbuilt)
+                              mentioned=pr in self._mentioned or pr in self._unbuilt,
+                              read_from=read_from)
 
     def _advance(self, pr: Pr, fetched: Fetched) -> tuple[int, bool]:
         pending_ci_checks = set(self._worklist.waiting(pr).failed_checks)
@@ -316,13 +317,14 @@ class PollingWatcher:
 
     def _poll_all_prs(self, to_poll: dict[Pr, bool]) -> int:
         total_events = 0
+        read_from = self._clock()
         self._pull_requests.prefetch(list(to_poll))
 
         moved_heads: set[Pr] = set()
         reviewed: dict[Pr, Facts] = {}
         with ThreadPoolExecutor(max_workers=8) as pool:
             futures = {
-                pool.submit(self._fetch, pr, review_requested): pr
+                pool.submit(self._fetch, pr, review_requested, read_from): pr
                 for pr, review_requested in to_poll.items()
             }
             for future in as_completed(futures):
