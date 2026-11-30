@@ -12,6 +12,7 @@ import {
 import {
   ONE_PR_READ,
   heldPr,
+  shelved,
   setupFakeBoard,
   thread,
 } from 'frontend/tests/helpers/fake-board';
@@ -292,7 +293,7 @@ module('Acceptance | hub', function (hooks) {
   test('a wall saved in a shape the page cannot replay is dropped and reported, and the hub starts from its list', async function (assert) {
     localStorage.setItem(
       'hub-pull-requests',
-      JSON.stringify({
+      shelved({
         watching: ['o/r'],
         groups: [],
         pull_requests: [
@@ -328,7 +329,7 @@ module('Acceptance | hub', function (hooks) {
     const saved = heldPr({ number: 5 });
     localStorage.setItem(
       'hub-pull-requests',
-      JSON.stringify({
+      shelved({
         watching: ['o/r'],
         groups: [],
         pull_requests: [

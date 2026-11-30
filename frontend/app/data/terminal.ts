@@ -82,6 +82,8 @@ export class Session {
   private nextPing = 0;
   private answered = false;
   private slowSince: number | null = null;
+  private replaying = false;
+  private parsingReplay = false;
 
   constructor(
     listed: TerminalSession,
@@ -105,7 +107,9 @@ export class Session {
     this.screen.loadAddon(this.fit);
     this.screen.onRender(() => this.sampleSoon());
     this.socket = this.connect(address);
-    this.screen.onData((typed) => this.send(ENCODER.encode(typed)));
+    this.screen.onData((typed) => {
+      if (!this.parsingReplay) this.send(ENCODER.encode(typed));
+    });
     this.screen.onBinary((typed) => this.send(bytesOf(typed)));
     this.screen.onResize(() => this.sendSize());
     this.screen.attachCustomKeyEventHandler((event) => {
@@ -240,8 +244,10 @@ export class Session {
 
   private connected(): void {
     this.standing = 'live';
+    this.replaying = true;
     this.sendSize();
     this.startPinging();
+    this.ping();
   }
 
   private startPinging(): void {
@@ -274,18 +280,25 @@ export class Session {
 
   private ponged(id: number): void {
     this.answered = true;
+    this.replaying = false;
     this.pings = this.pings.filter((one) => one.id > id);
   }
 
   private heard(data: unknown): void {
     if (data instanceof ArrayBuffer) {
       this.shown += data.byteLength;
-      this.screen.write(new Uint8Array(data));
+      if (this.replaying) this.replay(new Uint8Array(data));
+      else this.screen.write(new Uint8Array(data));
     } else if (typeof data === 'string') {
       const { exit_code, pong } = said(data);
       if (typeof pong === 'number') this.ponged(pong);
       else this.exitCode = typeof exit_code === 'number' ? exit_code : null;
     }
+  }
+
+  private replay(bytes: Uint8Array): void {
+    this.screen.write('', () => (this.parsingReplay = true));
+    this.screen.write(bytes, () => (this.parsingReplay = false));
   }
 
   resume(): void {

@@ -622,6 +622,14 @@ export function outstandingMention(
   };
 }
 
+export function shelved(
+  wall: object,
+  hub: { account?: string; config_path?: string } = {},
+): string {
+  const { account, config_path } = runLedger().watcher;
+  return JSON.stringify({ ...wall, hub: { account, config_path, ...hub } });
+}
+
 export function runLedger(
   over: {
     watcher?: Partial<WatcherHealth>;
@@ -924,6 +932,7 @@ export class FakeBoard {
   opensOutside = false;
   opensLater = false;
   sockets: FakeSocket[] = [];
+  socketsAnswerPings = true;
 
   private madeSessions = 0;
   private draining: Draining[] = [];
@@ -982,6 +991,7 @@ export class FakeBoard {
     const where = new URL(String(url));
     const session = decodeURIComponent(SOCKET.exec(where.pathname)?.[1] ?? '');
     const socket = new FakeSocket(String(url), session);
+    socket.answersPings = this.socketsAnswerPings;
     this.sockets.push(socket);
     void Promise.resolve().then(() => {
       if (this.terminalSessions.some((one) => one.id === session)) {

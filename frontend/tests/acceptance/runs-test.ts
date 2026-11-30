@@ -4,6 +4,7 @@ import { click, currentURL, find, findAll, visit } from '@ember/test-helpers';
 import {
   finishedRun,
   heldPr,
+  shelved,
   runLedger,
   setupFakeBoard,
   WALL_GROUPS,
@@ -306,7 +307,7 @@ module('Acceptance | runs', function (hooks) {
     onTheHub();
     localStorage.setItem(
       'hub-pull-requests',
-      JSON.stringify({
+      shelved({
         watching: 'acme/gadgets',
         groups: WALL_GROUPS,
         pull_requests: [],

@@ -430,14 +430,28 @@ type ShelvedBeforeManyRepos = Omit<HeldPullRequests, 'watching'> & {
 
 type ShelvedGroup = WallGroup | { group: WallGroup };
 
-function unshelved(): HeldPullRequests | null {
+type ShelvedHub = Pick<WatcherHealth, 'account' | 'config_path'>;
+
+function hubOf(watcher: WatcherHealth | null): ShelvedHub | null {
+  return watcher
+    ? { account: watcher.account, config_path: watcher.config_path }
+    : null;
+}
+
+function unshelved(hub: ShelvedHub): HeldPullRequests | null {
   return recalledAs(
     SHELVED_WALL,
     (kept) => {
       const held = kept as Omit<
         HeldPullRequests | ShelvedBeforeManyRepos,
         'groups'
-      > & { groups: ShelvedGroup[] };
+      > & { groups: ShelvedGroup[]; hub?: ShelvedHub };
+      if (
+        held.hub?.account !== hub.account ||
+        held.hub.config_path !== hub.config_path
+      ) {
+        return null;
+      }
       const threaded = held.pull_requests.every(
         (row) =>
           Array.isArray(row.dashboard.threads as unknown) &&
@@ -457,8 +471,8 @@ function unshelved(): HeldPullRequests | null {
   );
 }
 
-function shelve(held: HeldPullRequests): void {
-  keep(SHELVED_WALL, JSON.stringify(held));
+function shelve(held: HeldPullRequests, hub: ShelvedHub | null): void {
+  keep(SHELVED_WALL, JSON.stringify({ ...held, hub }));
 }
 
 function unshelve(): void {
@@ -540,8 +554,6 @@ export default class StoreService extends Service {
 
   constructor(owner: Owner) {
     super(owner);
-    const held = unshelved();
-    if (held) this.replayShelf(held);
     this.router.on('routeDidChange', () => {
       const asked = askedIn(this.router);
       if (asked && asked !== this.remembered) this.keepChosen(asked);
@@ -959,6 +971,7 @@ export default class StoreService extends Service {
       const { watcher, ...health } = await fetched<Health>(path);
       this.health = health;
       if (watcher) this.watcher = watcher;
+      this.replayShelfOf(hubOf(this.watcher));
       return true;
     } catch (trouble) {
       void reportError('health', trouble);
@@ -2487,6 +2500,12 @@ export default class StoreService extends Service {
     }
   }
 
+  private replayShelfOf(hub: ShelvedHub | null): void {
+    if (this.groups !== null || hub === null) return;
+    const held = unshelved(hub);
+    if (held) this.replayShelf(held);
+  }
+
   private replayShelf(held: HeldPullRequests): void {
     try {
       this.takeWall(held);
@@ -2514,7 +2533,7 @@ export default class StoreService extends Service {
       this.joins = joins;
       throw trouble;
     }
-    shelve(held);
+    shelve(held, hubOf(this.watcher));
   }
 
   private applyWall(held: HeldPullRequests): void {

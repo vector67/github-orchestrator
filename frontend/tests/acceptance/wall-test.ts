@@ -25,6 +25,7 @@ import {
   heldPr,
   runLedger,
   setupFakeBoard,
+  shelved,
   thread,
   threadRow as row,
   unpushed,
@@ -66,6 +67,13 @@ module('Acceptance | wall', function (hooks) {
       pull_requests: held,
       ...over,
     });
+  }
+
+  function shelvedWallOf(
+    held: unknown[],
+    over: Record<string, unknown> = {},
+  ): string {
+    return shelved(JSON.parse(wallOf(held, over)) as object);
   }
 
   function withoutDashboard(number: number): Partial<HeldPullRequest> {
@@ -119,7 +127,7 @@ module('Acceptance | wall', function (hooks) {
       heldPr().dashboard;
     localStorage.setItem(
       'hub-pull-requests',
-      JSON.stringify({
+      shelved({
         watching: ['o/r'],
         groups: [],
         pull_requests: [
@@ -146,17 +154,17 @@ module('Acceptance | wall', function (hooks) {
   });
 
   test('a wall shelved while notices were sentences does not stop the hub opening', async function (assert) {
-    const shelved = heldPr();
+    const kept = heldPr();
     localStorage.setItem(
       'hub-pull-requests',
-      JSON.stringify({
+      shelved({
         watching: ['o/r'],
         groups: [],
         pull_requests: [
           {
-            ...shelved,
+            ...kept,
             dashboard: {
-              ...shelved.dashboard,
+              ...kept.dashboard,
               notice: 'an agent is already running',
             },
           },
@@ -170,10 +178,65 @@ module('Acceptance | wall', function (hooks) {
     assert.deepEqual(rows(), ['o/r#8']);
   });
 
+  test('a wall kept by a hub polling as another account is not drawn while this hub’s list fails', async function (assert) {
+    localStorage.setItem(
+      'hub-pull-requests',
+      shelved(
+        { watching: ['o/r'], groups: WALL_GROUPS, pull_requests: [heldPr()] },
+        { account: 'hubot' },
+      ),
+    );
+    board().broken = /\/api\/pull-requests$/;
+
+    await visit('/');
+
+    assert.deepEqual(rows(), []);
+  });
+
+  test('a wall kept by a hub reading another config is not drawn while this hub’s list fails', async function (assert) {
+    localStorage.setItem(
+      'hub-pull-requests',
+      shelved(
+        { watching: ['o/r'], groups: WALL_GROUPS, pull_requests: [heldPr()] },
+        { config_path: '/home/hubot/config.toml' },
+      ),
+    );
+    board().broken = /\/api\/pull-requests$/;
+
+    await visit('/');
+
+    assert.deepEqual(rows(), []);
+  });
+
+  test('a wall kept without naming its hub is not drawn while this hub’s list fails', async function (assert) {
+    localStorage.setItem('hub-pull-requests', wallOf([heldPr()]));
+    board().broken = /\/api\/pull-requests$/;
+
+    await visit('/');
+
+    assert.deepEqual(rows(), []);
+  });
+
+  test('a wall kept by this hub is drawn while its list fails', async function (assert) {
+    localStorage.setItem(
+      'hub-pull-requests',
+      shelved({
+        watching: ['o/r'],
+        groups: WALL_GROUPS,
+        pull_requests: [heldPr()],
+      }),
+    );
+    board().broken = /\/api\/pull-requests$/;
+
+    await visit('/');
+
+    assert.deepEqual(rows(), ['o/r#7']);
+  });
+
   test('a wall shelved while the feed named its groups still shows them', async function (assert) {
     localStorage.setItem(
       'hub-pull-requests',
-      wallOf(
+      shelvedWallOf(
         [
           heldPr(),
           heldPr({
@@ -1490,6 +1553,23 @@ module('Acceptance | wall', function (hooks) {
     );
     assert.true(hints.length >= 2, hints.join(' '));
     assert.deepEqual(describedBy(lead), [`${reason}.`, ...hints, `${meta}.`]);
+  });
+
+  test('a row’s waiting-terminals chip is described with what it counts, like every other chip', async function (assert) {
+    onTheHub(heldPr({ terminals_waiting: 2 }));
+
+    await visit('/');
+
+    const lead = '[data-test-wall-row="o/r#7"] [data-test-wall-lead]';
+    const chip = find(
+      '[data-test-wall-row="o/r#7"] [data-test-state="terminals-waiting"]',
+    )!;
+    assert.true(
+      describedBy(lead).includes(
+        `${chip.textContent.trim()}: ${chip.getAttribute('title')}.`,
+      ),
+      describedBy(lead).join(' | '),
+    );
   });
 
   test('a row that moved group says moved here until you open it', async function (assert) {
@@ -3440,7 +3520,9 @@ module('Acceptance | wall', function (hooks) {
     delete system.rerequest_queued;
     localStorage.setItem(
       'hub-pull-requests',
-      wallOf([{ ...shelved, dashboard: { ...shelved.dashboard, system } }]),
+      shelvedWallOf([
+        { ...shelved, dashboard: { ...shelved.dashboard, system } },
+      ]),
     );
     onTheHub(heldPr({ number: 8 }));
 

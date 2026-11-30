@@ -48,6 +48,9 @@ import { moves, pulses, selects } from 'frontend/motion';
 import navigates from 'frontend/modifiers/navigates';
 import eq from 'frontend/helpers/eq';
 
+const TERMINALS_WAITING =
+  'Terminal sessions of this pull request waiting for you, on the Terminals page';
+
 const KEYED = ['hold', 'carry-on', 'mark-ready', 'dismiss', 'release'] as const;
 
 interface WallSignature {
@@ -408,7 +411,7 @@ export default class Wall extends Component<WallSignature> {
                       pr.summaries.terminalsWaiting
                     }}<span
                         class="state-chip tone-strong"
-                        title="Terminal sessions of this pull request waiting for you, on the Terminals page"
+                        title={{TERMINALS_WAITING}}
                         data-test-state="terminals-waiting"
                       >{{pr.summaries.terminalsWaiting}}</span>{{/if}}{{#if
                       pr.moved
@@ -436,8 +439,8 @@ export default class Wall extends Component<WallSignature> {
                       as |chip|
                     }}<span>{{chip.text}}: {{chip.hint}}.</span>{{/each}}{{#if
                       pr.summaries.terminalsWaiting
-                    }}<span
-                      >{{pr.summaries.terminalsWaiting}}.</span>{{/if}}{{#if
+                    }}<span>{{pr.summaries.terminalsWaiting}}:
+                        {{TERMINALS_WAITING}}.</span>{{/if}}{{#if
                       pr.moved
                     }}<span>moved here.</span>{{/if}}{{#if
                       pr.summaries.pressing.controls.pending
