@@ -418,6 +418,24 @@ def _backup_of(path: Path) -> Path:
     return backup
 
 
+_RETIRED_LINE = re.compile(
+    "^[ \t]*(?:" + "|".join(f"""{key}|"{key}"|'{key}'""" for key in LEGACY_KEYS) + ")[ \t]*=")
+
+
+def _without_retired_lines(text: str, data: Mapping[str, Any]) -> str | None:
+    lines = text.splitlines(keepends=True)
+    top_level = _first_table(lines)
+    kept = [line for at, line in enumerate(lines)
+            if not ((top_level is None or at < top_level) and _RETIRED_LINE.match(line))]
+    left = "".join(kept)
+    try:
+        parsed = tomllib.loads(left)
+    except tomllib.TOMLDecodeError:
+        return None
+    wanted = {key: value for key, value in data.items() if key not in LEGACY_KEYS}
+    return left if parsed == wanted else None
+
+
 def _migrated(path: Path, replace: Callable[[str], None]) -> Path | None:
     try:
         original = path.read_bytes()
@@ -428,6 +446,13 @@ def _migrated(path: Path, replace: Callable[[str], None]) -> Path | None:
         return None
     if doubled(data) is not None:
         return None
+    if not any(key in data for key in (*_OLD_REPO_KEYS, *RENAMED_KEYS)):
+        left = _without_retired_lines(original.decode(), data)
+        if left is not None:
+            backup = _backup_of(path)
+            backup.write_bytes(original)
+            replace(left)
+            return backup
     data = renamed(data)
     for key in LEGACY_KEYS:
         data.pop(key, None)

@@ -112,6 +112,40 @@ def test_migrating_keeps_the_old_file_beside_it_and_says_where(tmp_path):
                     f"{tmp_path / 'config.toml.bak'}"]
 
 
+RETIRED_ONLY = (
+    '# GitHub Orchestrator Configuration\n'
+    'gh_account = "octocat"  # the account the agents act as\n'
+    '\n'
+    '# names on the board\n'
+    'first_names_only = true\n'
+    'idle_threshold = 45 # minutes\n'
+    '\n'
+    '# the widgets clone\n'
+    '[[repos]]\n'
+    'repo = "acme/widgets"\n'
+    'local_path = "/src/widgets"\n')
+
+
+def test_retiring_a_key_removes_only_its_line_and_keeps_the_comments(tmp_path):
+    config = _config(tmp_path, RETIRED_ONLY)
+
+    said = _migrated(config)
+
+    assert config.read_text() == (
+        '# GitHub Orchestrator Configuration\n'
+        'gh_account = "octocat"  # the account the agents act as\n'
+        '\n'
+        '# names on the board\n'
+        '\n'
+        '# the widgets clone\n'
+        '[[repos]]\n'
+        'repo = "acme/widgets"\n'
+        'local_path = "/src/widgets"\n')
+    assert (tmp_path / "config.toml.bak").read_text() == RETIRED_ONLY
+    assert said == [f"Rewrote {config} for this release; the old one is "
+                    f"{tmp_path / 'config.toml.bak'}"]
+
+
 def test_migrating_a_symlinked_config_rewrites_the_file_it_links_to(tmp_path):
     (tmp_path / "dotfiles").mkdir()
     kept = _config(tmp_path / "dotfiles")
