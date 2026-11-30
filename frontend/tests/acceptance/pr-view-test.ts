@@ -12,6 +12,7 @@ import {
   dashboard,
   factsFor,
   heldPr,
+  shelved,
   runLedger,
   setupFakeBoard,
   thread,
@@ -497,7 +498,7 @@ module('Acceptance | pr view', function (hooks) {
     three();
     localStorage.setItem(
       KEPT_PULL_REQUESTS,
-      JSON.stringify({
+      shelved({
         watching: 'o/r',
         groups: WALL_GROUPS,
         pull_requests: board().held,

@@ -13,6 +13,7 @@ import {
 import {
   comment,
   heldPr,
+  shelved,
   outstandingMention,
   setupFakeBoard,
   thread,
@@ -419,7 +420,7 @@ module('Acceptance | mentions', function (hooks) {
     ];
     localStorage.setItem(
       'hub-pull-requests',
-      JSON.stringify({
+      shelved({
         watching: ['o/r'],
         groups: WALL_GROUPS,
         pull_requests: [heldPr()],

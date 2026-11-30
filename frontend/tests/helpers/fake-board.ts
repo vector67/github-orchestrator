@@ -622,6 +622,14 @@ export function outstandingMention(
   };
 }
 
+export function shelved(
+  wall: object,
+  hub: { account?: string; config_path?: string } = {},
+): string {
+  const { account, config_path } = runLedger().watcher;
+  return JSON.stringify({ ...wall, hub: { account, config_path, ...hub } });
+}
+
 export function runLedger(
   over: {
     watcher?: Partial<WatcherHealth>;
