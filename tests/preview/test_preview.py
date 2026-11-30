@@ -27,7 +27,9 @@ from tests.conftest import (
     fake_provider,
 )
 from tests.conversation.support import world
+from tests.terminal_sessions.support import real_terminals
 from tests.thread_records.support import disk_thread_records
+from tests.waiting import until
 from tests.working_copies.support import clone_of, real_working_copies
 
 SHARES_A_SEEDED_BOARD = pytest.mark.xdist_group("preview")
@@ -333,6 +335,62 @@ def test_the_preview_removes_its_folder_when_ctrl_c_stops_it(tmp_path, monkeypat
     assert stopped == 0
     assert not list(tmp_path.glob("review-board-preview-*"))
     assert signal.getsignal(signal.SIGINT) is handler
+
+
+class Killed(Exception):
+    pass
+
+
+def _killed(number, frame):
+    raise Killed
+
+
+def _stopped_by_ctrl_c():
+    raise KeyboardInterrupt
+
+
+def _stopped_by_sigterm():
+    signal.raise_signal(signal.SIGTERM)
+
+
+def _stopped_by_the_server_exiting():
+    pass
+
+
+@pytest.mark.parametrize("stopping", [_stopped_by_ctrl_c, _stopped_by_sigterm,
+                                      _stopped_by_the_server_exiting])
+def test_stopping_the_preview_hangs_up_the_terminal_sessions_it_started(
+        tmp_path, monkeypatch, stopping):
+    folder = tmp_path / "review-board-preview-made"
+    terminals = real_terminals(fake_settings(folder))
+    started = []
+
+    def serving(self, sockets=None):
+        started.append(terminals.of(preview.PR).start(
+            str(tmp_path), ["sh", "-c", "while :; do sleep 0.1; done"]))
+        stopping()
+
+    def made(prefix):
+        folder.mkdir()
+        return str(folder)
+
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
+    monkeypatch.setattr(preview.tempfile, "mkdtemp", made)
+    monkeypatch.setattr(preview.uvicorn.Server, "run", serving)
+    handler = signal.signal(signal.SIGTERM, _killed)
+    try:
+        stopped = preview.main([])
+    finally:
+        restored = signal.signal(signal.SIGTERM, handler)
+        hung_up = until(lambda: terminals.of(preview.PR).listed() == [])
+        terminals.of(preview.PR).hang_up()
+
+    assert stopped == 0
+    assert started
+    assert hung_up
+    assert not folder.exists()
+    assert restored is _killed
 
 
 def test_the_preview_on_a_port_in_use_says_so_before_seeding_anything(tmp_path, monkeypatch, capsys):

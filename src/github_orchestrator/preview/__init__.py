@@ -1077,6 +1077,7 @@ def main(argv: list[str] | None = None) -> int:
               "pick another with make preview PREVIEW_PORT=<port>", file=sys.stderr)
         return 1
     directory = Path(tempfile.mkdtemp(prefix="review-board-preview-"))
+    terminating = signal.signal(signal.SIGTERM, _interrupt)
     try:
         with listening:
             _serve_from(directory, args, listening)
@@ -1086,7 +1087,12 @@ def main(argv: list[str] | None = None) -> int:
         interrupting = signal.signal(signal.SIGINT, signal.SIG_IGN)
         shutil.rmtree(directory, ignore_errors=True)
         signal.signal(signal.SIGINT, interrupting)
+        signal.signal(signal.SIGTERM, terminating)
     return 0
+
+
+def _interrupt(number: int, frame: object) -> None:
+    raise KeyboardInterrupt
 
 
 def _listening_on(port: int) -> socket.socket:
@@ -1142,4 +1148,6 @@ def _serve_from(directory: Path, args: argparse.Namespace, listening: socket.soc
     finally:
         stopped.set()
         settling.join()
+        for sessions in serving.get(Terminals).everywhere():
+            sessions.hang_up()
 
