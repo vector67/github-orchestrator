@@ -1492,6 +1492,23 @@ module('Acceptance | wall', function (hooks) {
     assert.deepEqual(describedBy(lead), [`${reason}.`, ...hints, `${meta}.`]);
   });
 
+  test('a row’s waiting-terminals chip is described with what it counts, like every other chip', async function (assert) {
+    onTheHub(heldPr({ terminals_waiting: 2 }));
+
+    await visit('/');
+
+    const lead = '[data-test-wall-row="o/r#7"] [data-test-wall-lead]';
+    const chip = find(
+      '[data-test-wall-row="o/r#7"] [data-test-state="terminals-waiting"]',
+    )!;
+    assert.true(
+      describedBy(lead).includes(
+        `${chip.textContent.trim()}: ${chip.getAttribute('title')}.`,
+      ),
+      describedBy(lead).join(' | '),
+    );
+  });
+
   test('a row that moved group says moved here until you open it', async function (assert) {
     onTheHub(heldPr(), heldPr({ number: 8 }));
     await visit('/');
