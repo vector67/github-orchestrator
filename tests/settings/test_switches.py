@@ -1,3 +1,4 @@
+import os
 import threading
 
 import pytest
@@ -161,6 +162,42 @@ def test_a_check_ignored_for_the_repo_while_another_is_counted_again_sticks(tmp_
     started[0].join()
 
     assert manager.ci_ignores.ignored(a_pr(3, REPO), None).names == {"build"}
+
+
+def test_a_dismissal_being_rewritten_still_reads_as_the_old_one(switches, monkeypatch):
+    switches.dismissals.dismiss_forever(a_pr(42, REPO))
+    seen = []
+    real_fsync = os.fsync
+
+    def reading_meanwhile(fd):
+        seen.append(switches.dismissals.dismissal(a_pr(42, REPO)))
+        real_fsync(fd)
+
+    monkeypatch.setattr(os, "fsync", reading_meanwhile)
+    switches.dismissals.dismiss_until_next_event(a_pr(42, REPO))
+
+    assert seen == [DismissUntil.FOREVER]
+
+
+def test_a_dismissal_written_while_an_event_ends_the_old_one_is_kept(tmp_path, monkeypatch):
+    manager, board = disk_switches(tmp_path), disk_switches(tmp_path)
+    manager.dismissals.dismiss_until_next_event(a_pr(42, REPO))
+    read = manager.dismissals.dismissal
+    started: list[threading.Thread] = []
+
+    def read_then_dismissed_forever(pr):
+        dismissal = read(pr)
+        if not started:
+            started.append(threading.Thread(target=board.dismissals.dismiss_forever, args=(pr,)))
+            started[0].start()
+            started[0].join(0.3)
+        return dismissal
+
+    monkeypatch.setattr(manager.dismissals, "dismissal", read_then_dismissed_forever)
+    manager.dismissals.is_hidden(a_pr(42, REPO), events_waiting=True, draft=False, ci_passing=False)
+    started[0].join()
+
+    assert board.dismissals.dismissal(a_pr(42, REPO)) is DismissUntil.FOREVER
 
 
 def test_archiving_leaves_dismissals_in_place(switches, tmp_path):

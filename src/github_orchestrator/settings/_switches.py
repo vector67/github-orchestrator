@@ -119,9 +119,8 @@ class FlagFileDismissals:
         return DismissUntil(word)
 
     def _dismiss(self, pr: Pr, dismissal: DismissUntil) -> None:
-        path = _flag_file(self._dismissed_dir, pr)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(dismissal)
+        with locked(self._lock_path(pr)):
+            write_atomically(_flag_file(self._dismissed_dir, pr), dismissal.encode())
 
     def dismiss_forever(self, pr: Pr) -> None:
         self._dismiss(pr, DismissUntil.FOREVER)
@@ -136,20 +135,21 @@ class FlagFileDismissals:
         self._dismiss(pr, DismissUntil.CI_PASSES)
 
     def is_hidden(self, pr: Pr, *, events_waiting: bool, draft: bool, ci_passing: bool) -> bool:
-        dismissal = self.dismissal(pr)
-        if dismissal is DismissUntil.NEXT_EVENT and events_waiting:
-            log.info("%s: an event is waiting — ending its dismissal until the next event", pr)
-            self.undismiss(pr)
-            return False
-        if dismissal is DismissUntil.READY_FOR_REVIEW and not draft:
-            log.info("%s: no longer a draft — ending its dismissal until ready for review", pr)
-            self.undismiss(pr)
-            return False
-        if dismissal is DismissUntil.CI_PASSES and ci_passing:
-            log.info("%s: CI passes — ending its dismissal until CI passes", pr)
-            self.undismiss(pr)
-            return False
-        return dismissal is not None
+        with locked(self._lock_path(pr)):
+            dismissal = self.dismissal(pr)
+            if dismissal is DismissUntil.NEXT_EVENT and events_waiting:
+                log.info("%s: an event is waiting — ending its dismissal until the next event", pr)
+                self.undismiss(pr)
+                return False
+            if dismissal is DismissUntil.READY_FOR_REVIEW and not draft:
+                log.info("%s: no longer a draft — ending its dismissal until ready for review", pr)
+                self.undismiss(pr)
+                return False
+            if dismissal is DismissUntil.CI_PASSES and ci_passing:
+                log.info("%s: CI passes — ending its dismissal until CI passes", pr)
+                self.undismiss(pr)
+                return False
+            return dismissal is not None
 
     def is_dismissed_forever(self, pr: Pr) -> bool:
         return self.dismissal(pr) is DismissUntil.FOREVER
@@ -166,6 +166,9 @@ class FlagFileDismissals:
 
     def forget(self, pr: Pr) -> bool:
         return _remove(pr, _flag_file(self._dismissed_dir, pr))
+
+    def _lock_path(self, pr: Pr) -> Path:
+        return repo_subdir(self._dismissed_dir, pr.repo) / "repo.lock"
 
 
 class JsonFileReviewerPicks:
