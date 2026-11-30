@@ -23,6 +23,8 @@ import {
 import { setupFakeClock } from 'frontend/tests/helpers/fake-clock';
 import { leftToTheBrowser } from 'frontend/tests/helpers/browser';
 
+const ENCODER = new TextEncoder();
+
 const SHELL = {
   id: 'shell-1',
   argv: ['/bin/zsh', '-l'],
@@ -121,6 +123,23 @@ module('Acceptance | terminal', function (hooks) {
     const [size] = socket!.sizes as { columns: number; rows: number }[];
     assert.ok(size!.columns > 0, 'it sent its columns');
     assert.ok(size!.rows > 0, 'it sent its rows');
+  });
+
+  test('joining a session does not type the answers to queries in its earlier output, and answers the ones that come after', async function (assert) {
+    onTheHub();
+    board().terminalSessions = [SHELL];
+    board().socketsAnswerPings = false;
+    await visit('/pr/o/r/7/terminal');
+    const [socket] = board().socketsOf('shell-1');
+
+    socket!.hear(ENCODER.encode('\x1b]11;?\x07\x1b[cearlier $ ').buffer);
+    await shows('earlier $');
+    assert.strictEqual(socket!.typed, '', 'nothing answered the replay');
+
+    socket!.answerPings();
+    socket!.hear(ENCODER.encode('\x1b[c').buffer);
+    await waitUntil(() => socket!.typed !== '', { timeout: 3000 });
+    assert.strictEqual(socket!.typed, '\x1b[?1;2c');
   });
 
   test('the fullscreen button lays the terminal over the whole page until its × closes it', async function (assert) {
@@ -503,10 +522,9 @@ module('Acceptance | terminal', function (hooks) {
   test('a terminal session that has never answered a ping raises no banner, since its holder predates pings', async function (assert) {
     onTheHub();
     board().terminalSessions = [SHELL];
+    board().socketsAnswerPings = false;
     await visit('/pr/o/r/7/terminal');
-    const [socket] = board().socketsOf('shell-1');
 
-    socket!.answersPings = false;
     await seconds(12);
 
     assert.dom('[data-test-banner]').doesNotExist();
