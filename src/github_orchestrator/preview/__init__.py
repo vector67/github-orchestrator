@@ -1,5 +1,6 @@
 import argparse
 import dataclasses
+import errno
 import json
 import logging
 import os
@@ -7,6 +8,7 @@ import shutil
 import signal
 import socket
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -1066,19 +1068,46 @@ def main(argv: list[str] | None = None) -> int:
                              "agent-settings, with --reviewer, holds the pull request for the "
                              "agent files it changes")
     args = parser.parse_args(argv)
-    directory = Path(tempfile.mkdtemp(prefix="review-board-preview-"))
     try:
-        _serve_from(directory, args)
+        listening = _listening_on(args.port)
+    except OSError as refused:
+        if refused.errno != errno.EADDRINUSE:
+            raise
+        print(f"port {args.port} is already in use: "
+              "pick another with make preview PREVIEW_PORT=<port>", file=sys.stderr)
+        return 1
+    directory = Path(tempfile.mkdtemp(prefix="review-board-preview-"))
+    terminating = signal.signal(signal.SIGTERM, _interrupt)
+    try:
+        with listening:
+            _serve_from(directory, args, listening)
     except KeyboardInterrupt:
         pass
     finally:
         interrupting = signal.signal(signal.SIGINT, signal.SIG_IGN)
         shutil.rmtree(directory, ignore_errors=True)
         signal.signal(signal.SIGINT, interrupting)
+        signal.signal(signal.SIGTERM, terminating)
     return 0
 
 
-def _serve_from(directory: Path, args: argparse.Namespace) -> None:
+def _interrupt(number: int, frame: object) -> None:
+    raise KeyboardInterrupt
+
+
+def _listening_on(port: int) -> socket.socket:
+    listening = socket.socket()
+    listening.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    try:
+        listening.bind(("127.0.0.1", port))
+    except OSError:
+        listening.close()
+        raise
+    listening.listen()
+    return listening
+
+
+def _serve_from(directory: Path, args: argparse.Namespace, listening: socket.socket) -> None:
     pr_processes = FakePrProcesses()
     github = preview_github()
     agent_runs = HeldVerdicts(pr_processes)
@@ -1103,10 +1132,6 @@ def _serve_from(directory: Path, args: argparse.Namespace) -> None:
                                 sessions=serving.get(Terminals).of(PR),
                                 reviews=seeding.get(KeptReviews),
                                 working_copies=seeding.get(WorkingCopies), shape=args.shape)
-    listening = socket.socket()
-    listening.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-    listening.bind(("127.0.0.1", args.port))
-    listening.listen()
     port = int(listening.getsockname()[1])
     if seen:
         threading.Thread(target=_mark_read_once_serving, args=(port, seen), daemon=True).start()
@@ -1123,4 +1148,6 @@ def _serve_from(directory: Path, args: argparse.Namespace) -> None:
     finally:
         stopped.set()
         settling.join()
+        for sessions in serving.get(Terminals).everywhere():
+            sessions.hang_up()
 

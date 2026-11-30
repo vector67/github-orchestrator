@@ -71,6 +71,9 @@ jobs:
       - name: Build the board
         run: make build_frontend
 
+      - name: Lock the wheel's dependencies to uv.lock
+        run: uv export --frozen --no-dev --no-emit-project --no-hashes --no-header --output-file src/github_orchestrator/constraints.txt
+
       - name: Build the wheel
         run: uv build --wheel --out-dir dist
 
@@ -83,6 +86,7 @@ jobs:
           names = set(zipfile.ZipFile(sys.argv[1]).namelist())
           needed = [
               "github_orchestrator/board_api/static/app/index.html",
+              "github_orchestrator/constraints.txt",
               "github_orchestrator/cli/skills/rebase-on-main/SKILL.md",
               "github_orchestrator/desktop/notifier/build.sh",
               "github_orchestrator/desktop/notifier/notify.swift",
@@ -127,6 +131,12 @@ jobs:
           echo "HOME=$HOME" >> "$GITHUB_ENV"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           sh install.sh -y --no-open --wheel dist/*.whl
+
+      - name: The install holds the versions uv.lock pins
+        run: |
+          locked=$(unzip -p dist/*.whl github_orchestrator/constraints.txt | sed -n 's/^fastapi==//p')
+          installed=$("$(uv tool dir)/github-orchestrator/bin/python" -c 'import fastapi; print(fastapi.__version__)')
+          [ -n "$locked" ] && [ "$installed" = "$locked" ] || { echo "fastapi $installed installed, $locked locked"; exit 1; }
 
       - name: The hub answers in setup and serves the setup page
         run: |
@@ -196,6 +206,12 @@ jobs:
         run: |
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           sh install.sh -y --no-open --wheel dist/*.whl
+
+      - name: The install holds the versions uv.lock pins
+        run: |
+          locked=$(unzip -p dist/*.whl github_orchestrator/constraints.txt | sed -n 's/^fastapi==//p')
+          installed=$("$(uv tool dir)/github-orchestrator/bin/python" -c 'import fastapi; print(fastapi.__version__)')
+          [ -n "$locked" ] && [ "$installed" = "$locked" ] || { echo "fastapi $installed installed, $locked locked"; exit 1; }
 
       - name: The hub answers in setup and serves the setup page
         run: |

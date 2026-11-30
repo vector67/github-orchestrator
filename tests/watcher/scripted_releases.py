@@ -1,4 +1,6 @@
+import io
 import json
+import zipfile
 from dataclasses import dataclass, field
 
 LATEST = "https://api.github.com/repos/vector67/github-orchestrator/releases/latest"
@@ -11,6 +13,15 @@ def tagged(version: str) -> str:
 
 def wheel_asset(version: str) -> str:
     return f"{ASSETS}/{sum(map(ord, version))}"
+
+
+def wheel_bytes(version: str, pins: str | None = None) -> bytes:
+    written = io.BytesIO()
+    with zipfile.ZipFile(written, "w") as wheel:
+        wheel.writestr(zipfile.ZipInfo("github_orchestrator/__init__.py"), f"wheel {version}")
+        if pins is not None:
+            wheel.writestr(zipfile.ZipInfo("github_orchestrator/constraints.txt"), pins)
+    return written.getvalue()
 
 
 def release_body(version: str) -> bytes:
@@ -38,9 +49,9 @@ class ScriptedReleasesApi:
     answers: dict[str, bytes | OSError] = field(default_factory=dict)
     asked: list[Asked] = field(default_factory=list)
 
-    def publish(self, version: str, *, latest: bool = True) -> None:
+    def publish(self, version: str, *, latest: bool = True, pins: str | None = None) -> None:
         self.answers[tagged(version)] = release_body(version)
-        self.answers[wheel_asset(version)] = f"wheel {version}".encode()
+        self.answers[wheel_asset(version)] = wheel_bytes(version, pins)
         if latest:
             self.answers[LATEST] = release_body(version)
 
