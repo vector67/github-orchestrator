@@ -61,7 +61,8 @@ def test_start_in_the_foreground_runs_the_watcher_in_this_terminal(machine, run_
 
     assert ran.code == 3
     [call] = [call for call in machine.system.calls if call.cmd[0] == machine.python]
-    assert call.cmd == [machine.python, "-m", "github_orchestrator.watcher", "--loop"]
+    assert call.cmd == [machine.python, "-m", "github_orchestrator.watcher", "--loop",
+                        "--foreground"]
     assert call.env["GITHUB_ORCHESTRATOR_CONFIG"] == str(machine.config_path)
     assert call.env["GITHUB_ORCHESTRATOR_DATA_DIR"] == str(machine.data_dir)
 

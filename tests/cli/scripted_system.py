@@ -72,7 +72,7 @@ class ScriptedSystem:
     def __call__(self, cmd: list[str], *args: object, **kwargs: object) -> subprocess.CompletedProcess[str]:
         program, *rest = cmd
         self.calls.append(Call(cmd, kwargs.get("env")))
-        if cmd[1:] == ["-m", "github_orchestrator.watcher", "--loop"]:
+        if cmd[1:] == ["-m", "github_orchestrator.watcher", "--loop", "--foreground"]:
             if self.watcher_interrupted:
                 raise KeyboardInterrupt
             return self._done(cmd, self.watcher_exit)

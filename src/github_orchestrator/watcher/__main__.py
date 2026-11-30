@@ -42,6 +42,14 @@ def main() -> None:
             "unit run it). Without it, run one cycle and exit."
         ),
     )
+    parser.add_argument(
+        "--foreground",
+        action="store_true",
+        help=(
+            "With --loop, start the watcher again in this process when the config "
+            "changes, since no service manager is there to do it."
+        ),
+    )
     args = parser.parse_args()
 
     container = make_container(os.environ, Path.home(), dry_run=args.dry_run)
@@ -81,7 +89,11 @@ def main() -> None:
             else:
                 watcher.wait_in(state, config_file.state)
         except KeyboardInterrupt:
-            pass
+            return
+        if args.foreground:
+            print("The config changed; starting the watcher again.", flush=True)
+            os.execv(sys.executable, [sys.executable, "-m", "github_orchestrator.watcher",
+                                      *sys.argv[1:]])
         return
 
     try:

@@ -1,5 +1,6 @@
 import fcntl
 import logging
+import sys
 
 import pytest
 
@@ -111,6 +112,42 @@ def test_the_watcher_returns_when_the_config_is_set_up_so_the_service_starts_it_
     watcher_main.main()
 
     assert told(tmp_path).state() is HubState.SETUP
+
+
+def test_a_foreground_watcher_starts_itself_again_when_the_config_is_set_up(
+    tmp_path, monkeypatch, capsys,
+):
+    _prepared(monkeypatch, tmp_path, ["--loop", "--foreground"], config=None,
+              sleep=Edits(tmp_path / "config.toml", CONFIGURED))
+    execs = []
+    monkeypatch.setattr(watcher_main.os, "execv", lambda path, argv: execs.append(argv))
+
+    watcher_main.main()
+
+    assert execs == [[sys.executable, "-m", "github_orchestrator.watcher", "--loop",
+                      "--foreground"]]
+    assert capsys.readouterr().out == "The config changed; starting the watcher again.\n"
+
+
+def test_a_watcher_the_service_runs_leaves_its_restart_to_the_service(tmp_path, monkeypatch):
+    _prepared(monkeypatch, tmp_path, ["--loop"], config=None,
+              sleep=Edits(tmp_path / "config.toml", CONFIGURED))
+    execs = []
+    monkeypatch.setattr(watcher_main.os, "execv", lambda path, argv: execs.append(argv))
+
+    watcher_main.main()
+
+    assert execs == []
+
+
+def test_ctrl_c_ends_a_foreground_watcher_without_starting_it_again(tmp_path, monkeypatch):
+    _prepared(monkeypatch, tmp_path, ["--loop", "--foreground"], error=KeyboardInterrupt())
+    execs = []
+    monkeypatch.setattr(watcher_main.os, "execv", lambda path, argv: execs.append(argv))
+
+    watcher_main.main()
+
+    assert execs == []
 
 
 def test_a_broken_config_moved_aside_drops_the_hub_into_setup_by_a_restart(tmp_path, monkeypatch):
