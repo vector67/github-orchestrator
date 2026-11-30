@@ -367,6 +367,16 @@ def test_a_kept_session_no_page_connects_to_outlives_the_wait(settings, worktree
     _ended_everything(sessions)
 
 
+def test_a_kept_session_keeps_its_record_from_looking_days_old(settings, worktree):
+    sessions = real_terminal_sessions(settings)
+    record = _record_of(settings, sessions.start_kept(str(worktree), FOREVER))
+    four_days_ago = time.time() - 4 * 24 * 3600
+    os.utime(record, (four_days_ago, four_days_ago))
+
+    assert until(lambda: time.time() - record.stat().st_mtime < 60)
+    _ended_everything(sessions)
+
+
 def _parent_of(pid: int) -> int:
     listed = subprocess.Popen(["ps", "-o", "ppid=", "-p", str(pid)],
                               stdout=subprocess.PIPE, text=True)
