@@ -1,3 +1,5 @@
+from tests.cli.scripted_system import Job
+
 HUB = "http://127.0.0.1:8720"
 
 
@@ -58,3 +60,14 @@ def test_setup_starts_a_watcher_that_is_not_running_before_opening_the_page(mach
     assert ran.code == 0, ran.out
     assert f"Started the watcher. Hub: {HUB}" in ran.out
     assert machine.desktop.opened == ["http://127.0.0.1:8720/setup"]
+
+
+def test_setup_names_no_setup_page_when_the_watcher_will_not_start(machine, run_cli, tmp_path):
+    machine.config_path.unlink()
+    machine.system.starts_as = Job("spawn scheduled", str(tmp_path / "uv"), "78: EX_CONFIG")
+
+    ran = run_cli("setup")
+
+    assert ran.code == 1
+    assert "The watcher was reloaded but is not running." in ran.out
+    assert "/setup" not in ran.out
