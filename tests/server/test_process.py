@@ -18,6 +18,7 @@ from github_orchestrator.wiring import (
     wire,
 )
 from tests.conftest import clocks_of
+from tests.server.support import a_server_holding
 from tests.waiting import until
 
 PYTHON = "/opt/python/bin/python3.14"
@@ -106,16 +107,7 @@ def test_a_server_that_left_is_started_again(files):
 
 
 def _a_server_in(files):
-    files.mkdir(parents=True, exist_ok=True)
-    holder = subprocess.Popen([sys.executable, "-c", (
-        "import fcntl, os, sys, time\n"
-        "lock = open(sys.argv[1], 'a')\n"
-        "fcntl.flock(lock, fcntl.LOCK_EX)\n"
-        "open(sys.argv[2] + '.writing', 'w').write(f'{os.getpid()}\\n')\n"
-        "os.replace(sys.argv[2] + '.writing', sys.argv[2])\n"
-        "time.sleep(60)\n"), str(files / "server.lock"), str(files / "server.pid")])
-    assert until(lambda: (files / "server.pid").exists())
-    return holder
+    return a_server_holding(files / "server.lock", files / "server.pid")
 
 
 def test_the_running_servers_pid_is_the_one_it_wrote(files):

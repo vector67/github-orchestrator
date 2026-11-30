@@ -95,6 +95,10 @@ class WouldKeepServer:
             self._say("would start the server if none is running")
             self._said = True
 
+    def stop(self) -> int | None:
+        self._say("would stop the server so the next one serves the new config")
+        return None
+
 
 class WouldSearchMentions:
     def __init__(self, say: Callable[[str], None]) -> None:

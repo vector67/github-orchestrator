@@ -130,6 +130,7 @@ class PollingWatcher:
                 self._saving.failed(exc)
             self._rest()
         log.info("setup changed the config; stopping so the service starts the watcher again")
+        self._server.stop()
 
     def wait_in(self, state: HubState, current: Callable[[], HubState]) -> None:
         log.info("--- watcher keeping the server running alone, in %s ---", state)
@@ -148,6 +149,7 @@ class PollingWatcher:
         else:
             log.info("the config is %s now; stopping so the service starts the watcher again",
                      now)
+        self._server.stop()
 
     def wait_to_migrate(self, still_held: Callable[[], bool]) -> None:
         log.info("--- watcher keeping the server running alone until the thread names migrate ---")
