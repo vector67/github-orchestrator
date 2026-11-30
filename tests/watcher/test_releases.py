@@ -13,6 +13,7 @@ from tests.watcher.scripted_releases import (
     release_body,
     tagged,
     wheel_asset,
+    wheel_bytes,
 )
 from tests.watcher.support import NOW, watcher_container
 
@@ -148,7 +149,7 @@ def test_download_saves_the_wheel_under_its_own_name(settings, api, tmp_path):
     saved = releases.download(releases.look_up(None), tmp_path)
 
     assert saved == tmp_path / "github_orchestrator-0.2.0-py3-none-any.whl"
-    assert saved.read_bytes() == b"wheel 0.2.0"
+    assert saved.read_bytes() == wheel_bytes("0.2.0")
     assert api.asked[-1].accept == "application/octet-stream"
 
 

@@ -1,6 +1,7 @@
 from pathlib import Path
 
 from tests.cli.scripted_system import Job
+from tests.watcher.scripted_releases import wheel_bytes
 
 NEWER = "99.0.0"
 OLDER = "0.0.1"
@@ -20,7 +21,8 @@ def test_update_installs_the_newest_release_and_restarts_every_instance(machine,
     [install] = _uv_installs(machine)
     assert install[:6] == [machine.uv, "tool", "install", "--force", "--python", "3.12"]
     assert Path(install[6]).name == f"github_orchestrator-{NEWER}-py3-none-any.whl"
-    assert machine.system.installed_wheels == [f"wheel {NEWER}".encode()]
+    assert machine.system.installed_wheels == [wheel_bytes(NEWER)]
+    assert machine.system.installed_constraints == []
     assert machine.system.reran == 1
     assert [call.cmd[1:] for call in machine.system.calls if call.cmd[0] == machine.python] == [
         ["-m", "github_orchestrator.cli", "start", "--from-installer"]]
@@ -40,6 +42,17 @@ def test_update_with_force_has_the_restart_close_the_sessions_in_the_migration_s
     assert ran.code == 0, ran.out + ran.err
     assert [call.cmd[1:] for call in machine.system.calls if call.cmd[0] == machine.python] == [
         ["-m", "github_orchestrator.cli", "start", "--from-installer", "--force"]]
+
+
+def test_update_installs_the_dependency_versions_the_wheel_was_locked_to(machine, run_cli):
+    machine.releases_api.publish(NEWER, pins="fastapi==0.141.1\nstarlette==1.6.0\n")
+
+    ran = run_cli("update")
+
+    assert ran.code == 0, ran.out + ran.err
+    [install] = _uv_installs(machine)
+    assert Path(install[-1]).name == f"github_orchestrator-{NEWER}-py3-none-any.whl"
+    assert machine.system.installed_constraints == ["fastapi==0.141.1\nstarlette==1.6.0\n"]
 
 
 def test_update_with_nothing_newer_says_so_and_installs_nothing(machine, run_cli):
@@ -68,7 +81,7 @@ def test_version_installs_that_release_even_an_older_one(machine, run_cli):
     ran = run_cli("update", "--version", OLDER)
 
     assert ran.code == 0, ran.out
-    assert machine.system.installed_wheels == [f"wheel {OLDER}".encode()]
+    assert machine.system.installed_wheels == [wheel_bytes(OLDER)]
 
 
 def test_a_release_github_cannot_find_fails_with_why(machine, run_cli):

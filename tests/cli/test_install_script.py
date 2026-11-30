@@ -2,6 +2,7 @@ import re
 import shutil
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -117,7 +118,8 @@ def _status(state: str) -> str:
     return state if " " in state else f"create-pr {state}\nrebase-on-main {state}"
 
 
-def _installed(tmp_path: Path, *argv: str, state: str, **environment: str) -> tuple[str, list[str]]:
+def _installed(tmp_path: Path, *argv: str, state: str, pins: str | None = None,
+               **environment: str) -> tuple[str, list[str]]:
     stubs = tmp_path / "stubs"
     tool_bin = tmp_path / "tool-bin"
     home = tmp_path / "home"
@@ -126,7 +128,10 @@ def _installed(tmp_path: Path, *argv: str, state: str, **environment: str) -> tu
     for name in ("uv", "gh", "claude", "codex", "github-orchestrator"):
         (tool_bin if name == "github-orchestrator" else stubs).joinpath(name).symlink_to(_STUBS / name)
     wheel = tmp_path / "github_orchestrator-0.1.0-py3-none-any.whl"
-    wheel.write_bytes(b"")
+    with zipfile.ZipFile(wheel, "w") as written:
+        written.writestr("github_orchestrator/__init__.py", "")
+        if pins is not None:
+            written.writestr("github_orchestrator/constraints.txt", pins)
     calls = tmp_path / "calls"
     calls.touch()
     ran = subprocess.run(
@@ -135,6 +140,7 @@ def _installed(tmp_path: Path, *argv: str, state: str, **environment: str) -> tu
         start_new_session=True,
         env={"HOME": str(home), "PATH": f"{stubs}:{tool_bin}:/usr/bin:/bin",
              "TOOL_BIN": str(tool_bin), "CALLS": str(calls), "SKILL_STATE": _status(state),
+             "UV_CALLS": str(tmp_path / "uv-calls"),
              **environment})
     assert ran.returncode == 0, ran.stdout + ran.stderr
     return ran.stdout, calls.read_text().splitlines()
@@ -142,6 +148,26 @@ def _installed(tmp_path: Path, *argv: str, state: str, **environment: str) -> tu
 
 _ON_A_MAC = pytest.mark.skipif(
     sys.platform != "darwin", reason="on Linux the installer first needs a user manager")
+
+
+@_REPLAYED
+@_ON_A_MAC
+def test_the_installer_installs_the_dependency_versions_the_wheel_was_locked_to(tmp_path):
+    _installed(tmp_path, "-y", state="current", pins="fastapi==0.141.1\n")
+
+    [install, pinned] = (tmp_path / "uv-calls").read_text().splitlines()
+    assert install == ("tool install --force --python 3.12 --constraints <pins> "
+                       f"{tmp_path}/github_orchestrator-0.1.0-py3-none-any.whl")
+    assert pinned == "fastapi==0.141.1"
+
+
+@_REPLAYED
+@_ON_A_MAC
+def test_the_installer_installs_a_wheel_locked_to_nothing_as_it_is(tmp_path):
+    _installed(tmp_path, "-y", state="current")
+
+    [install] = (tmp_path / "uv-calls").read_text().splitlines()
+    assert install == f"tool install --force --python 3.12 {tmp_path}/github_orchestrator-0.1.0-py3-none-any.whl"
 
 
 @_REPLAYED

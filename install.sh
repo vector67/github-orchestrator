@@ -509,7 +509,15 @@ fi
 wheel_version=$(basename "$wheel" | cut -d - -f 2)
 step "Installing github-orchestrator $wheel_version"
 note "uv puts it in its own environment, with a Python of its own if it needs one."
-uv tool install --force --python "$TOOL_PYTHON" "$wheel" || fail "uv tool install failed."
+pins="$WORK/constraints.txt"
+if ! command -v unzip >/dev/null 2>&1; then
+    note "unzip is missing, so the wheel's locked dependency versions are not applied."
+    pins=
+elif ! unzip -p "$wheel" github_orchestrator/constraints.txt >"$pins" 2>/dev/null; then
+    pins=
+fi
+uv tool install --force --python "$TOOL_PYTHON" ${pins:+--constraints "$pins"} "$wheel" \
+    || fail "uv tool install failed."
 TOOL_BIN=$(uv tool dir --bin)
 COMMAND="$TOOL_BIN/github-orchestrator"
 [ -x "$COMMAND" ] || fail "uv installed github-orchestrator, but $COMMAND is missing."

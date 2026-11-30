@@ -1,5 +1,17 @@
 #!/bin/sh
 case "$1 $2" in
     "--version ") echo "uv 0.9.0" ;;
+    "tool install")
+        said= pinned=
+        while [ $# -gt 0 ]; do
+            case "$1" in
+                --constraints) said="$said --constraints <pins>"; pinned=$2; shift ;;
+                *) said="$said $1" ;;
+            esac
+            shift
+        done
+        printf '%s\n' "${said# }" >>"${UV_CALLS:-/dev/null}"
+        if [ -n "$pinned" ]; then cat "$pinned" >>"${UV_CALLS:-/dev/null}"; fi
+        ;;
     "tool dir") if [ "${3:-}" = --bin ]; then echo "$TOOL_BIN"; else echo "$TOOL_BIN/.."; fi ;;
 esac

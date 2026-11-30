@@ -58,6 +58,7 @@ class ScriptedSystem:
     follow_interrupted: bool = False
     crontab: str | None = None
     installed_wheels: list[bytes] = field(default_factory=list)
+    installed_constraints: list[str] = field(default_factory=list)
     uv_install_error: str | None = None
     reran: int = 0
 
@@ -103,6 +104,9 @@ class ScriptedSystem:
             if self.uv_install_error is not None:
                 return self._done(cmd, 2, stderr=f"{self.uv_install_error}\n")
             self.installed_wheels.append(Path(rest[-1]).read_bytes())
+            if "--constraints" in rest:
+                self.installed_constraints.append(
+                    Path(rest[rest.index("--constraints") + 1]).read_text())
             return self._done(cmd)
         if Path(program).name == "uv" and rest[:2] == ["tool", "uninstall"]:
             return self._done(cmd, stderr=f"Uninstalled 1 executable: {rest[2]}\n")

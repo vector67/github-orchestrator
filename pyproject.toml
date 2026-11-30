@@ -22,7 +22,8 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/github_orchestrator"]
-artifacts = ["src/github_orchestrator/board_api/static/app/**"]
+artifacts = ["src/github_orchestrator/board_api/static/app/**",
+             "src/github_orchestrator/constraints.txt"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

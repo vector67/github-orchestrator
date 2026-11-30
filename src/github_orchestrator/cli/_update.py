@@ -1,5 +1,6 @@
 import sys
 import tempfile
+import zipfile
 from pathlib import Path
 
 from github_orchestrator.cli._config import CliConfig, Run, Which
@@ -24,6 +25,16 @@ def newer_release(config: CliConfig, answer: HealthBody | None, releases: Releas
 
 
 TOOL_PYTHON = "3.12"
+LOCKED_VERSIONS = "github_orchestrator/constraints.txt"
+
+
+def _locked_versions(wheel: Path) -> list[str]:
+    with zipfile.ZipFile(wheel) as opened:
+        if LOCKED_VERSIONS not in opened.namelist():
+            return []
+        pins = wheel.with_name("constraints.txt")
+        pins.write_bytes(opened.read(LOCKED_VERSIONS))
+    return ["--constraints", str(pins)]
 
 
 def update(config: CliConfig, run: Run, which: Which, releases: Releases, *,
@@ -52,7 +63,8 @@ def update(config: CliConfig, run: Run, which: Which, releases: Releases, *,
         if isinstance(wheel, str):
             print(wheel, file=sys.stderr)
             sys.exit(1)
-        done = run([uv, "tool", "install", "--force", "--python", TOOL_PYTHON, str(wheel)],
+        done = run([uv, "tool", "install", "--force", "--python", TOOL_PYTHON,
+                    *_locked_versions(wheel), str(wheel)],
                    capture_output=True, text=True)
     if done.returncode != 0:
         print(f"uv tool install failed, so {installed} stays installed: "

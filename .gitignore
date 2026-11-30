@@ -16,6 +16,9 @@ docs/github/
 # built review board front end (make build_frontend)
 src/github_orchestrator/board_api/static/app/
 
+# the locked dependency versions the pre-release build puts in the wheel
+src/github_orchestrator/constraints.txt
+
 # the syntax theme cache older installs built for the board's delta diffs
 .syntax-cache/
 
