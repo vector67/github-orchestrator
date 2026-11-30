@@ -187,7 +187,7 @@ class OperatorCli:
         args = parsers.parser.parse_args(argv or ["help"])
         if args.command not in ("help", "config", "setup", "open", "tutorial", "doctor",
                                 "status", "start", "restart", "restart-all", "hold-restarts",
-                                "allow-restarts", "uninstall",
+                                "allow-restarts", "uninstall", "logs",
                                 "update", "skill"):
             problem = self._config_file.check()
             if problem is not None:
