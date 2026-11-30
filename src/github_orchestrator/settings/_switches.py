@@ -4,7 +4,7 @@ from collections.abc import Set
 from pathlib import Path
 from typing import Any
 
-from github_orchestrator.atomic_write import write_atomically
+from github_orchestrator.atomic_write import locked, write_atomically
 from github_orchestrator.domain import (
     DismissUntil,
     IgnoredChecks,
@@ -267,38 +267,41 @@ class JsonFileCiIgnores:
         return pushed | this_pr | this_repo
 
     def ignore(self, pr: Pr, checks: IgnoredChecks, ignore_for: IgnoreFor, head_sha: str | None) -> None:
-        if ignore_for is IgnoreFor.THIS_REPO:
-            repo = self._read(self._repo_path(pr.repo))
-            had = _checks_from(repo) if repo else IgnoredChecks()
-            write_atomically(self._repo_path(pr.repo), json.dumps(_fields_of(had | checks)).encode())
-            return
-        kept = self._read(self._pr_path(pr))
-        if ignore_for is IgnoreFor.THIS_PR:
-            had = _checks_from(kept["this_pr"]) if "this_pr" in kept else IgnoredChecks()
-            kept["this_pr"] = _fields_of(had | checks)
-        else:
-            this_push = kept.get("this_push")
-            had = (_checks_from(this_push) if this_push is not None and this_push["sha"] == head_sha
-                   else IgnoredChecks())
-            kept["this_push"] = {"sha": head_sha, **_fields_of(had | checks)}
-        write_atomically(self._pr_path(pr), json.dumps(kept).encode())
+        with locked(self._lock_path(pr.repo)):
+            if ignore_for is IgnoreFor.THIS_REPO:
+                repo = self._read(self._repo_path(pr.repo))
+                had = _checks_from(repo) if repo else IgnoredChecks()
+                write_atomically(self._repo_path(pr.repo), json.dumps(_fields_of(had | checks)).encode())
+                return
+            kept = self._read(self._pr_path(pr))
+            if ignore_for is IgnoreFor.THIS_PR:
+                had = _checks_from(kept["this_pr"]) if "this_pr" in kept else IgnoredChecks()
+                kept["this_pr"] = _fields_of(had | checks)
+            else:
+                this_push = kept.get("this_push")
+                had = (_checks_from(this_push) if this_push is not None and this_push["sha"] == head_sha
+                       else IgnoredChecks())
+                kept["this_push"] = {"sha": head_sha, **_fields_of(had | checks)}
+            write_atomically(self._pr_path(pr), json.dumps(kept).encode())
 
     def stop_ignoring(self, pr: Pr) -> None:
-        _remove(pr, self._pr_path(pr), self._repo_path(pr.repo))
+        with locked(self._lock_path(pr.repo)):
+            _remove(pr, self._pr_path(pr), self._repo_path(pr.repo))
 
     def count_again(self, pr: Pr, names: frozenset[str]) -> None:
-        kept = self._read(self._pr_path(pr))
-        if "this_push" in kept:
-            kept["this_push"] = {**kept["this_push"],
-                                 **_fields_of(_checks_from(kept["this_push"]).without(names))}
-        if "this_pr" in kept:
-            kept["this_pr"] = _fields_of(_checks_from(kept["this_pr"]).without(names))
-        if kept:
-            write_atomically(self._pr_path(pr), json.dumps(kept).encode())
-        repo = self._read(self._repo_path(pr.repo))
-        if repo:
-            write_atomically(self._repo_path(pr.repo),
-                             json.dumps(_fields_of(_checks_from(repo).without(names))).encode())
+        with locked(self._lock_path(pr.repo)):
+            kept = self._read(self._pr_path(pr))
+            if "this_push" in kept:
+                kept["this_push"] = {**kept["this_push"],
+                                     **_fields_of(_checks_from(kept["this_push"]).without(names))}
+            if "this_pr" in kept:
+                kept["this_pr"] = _fields_of(_checks_from(kept["this_pr"]).without(names))
+            if kept:
+                write_atomically(self._pr_path(pr), json.dumps(kept).encode())
+            repo = self._read(self._repo_path(pr.repo))
+            if repo:
+                write_atomically(self._repo_path(pr.repo),
+                                 json.dumps(_fields_of(_checks_from(repo).without(names))).encode())
 
     def forget(self, pr: Pr) -> bool:
         return _remove(pr, self._pr_path(pr))
@@ -320,3 +323,6 @@ class JsonFileCiIgnores:
 
     def _repo_path(self, repo: Repo) -> Path:
         return repo_subdir(self._ci_ignored_dir, repo) / "repo.json"
+
+    def _lock_path(self, repo: Repo) -> Path:
+        return repo_subdir(self._ci_ignored_dir, repo) / "repo.lock"

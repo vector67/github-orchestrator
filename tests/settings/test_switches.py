@@ -1,7 +1,9 @@
+import threading
 
 import pytest
 
-from github_orchestrator.domain import DismissUntil, Repo
+from github_orchestrator.atomic_write import write_atomically
+from github_orchestrator.domain import DismissUntil, IgnoredChecks, IgnoreFor, Repo
 from tests.builders import a_pr
 from tests.disk_layout import (
     dismissed_file,
@@ -120,6 +122,45 @@ def test_archiving_moves_the_repos_flag_directory_whole(switches, tmp_path):
 
     assert on_hold_file(into, a_pr(2, "acme/other")).exists()
     assert not (tmp_path / "on_hold" / "acme" / "other").exists()
+
+
+def _with_a_write_in_between(monkeypatch, meanwhile):
+    started: list[threading.Thread] = []
+
+    def interrupted(path, content):
+        if not started:
+            started.append(threading.Thread(target=meanwhile))
+            started[0].start()
+            started[0].join(0.3)
+        write_atomically(path, content)
+
+    monkeypatch.setattr("github_orchestrator.settings._switches.write_atomically", interrupted)
+    return started
+
+
+def _ignore_for_the_repo(switches, number, name):
+    switches.ci_ignores.ignore(a_pr(number, REPO), IgnoredChecks(frozenset({name})), IgnoreFor.THIS_REPO, None)
+
+
+def test_two_prs_ignoring_a_check_for_the_repo_at_once_both_stick(tmp_path, monkeypatch):
+    manager, board = disk_switches(tmp_path), disk_switches(tmp_path)
+    started = _with_a_write_in_between(monkeypatch, lambda: _ignore_for_the_repo(board, 2, "build"))
+
+    _ignore_for_the_repo(manager, 1, "lint")
+    started[0].join()
+
+    assert manager.ci_ignores.ignored(a_pr(3, REPO), None).names == {"lint", "build"}
+
+
+def test_a_check_ignored_for_the_repo_while_another_is_counted_again_sticks(tmp_path, monkeypatch):
+    manager, board = disk_switches(tmp_path), disk_switches(tmp_path)
+    _ignore_for_the_repo(manager, 1, "lint")
+    started = _with_a_write_in_between(monkeypatch, lambda: _ignore_for_the_repo(board, 2, "build"))
+
+    manager.ci_ignores.count_again(a_pr(1, REPO), frozenset({"lint"}))
+    started[0].join()
+
+    assert manager.ci_ignores.ignored(a_pr(3, REPO), None).names == {"build"}
 
 
 def test_archiving_leaves_dismissals_in_place(switches, tmp_path):
