@@ -1,14 +1,12 @@
-import fcntl
 import json
-import os
 import shutil
-from collections.abc import Iterator, Set
-from contextlib import contextmanager
+from collections.abc import Set
+from contextlib import AbstractContextManager
 from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 
-from github_orchestrator.atomic_write import write_atomically
+from github_orchestrator.atomic_write import locked, write_atomically
 from github_orchestrator.domain import Pr, Repo, UtcClock
 from github_orchestrator.pr_summaries._due import due
 from github_orchestrator.pr_summaries.interface import Summary
@@ -97,11 +95,12 @@ class DiskPrSummaries:
     def forget(self, pr: Pr) -> bool:
         folder = working_folder(self._dir, pr)
         try:
-            for tree in (folder, run_outputs(folder)):
-                if tree.exists():
-                    shutil.rmtree(tree)
-            for file in (kept_primer(folder), self._file(pr), self._file(pr).with_suffix(".lock")):
-                file.unlink(missing_ok=True)
+            with self._locked(pr):
+                for tree in (folder, run_outputs(folder)):
+                    if tree.exists():
+                        shutil.rmtree(tree)
+                for file in (kept_primer(folder), self._file(pr), self._lock_file(pr)):
+                    file.unlink(missing_ok=True)
         except OSError:
             return False
         return True
@@ -130,16 +129,11 @@ class DiskPrSummaries:
             stored[Pr(Repo(path.parent.parent.name, path.parent.name), int(path.stem))] = summary
         return due(stored, in_flight)
 
-    @contextmanager
-    def _locked(self, pr: Pr) -> Iterator[None]:
-        lock = self._file(pr).with_suffix(".lock")
-        lock.parent.mkdir(parents=True, exist_ok=True)
-        descriptor = os.open(lock, os.O_RDWR | os.O_CREAT, 0o644)
-        try:
-            fcntl.flock(descriptor, fcntl.LOCK_EX)
-            yield
-        finally:
-            os.close(descriptor)
+    def _locked(self, pr: Pr) -> AbstractContextManager[None]:
+        return locked(self._lock_file(pr))
+
+    def _lock_file(self, pr: Pr) -> Path:
+        return self._file(pr).with_suffix(".lock")
 
     def _file(self, pr: Pr) -> Path:
         return working_folder(self._dir, pr).with_suffix(".json")

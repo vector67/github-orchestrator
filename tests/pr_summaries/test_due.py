@@ -1,9 +1,11 @@
 import os
+import threading
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
 
+from github_orchestrator.atomic_write import write_atomically
 from github_orchestrator.domain import Pr
 from github_orchestrator.pr_summaries import PrSummaries, Summary
 from github_orchestrator.wiring import PrSummariesWiring, wire
@@ -77,6 +79,26 @@ def test_a_summary_that_cannot_be_removed_is_not_forgotten(tmp_path):
         folder.chmod(0o700)
 
     assert summaries.due(set()) == [THE_PR]
+
+
+def test_a_summary_saved_while_it_is_forgotten_stays_forgotten(tmp_path, monkeypatch):
+    saver, reaper = summaries_in(tmp_path), summaries_in(tmp_path)
+    saver.want(THE_PR)
+    stored = saver.load(THE_PR)
+    assert stored is not None
+    forgetting: list[threading.Thread] = []
+
+    def forgotten_meanwhile(path, content):
+        forgetting.append(threading.Thread(target=reaper.forget, args=(THE_PR,)))
+        forgetting[0].start()
+        forgetting[0].join(0.3)
+        write_atomically(path, content)
+
+    monkeypatch.setattr("github_orchestrator.pr_summaries._disk.write_atomically", forgotten_meanwhile)
+    saver.save(THE_PR, replace(stored, markdown="# Late\n"))
+    forgetting[0].join()
+
+    assert saver.load(THE_PR) is None
 
 
 def test_forgetting_a_pr_with_no_summary_leaves_nothing_behind(tmp_path):
