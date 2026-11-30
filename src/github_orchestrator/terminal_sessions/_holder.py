@@ -47,6 +47,7 @@ OUTPUT_MARK = ".output"
 TURN = ".turn"
 TURN_FILE = "GITHUB_ORCHESTRATOR_TURN_FILE"
 MARK_SECONDS = 1.0
+FRESH_SECONDS = 3600.0
 KEPT = "kept"
 
 
@@ -221,6 +222,14 @@ class _Held:
             pass
         gone.set()
 
+    def _keep_record_fresh(self) -> None:
+        record = self._directory / f"{self._session}{RECORD}"
+        try:
+            if time.time() - record.stat().st_mtime > FRESH_SECONDS:
+                os.utime(record)
+        except OSError:
+            pass
+
     def _hang_up_when_told(self, number: int, frame: object) -> None:
         threading.Thread(target=self._hang_up, daemon=True).start()
 
@@ -235,6 +244,7 @@ class _Held:
             with self._changed:
                 if self._over:
                     break
+            self._keep_record_fresh()
             listening = self._server.fileno()
             waiting_on, _, _ = select.select([listening, self._ended], [], [], ACCEPT_SECONDS)
             if listening not in waiting_on:

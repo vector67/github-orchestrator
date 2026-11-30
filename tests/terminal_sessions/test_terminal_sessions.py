@@ -1,6 +1,9 @@
+import json
 import os
 import secrets
+import signal
 import subprocess
+import sys
 import time
 from datetime import datetime, timedelta, timezone
 
@@ -364,6 +367,16 @@ def test_a_kept_session_no_page_connects_to_outlives_the_wait(settings, worktree
     _ended_everything(sessions)
 
 
+def test_a_kept_session_keeps_its_record_from_looking_days_old(settings, worktree):
+    sessions = real_terminal_sessions(settings)
+    record = _record_of(settings, sessions.start_kept(str(worktree), FOREVER))
+    four_days_ago = time.time() - 4 * 24 * 3600
+    os.utime(record, (four_days_ago, four_days_ago))
+
+    assert until(lambda: time.time() - record.stat().st_mtime < 60)
+    _ended_everything(sessions)
+
+
 def _parent_of(pid: int) -> int:
     listed = subprocess.Popen(["ps", "-o", "ppid=", "-p", str(pid)],
                               stdout=subprocess.PIPE, text=True)
@@ -544,6 +557,40 @@ def test_a_session_whose_turn_file_says_waiting_is_waiting_however_loud(real, wo
                  == [(started, Activity.WAITING)])
 
 
+OLDER_HOLDER = (
+    "import fcntl, os, subprocess, sys, termios\n"
+    "master, slave = os.openpty()\n"
+    "child = subprocess.Popen(['sh', '-c', 'while :; do echo tick; sleep 0.2; done'],\n"
+    "                         preexec_fn=lambda: fcntl.ioctl(0, termios.TIOCSCTTY, 0),\n"
+    "                         stdin=slave, stdout=slave, stderr=slave, start_new_session=True)\n"
+    "print(child.pid, flush=True)\n"
+    "while True:\n"
+    "    os.read(master, 1024)\n")
+
+
+@pytest.fixture
+def older_holder(real, settings, worktree):
+    place = _record_of(settings, real.start(str(worktree), FOREVER)).parent
+    session = secrets.token_hex(6)
+    holder = subprocess.Popen([sys.executable, "-c", OLDER_HOLDER, "-m",
+                               "github_orchestrator.terminal_sessions._holder", str(place), session],
+                              stdout=subprocess.PIPE, text=True)
+    child = int(holder.stdout.readline())
+    (place / f"{session}.json").write_text(json.dumps(
+        {"pid": holder.pid, "argv": ["sh"], "worktree": str(worktree),
+         "started": time.time_ns() - 3600 * 10**9}))
+    yield session
+    os.killpg(child, signal.SIGKILL)
+    holder.kill()
+    holder.wait()
+
+
+def test_a_session_from_a_holder_that_marks_no_output_is_working_while_it_prints(
+        real, older_holder):
+    assert until(lambda: (older_holder, Activity.WORKING)
+                 in _activity(real, datetime.now(timezone.utc), agent="sh"))
+
+
 def test_a_watched_session_says_when_it_started(real, worktree):
     before = datetime.now(timezone.utc)
     _started_and_heard(real, worktree, PRINTING)
@@ -564,3 +611,58 @@ def test_closing_a_session_ends_it_and_leaves_the_others(any_sessions, worktree)
 
 def test_closing_a_session_that_is_not_running_says_so(any_sessions):
     assert not any_sessions.close("abc123")
+
+
+def _record_of(settings, session: str):
+    [record] = terminal_sessions_dir(settings).rglob(f"{session}.json")
+    return record
+
+
+def _planted(sessions: TerminalSessions, settings, worktree, fields: dict):
+    started = sessions.start(str(worktree), FOREVER)
+    planted = _record_of(settings, started).with_name(f"{secrets.token_hex(6)}.json")
+    planted.write_text(json.dumps(
+        {"argv": ["sh"], "worktree": str(worktree), "started": time.time_ns(), **fields}))
+    return planted
+
+
+@pytest.fixture
+def stranger():
+    process = subprocess.Popen(["sleep", "60"])
+    yield process.pid
+    process.kill()
+    process.wait()
+
+
+def test_a_session_whose_pid_now_belongs_to_another_process_is_forgotten(
+        real, settings, worktree, stranger):
+    planted = _planted(real, settings, worktree, {"pid": stranger})
+
+    assert planted.stem not in [session.id for session in real.listed()]
+    assert not planted.exists()
+
+
+def test_closing_a_session_whose_pid_now_belongs_to_another_process_leaves_that_process(
+        real, settings, worktree, stranger):
+    planted = _planted(real, settings, worktree, {"pid": stranger})
+
+    assert not real.close(planted.stem)
+    real.hang_up()
+
+    assert _running(stranger)
+
+
+@pytest.mark.parametrize("pid", [0, -1, 1])
+def test_a_session_recorded_with_a_pid_that_is_no_holder_is_not_listed(
+        real, settings, worktree, pid):
+    planted = _planted(real, settings, worktree, {"pid": pid})
+
+    assert planted.stem not in [session.id for session in real.listed()]
+
+
+def test_a_session_recorded_without_a_pid_is_forgotten_and_the_others_still_listed(
+        real, settings, worktree):
+    planted = _planted(real, settings, worktree, {})
+
+    assert len(real.listed()) == 1
+    assert not planted.exists()

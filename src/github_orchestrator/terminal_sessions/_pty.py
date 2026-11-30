@@ -134,44 +134,40 @@ class _Connection:
         self._socket.close()
 
 
-def _alive(pid: int) -> bool:
-    try:
-        os.kill(pid, 0)
-    except ProcessLookupError:
-        return False
-    except PermissionError:
-        return True
-    return True
-
-
 class _Processes:
     def __init__(self, popen: Popen) -> None:
         self._popen = popen
-        self._listed: list[tuple[int, int, list[str]]] | None = None
+        self._listed: list[tuple[int, int, str, list[str]]] | None = None
 
-    def _all(self) -> list[tuple[int, int, list[str]]]:
+    def _all(self) -> list[tuple[int, int, str, list[str]]]:
         if self._listed is None:
-            listing = self._popen(["ps", "-A", "-o", "pid=,ppid=,args="],
+            listing = self._popen(["ps", "-A", "-o", "pid=,ppid=,tty=,args="],
                                   stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                   stderr=subprocess.DEVNULL)
             printed, _ = listing.communicate()
             self._listed = []
             for line in printed.decode(errors="replace").splitlines():
-                pid, ppid, *args = line.split()
-                self._listed.append((int(pid), int(ppid), args))
+                pid, ppid, tty, *args = line.split()
+                self._listed.append((int(pid), int(ppid), tty, args))
         return self._listed
+
+    def printed_at(self, holder: int) -> datetime | None:
+        for _, ppid, tty, _ in self._all():
+            if ppid == holder and tty.strip("?"):
+                return _changed_at(Path("/dev") / tty)
+        return None
 
     def runs(self, holder: int, program: str) -> bool:
         under = {holder}
         found = True
         while found:
             found = False
-            for pid, ppid, args in self._all():
+            for pid, ppid, _, args in self._all():
                 if ppid in under and pid not in under:
                     under.add(pid)
                     found = True
         return any(any(_named(word, program) for word in args[:2])
-                   for pid, _, args in self._all() if pid in under and pid != holder)
+                   for pid, _, _, args in self._all() if pid in under and pid != holder)
 
 
 class PtySessions:
@@ -207,6 +203,15 @@ class PtySessions:
         for suffix in (RECORD, SOCKET, LOG, OUTPUT_MARK, TURN):
             (self._directory / f"{session}{suffix}").unlink(missing_ok=True)
 
+    def _holds(self, pid: object, session: str) -> bool:
+        if not isinstance(pid, int) or pid <= 1:
+            return False
+        listing = self._popen(["ps", "-o", "command=", "-p", str(pid)],
+                              stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                              stderr=subprocess.DEVNULL)
+        printed, _ = listing.communicate()
+        return f" -m {HOLDER} {self._directory} {session} " in f" {printed.decode(errors='replace').strip()} "
+
     def _recorded(self) -> list[tuple[int, int, Session]]:
         found = []
         for record in self._directory.glob(f"*{RECORD}"):
@@ -215,7 +220,7 @@ class PtySessions:
                 fields = json.loads(record.read_text())
             except (OSError, ValueError):
                 continue
-            if not _alive(fields["pid"]):
+            if not self._holds(fields.get("pid"), session):
                 log.info("terminal session %s: its holder has gone", session)
                 self._forget(session)
                 continue
@@ -243,7 +248,8 @@ class PtySessions:
         if turn is not None:
             return Watched(held, started_at, turn,
                            _changed_at(turn_file) if turn is Activity.WAITING else None)
-        quiet_since = _changed_at(self._directory / f"{held.id}{OUTPUT_MARK}") or started_at
+        quiet_since = (_changed_at(self._directory / f"{held.id}{OUTPUT_MARK}")
+                       or processes.printed_at(pid) or started_at)
         if now - quiet_since < QUIET_AFTER:
             return Watched(held, started_at, Activity.WORKING, None)
         if (held.argv and _named(held.argv[0], "git")) or processes.runs(pid, agent):
