@@ -143,33 +143,56 @@ def _read(config_path: Path) -> dict[str, Any]:
         raise ConfigError(f"{config_path}: {old} is the old name of {RENAMED_KEYS[old]}; "
                           f"keep {RENAMED_KEYS[old]} and remove {old}")
     data = renamed(data)
-    _read_repos(config_path, data)
-    _refuse_unquoted_mentions_start(config_path, data.get("mentions_start"))
+    problems: list[str] = []
+    try:
+        _read_repos(config_path, data)
+    except ConfigError as e:
+        problems.append(str(e))
+    refused = _checked_keys(config_path, data, problems)
+    hub_port = data.get("hub_port")
+    if "hub_port" not in refused and hub_port is not None and not _takes(hub_port):
+        problems.append(
+            f"{config_path}: hub_port must be a port from 1 to 65535, got {hub_port}")
+    try:
+        if not refused & {"tracker", "tracker_project"}:
+            _check_tracker(config_path, data.get("tracker", Tracker.NONE),
+                           data.get("tracker_project", ""))
+        if "mentions_start" not in refused:
+            _check_mentions_start(config_path, data.get("mentions_start", ""))
+    except ConfigError as e:
+        problems.append(str(e))
+    if problems:
+        prefix = f"{config_path}: "
+        raise ConfigError(prefix + "; ".join(problem.removeprefix(prefix) for problem in problems))
+    return data
+
+
+def _checked_keys(config_path: Path, data: dict[str, Any], problems: list[str]) -> set[str]:
+    refused = set()
     fields = OrchestratorConfig.__dataclass_fields__
     for key, value in data.items():
         if key == "repos":
             continue
-        if key not in fields:
-            near = difflib.get_close_matches(key, fields, n=1)
-            hint = (f"did you mean {near[0]!r}?" if near
-                    else f"(known keys: {', '.join(sorted(fields))})")
-            raise ConfigError(f"{config_path}: unknown key {key!r} — {hint}")
-        expected = _HINTS[key]
-        if issubclass(expected, enum.Enum):
-            data[key] = _choice(config_path, key, expected, value)
-        elif type(value) is not expected:
-            raise ConfigError(
-                f"{config_path}: {key} must be {expected.__name__}, got "
-                f"{type(value).__name__} ({value!r})"
-            )
-    hub_port = data.get("hub_port")
-    if hub_port is not None and not _takes(hub_port):
-        raise ConfigError(
-            f"{config_path}: hub_port must be a port from 1 to 65535, got {hub_port}"
-        )
-    _check_tracker(config_path, data.get("tracker", Tracker.NONE), data.get("tracker_project", ""))
-    _check_mentions_start(config_path, data.get("mentions_start", ""))
-    return data
+        try:
+            if key == "mentions_start":
+                _refuse_unquoted_mentions_start(config_path, value)
+            if key not in fields:
+                near = difflib.get_close_matches(key, fields, n=1)
+                hint = (f"did you mean {near[0]!r}?" if near
+                        else f"(known keys: {', '.join(sorted(fields))})")
+                raise ConfigError(f"{config_path}: unknown key {key!r} — {hint}")
+            expected = _HINTS[key]
+            if issubclass(expected, enum.Enum):
+                data[key] = _choice(config_path, key, expected, value)
+            elif type(value) is not expected:
+                raise ConfigError(
+                    f"{config_path}: {key} must be {expected.__name__}, got "
+                    f"{type(value).__name__} ({value!r})"
+                )
+        except ConfigError as e:
+            problems.append(str(e))
+            refused.add(key)
+    return refused
 
 
 def _refuse_unquoted_mentions_start(config_path: Path, written: object) -> None:
@@ -219,7 +242,16 @@ def _read_repos(config_path: Path, data: dict[str, Any]) -> None:
     if not isinstance(tables, list) or not all(isinstance(table, dict) for table in tables):
         raise ConfigError(
             f"{config_path}: repos must be [[repos]] tables, each with repo and local_path")
-    entries = tuple(_repo_entry(config_path, table) for table in tables)
+    problems = []
+    read = []
+    for table in tables:
+        try:
+            read.append(_repo_entry(config_path, table))
+        except ConfigError as e:
+            problems.append(str(e).removeprefix(f"{config_path}: "))
+    if problems:
+        raise ConfigError(f"{config_path}: " + "; ".join(problems))
+    entries = tuple(read)
     seen: set[Repo] = set()
     for entry in entries:
         if entry.repo in seen:

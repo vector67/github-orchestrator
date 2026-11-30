@@ -261,15 +261,19 @@ def test_status_says_a_hub_in_setup_and_what_its_config_lacks(machine, run_cli):
     assert "gh_account, repos must be set" in hub
 
 
-def test_status_says_a_hub_whose_config_does_not_parse_is_broken(machine, run_cli):
-    machine.configure("claud_enabled = false\n")
-    machine.hub_state = "broken"
-    machine.serving("http://127.0.0.1:8720")
+def test_status_checks_no_hub_while_the_config_does_not_parse_and_names_its_problem(
+        machine, run_cli):
+    machine.configure('hub_port = "8796"\n')
+    machine.answering_hubs.add("http://127.0.0.1:8720")
+    machine.hub_pid = 99
 
-    hub = _hub(run_cli)
+    ran = run_cli("status")
 
-    assert hub.startswith("Hub: http://127.0.0.1:8720, config broken — ")
-    assert "unknown key 'claud_enabled'" in hub
+    assert _hub(run_cli) == (
+        f"Hub: not checked, config broken — {machine.config_path}: hub_port must be int, "
+        "got str ('8796')")
+    assert "another hub" not in ran.out
+    assert ran.code == 1
 
 
 def test_a_running_watcher_whose_hub_does_not_answer_says_so(machine, run_cli):

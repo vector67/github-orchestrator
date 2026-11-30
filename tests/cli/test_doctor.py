@@ -366,6 +366,21 @@ def test_a_hub_answering_from_another_process_names_both_pids(started, run_cli):
     assert stray.fix == "stop pid 99, then github-orchestrator restart"
 
 
+@pytest.mark.parametrize("extra", ['hub_port = "8796"\n', "hub_port = [\n"])
+def test_a_broken_config_checks_no_hub_on_the_port_it_falls_back_to(machine, run_cli, extra):
+    machine.configure(extra)
+    machine.answering_hubs.add(HUB)
+    machine.hub_pid = 99
+
+    ran = run_cli("doctor")
+
+    assert ran.code == 1
+    assert "stop pid" not in ran.out
+    assert "8720" not in ran.out
+    skipped = _finding(ran.out, "the hub and the watcher are not checked")
+    assert str(machine.config_path) in skipped.fix
+
+
 def test_a_hub_port_nothing_holds_is_free(machine, run_cli):
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))

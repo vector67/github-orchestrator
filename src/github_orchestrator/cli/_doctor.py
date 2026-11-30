@@ -92,18 +92,28 @@ class InstanceChecks:
 
     def findings(self) -> list[Finding]:
         service = self._service.check()
-        answer = self._hub_health(self._config.hub_url)
-        server = self._server.pid()
         return [
             *self._parses(),
-            *self._hub_port(answer, server),
             *(finding for requirement in requirements_for(self._config.agent)
               for finding in self._requirement(requirement, service.path)),
             *service.findings,
             *self._github(),
+            *self._hub_and_watcher(),
+            *self._mentions(),
+        ]
+
+    def _hub_and_watcher(self) -> list[Finding]:
+        if self._config_file.check() is not None and (
+                self._config_file.state() is HubState.BROKEN):
+            return [warn("the hub and the watcher are not checked while the config is broken, "
+                         "so its hub_port is not known",
+                         f"edit {self._config_file.location()}, then {RESTART}")]
+        answer = self._hub_health(self._config.hub_url)
+        server = self._server.pid()
+        return [
+            *self._hub_port(answer, server),
             self._hub(answer, server),
             self._watcher(answer if answer is None or answer.get("pid") == server else None),
-            *self._mentions(),
         ]
 
     def _mentions(self) -> list[Finding]:

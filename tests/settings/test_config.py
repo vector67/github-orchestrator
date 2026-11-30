@@ -350,6 +350,22 @@ def test_a_hub_port_that_is_no_port_at_all_is_refused(tmp_path, port):
     assert str(port) in str(e.value)
 
 
+def test_a_config_with_several_problems_names_every_one(tmp_path):
+    toml_file = write_config(tmp_path, (
+        'agent = "gpt"\nhub_port = "8796"\ncolour = "blue"\n'
+        '[[repos]]\nrepo = "acme/widgets"\nlocal_path = "/src/widgets"\nhas_tests = "yes"\n'
+        '[[repos]]\nrepo = "nobody"\nlocal_path = "/src/gadgets"\n'))
+
+    with pytest.raises(ConfigProblem) as e:
+        load_config(toml_file)
+
+    message = str(e.value)
+    assert message.startswith(f"{toml_file}: ")
+    for problem in ("[[repos]] has_tests must be bool", "[[repos]] repo must be owner/name",
+                    "agent must be", "hub_port must be int", "unknown key 'colour'"):
+        assert problem in message
+
+
 def test_an_empty_config_file_names_every_key_it_needs(tmp_path):
     toml_file = tmp_path / "config.toml"
     toml_file.write_text("# nothing set\n")

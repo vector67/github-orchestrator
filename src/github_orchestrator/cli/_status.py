@@ -103,14 +103,17 @@ def status(config: CliConfig, config_file: ConfigFile, *, queues: Queues, change
            watcher_health: WatcherHealth, hub_health: HubHealth, holds: Holds,
            dismissals: Dismissals, releases: Releases, server: ServerControl) -> None:
     health = watcher_health.health()
-    reply = hub_health(config.hub_url)
+    problem = config_file.check()
+    broken = problem is not None and config_file.state() is HubState.BROKEN
+    reply = None if broken else hub_health(config.hub_url)
     ours = reply is None or reply.get("pid") == server.pid()
     answer = reply if ours else None
     print(_version_line(config, answer))
     newer = newer_release(config, answer, releases)
     if newer is not None:
         print(f"Update available: {newer}. Run {UPDATE}.")
-    print(_hub_line(config, config_file, answer, health, None if ours else reply))
+    print(f"Hub: not checked, config broken — {problem}" if broken
+          else _hub_line(config, config_file, answer, health, None if ours else reply))
     watching = answer is not None and answer.get("state") == HubState.WATCHING
     if answer is not None and not watching:
         print("Watcher: running, polling nothing until the config is complete")
