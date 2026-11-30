@@ -1,3 +1,4 @@
+import json
 import os
 import secrets
 import subprocess
@@ -564,3 +565,58 @@ def test_closing_a_session_ends_it_and_leaves_the_others(any_sessions, worktree)
 
 def test_closing_a_session_that_is_not_running_says_so(any_sessions):
     assert not any_sessions.close("abc123")
+
+
+def _record_of(settings, session: str):
+    [record] = terminal_sessions_dir(settings).rglob(f"{session}.json")
+    return record
+
+
+def _planted(sessions: TerminalSessions, settings, worktree, fields: dict):
+    started = sessions.start(str(worktree), FOREVER)
+    planted = _record_of(settings, started).with_name(f"{secrets.token_hex(6)}.json")
+    planted.write_text(json.dumps(
+        {"argv": ["sh"], "worktree": str(worktree), "started": time.time_ns(), **fields}))
+    return planted
+
+
+@pytest.fixture
+def stranger():
+    process = subprocess.Popen(["sleep", "60"])
+    yield process.pid
+    process.kill()
+    process.wait()
+
+
+def test_a_session_whose_pid_now_belongs_to_another_process_is_forgotten(
+        real, settings, worktree, stranger):
+    planted = _planted(real, settings, worktree, {"pid": stranger})
+
+    assert planted.stem not in [session.id for session in real.listed()]
+    assert not planted.exists()
+
+
+def test_closing_a_session_whose_pid_now_belongs_to_another_process_leaves_that_process(
+        real, settings, worktree, stranger):
+    planted = _planted(real, settings, worktree, {"pid": stranger})
+
+    assert not real.close(planted.stem)
+    real.hang_up()
+
+    assert _running(stranger)
+
+
+@pytest.mark.parametrize("pid", [0, -1, 1])
+def test_a_session_recorded_with_a_pid_that_is_no_holder_is_not_listed(
+        real, settings, worktree, pid):
+    planted = _planted(real, settings, worktree, {"pid": pid})
+
+    assert planted.stem not in [session.id for session in real.listed()]
+
+
+def test_a_session_recorded_without_a_pid_is_forgotten_and_the_others_still_listed(
+        real, settings, worktree):
+    planted = _planted(real, settings, worktree, {})
+
+    assert len(real.listed()) == 1
+    assert not planted.exists()
