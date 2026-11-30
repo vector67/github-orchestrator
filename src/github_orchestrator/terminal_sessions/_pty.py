@@ -137,31 +137,37 @@ class _Connection:
 class _Processes:
     def __init__(self, popen: Popen) -> None:
         self._popen = popen
-        self._listed: list[tuple[int, int, list[str]]] | None = None
+        self._listed: list[tuple[int, int, str, list[str]]] | None = None
 
-    def _all(self) -> list[tuple[int, int, list[str]]]:
+    def _all(self) -> list[tuple[int, int, str, list[str]]]:
         if self._listed is None:
-            listing = self._popen(["ps", "-A", "-o", "pid=,ppid=,args="],
+            listing = self._popen(["ps", "-A", "-o", "pid=,ppid=,tty=,args="],
                                   stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                   stderr=subprocess.DEVNULL)
             printed, _ = listing.communicate()
             self._listed = []
             for line in printed.decode(errors="replace").splitlines():
-                pid, ppid, *args = line.split()
-                self._listed.append((int(pid), int(ppid), args))
+                pid, ppid, tty, *args = line.split()
+                self._listed.append((int(pid), int(ppid), tty, args))
         return self._listed
+
+    def printed_at(self, holder: int) -> datetime | None:
+        for _, ppid, tty, _ in self._all():
+            if ppid == holder and tty.strip("?"):
+                return _changed_at(Path("/dev") / tty)
+        return None
 
     def runs(self, holder: int, program: str) -> bool:
         under = {holder}
         found = True
         while found:
             found = False
-            for pid, ppid, args in self._all():
+            for pid, ppid, _, args in self._all():
                 if ppid in under and pid not in under:
                     under.add(pid)
                     found = True
         return any(any(_named(word, program) for word in args[:2])
-                   for pid, _, args in self._all() if pid in under and pid != holder)
+                   for pid, _, _, args in self._all() if pid in under and pid != holder)
 
 
 class PtySessions:
@@ -242,7 +248,8 @@ class PtySessions:
         if turn is not None:
             return Watched(held, started_at, turn,
                            _changed_at(turn_file) if turn is Activity.WAITING else None)
-        quiet_since = _changed_at(self._directory / f"{held.id}{OUTPUT_MARK}") or started_at
+        quiet_since = (_changed_at(self._directory / f"{held.id}{OUTPUT_MARK}")
+                       or processes.printed_at(pid) or started_at)
         if now - quiet_since < QUIET_AFTER:
             return Watched(held, started_at, Activity.WORKING, None)
         if (held.argv and _named(held.argv[0], "git")) or processes.runs(pid, agent):
