@@ -1,9 +1,31 @@
 import os
 import stat
+import threading
 
 import pytest
 
-from github_orchestrator.atomic_write import write_atomically
+from github_orchestrator.atomic_write import locked, write_atomically
+
+
+def test_a_waiter_on_a_lock_file_removed_under_it_does_not_hold_it_beside_a_new_holder(tmp_path):
+    lock = tmp_path / "x.lock"
+    acquired = threading.Event()
+
+    def wait_for_the_lock():
+        with locked(lock):
+            acquired.set()
+
+    removed = locked(lock)
+    removed.__enter__()
+    waiter = threading.Thread(target=wait_for_the_lock)
+    waiter.start()
+    assert not acquired.wait(0.2)
+    lock.unlink()
+    with locked(lock):
+        removed.__exit__(None, None, None)
+        assert not acquired.wait(0.3)
+    assert acquired.wait(5)
+    waiter.join()
 
 
 def test_a_write_lands_whole_in_a_folder_not_made_yet(tmp_path):

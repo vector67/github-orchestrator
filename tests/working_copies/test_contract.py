@@ -525,7 +525,15 @@ def test_the_commits_since_a_sha_name_each_commit_on_head_after_it(world, pr_wor
     sha, subject = line.split(" ", 1)
     assert (world.head_of(pr_worktree).startswith(sha), subject) == (True, "local work")
     assert world.copies.commits_since(pr_worktree, None) is None
-    assert world.copies.commits_since(pr_worktree, "0" * 40) is None
+
+
+def test_a_sha_not_fetched_yet_reads_as_the_commits_no_remote_has_and_nothing_behind(world, pr_worktree):
+    world.commit(pr_worktree, {"h": "x\n"}, "local work")
+
+    unfetched = world.copies.commits_since(pr_worktree, "0" * 40)
+
+    assert [line.split(" ", 1)[1] for line in unfetched] == ["local work"]
+    assert world.copies.commits_since(pr_worktree, "0" * 40, behind=True) is None
 
 
 def test_the_commits_a_sha_holds_that_head_lacks_are_the_ones_it_is_behind(

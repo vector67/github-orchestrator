@@ -441,9 +441,13 @@ class FakeWorkingCopies:
             return None
         since = self._resolve(sha)
         head = self._head(worktree)
-        if since is None or head is None:
+        if head not in self.commits or (since is None and behind):
             return None
-        listed = self._range(head, since) if behind else self._range(since, head)
+        if since is None:
+            on_remotes = {each for tip in self.fetched.values() if tip in self.commits for each in self._ancestors(tip)}
+            listed = [each for each in self._ancestors(head) if each not in on_remotes]
+        else:
+            listed = self._range(head, since) if behind else self._range(since, head)
         return tuple(f"{commit[:7]} {self.commits[commit].message.splitlines()[0]}"
                      for commit in listed)
 

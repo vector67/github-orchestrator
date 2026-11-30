@@ -1,7 +1,10 @@
+import os
+import threading
 
 import pytest
 
-from github_orchestrator.domain import DismissUntil, Repo
+from github_orchestrator.atomic_write import write_atomically
+from github_orchestrator.domain import DismissUntil, IgnoredChecks, IgnoreFor, Repo
 from tests.builders import a_pr
 from tests.disk_layout import (
     dismissed_file,
@@ -120,6 +123,81 @@ def test_archiving_moves_the_repos_flag_directory_whole(switches, tmp_path):
 
     assert on_hold_file(into, a_pr(2, "acme/other")).exists()
     assert not (tmp_path / "on_hold" / "acme" / "other").exists()
+
+
+def _with_a_write_in_between(monkeypatch, meanwhile):
+    started: list[threading.Thread] = []
+
+    def interrupted(path, content):
+        if not started:
+            started.append(threading.Thread(target=meanwhile))
+            started[0].start()
+            started[0].join(0.3)
+        write_atomically(path, content)
+
+    monkeypatch.setattr("github_orchestrator.settings._switches.write_atomically", interrupted)
+    return started
+
+
+def _ignore_for_the_repo(switches, number, name):
+    switches.ci_ignores.ignore(a_pr(number, REPO), IgnoredChecks(frozenset({name})), IgnoreFor.THIS_REPO, None)
+
+
+def test_two_prs_ignoring_a_check_for_the_repo_at_once_both_stick(tmp_path, monkeypatch):
+    manager, board = disk_switches(tmp_path), disk_switches(tmp_path)
+    started = _with_a_write_in_between(monkeypatch, lambda: _ignore_for_the_repo(board, 2, "build"))
+
+    _ignore_for_the_repo(manager, 1, "lint")
+    started[0].join()
+
+    assert manager.ci_ignores.ignored(a_pr(3, REPO), None).names == {"lint", "build"}
+
+
+def test_a_check_ignored_for_the_repo_while_another_is_counted_again_sticks(tmp_path, monkeypatch):
+    manager, board = disk_switches(tmp_path), disk_switches(tmp_path)
+    _ignore_for_the_repo(manager, 1, "lint")
+    started = _with_a_write_in_between(monkeypatch, lambda: _ignore_for_the_repo(board, 2, "build"))
+
+    manager.ci_ignores.count_again(a_pr(1, REPO), frozenset({"lint"}))
+    started[0].join()
+
+    assert manager.ci_ignores.ignored(a_pr(3, REPO), None).names == {"build"}
+
+
+def test_a_dismissal_being_rewritten_still_reads_as_the_old_one(switches, monkeypatch):
+    switches.dismissals.dismiss_forever(a_pr(42, REPO))
+    seen = []
+    real_fsync = os.fsync
+
+    def reading_meanwhile(fd):
+        seen.append(switches.dismissals.dismissal(a_pr(42, REPO)))
+        real_fsync(fd)
+
+    monkeypatch.setattr(os, "fsync", reading_meanwhile)
+    switches.dismissals.dismiss_until_next_event(a_pr(42, REPO))
+
+    assert seen == [DismissUntil.FOREVER]
+
+
+def test_a_dismissal_written_while_an_event_ends_the_old_one_is_kept(tmp_path, monkeypatch):
+    manager, board = disk_switches(tmp_path), disk_switches(tmp_path)
+    manager.dismissals.dismiss_until_next_event(a_pr(42, REPO))
+    read = manager.dismissals.dismissal
+    started: list[threading.Thread] = []
+
+    def read_then_dismissed_forever(pr):
+        dismissal = read(pr)
+        if not started:
+            started.append(threading.Thread(target=board.dismissals.dismiss_forever, args=(pr,)))
+            started[0].start()
+            started[0].join(0.3)
+        return dismissal
+
+    monkeypatch.setattr(manager.dismissals, "dismissal", read_then_dismissed_forever)
+    manager.dismissals.is_hidden(a_pr(42, REPO), events_waiting=True, draft=False, ci_passing=False)
+    started[0].join()
+
+    assert board.dismissals.dismissal(a_pr(42, REPO)) is DismissUntil.FOREVER
 
 
 def test_archiving_leaves_dismissals_in_place(switches, tmp_path):

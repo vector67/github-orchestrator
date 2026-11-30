@@ -25,6 +25,14 @@ def _run(worktree: Path, *args: str) -> subprocess.CompletedProcess[bytes] | Non
     return None
 
 
+def _has_commit(worktree: Path, sha: str) -> bool:
+    try:
+        return subprocess.run(["git", "-C", str(worktree), "cat-file", "-e", f"{sha}^{{commit}}"],
+                              capture_output=True, timeout=5).returncode == 0
+    except (subprocess.TimeoutExpired, OSError):
+        return True
+
+
 def _git_dir(path: Path) -> Path | None:
     for directory in (path, *path.parents):
         dot_git = directory / ".git"
@@ -81,6 +89,7 @@ def head_state(path: Path) -> HeadState | None:
 class GitStatus:
     def __init__(self) -> None:
         self._answers: dict[tuple[Path, str], tuple[HeadState, str, str]] = {}
+        self._unfetched: set[tuple[Path, str]] = set()
 
     def _git(self, worktree: Path, question: str, *args: str) -> str | None:
         state = head_state(worktree)
@@ -112,8 +121,23 @@ class GitStatus:
         worktree = Path(worktree)
         if not worktree.exists():
             return None
+        if (worktree, sha) in self._unfetched:
+            if not _has_commit(worktree, sha):
+                return self._not_on_any_remote(worktree, behind=behind)
+            self._unfetched.discard((worktree, sha))
         span = f"HEAD..{sha}" if behind else f"{sha}..HEAD"
         listed = self._git(worktree, "behind" if behind else "since", "log", "-z", "--format=%h %s", span)
+        if listed is None:
+            if _has_commit(worktree, sha):
+                return None
+            self._unfetched.add((worktree, sha))
+            return self._not_on_any_remote(worktree, behind=behind)
+        return tuple(listed.split("\0")[:-1])
+
+    def _not_on_any_remote(self, worktree: Path, *, behind: bool) -> tuple[str, ...] | None:
+        if behind:
+            return None
+        listed = self._git(worktree, "unpushed", "log", "-z", "--format=%h %s", "HEAD", "--not", "--remotes")
         if listed is None:
             return None
         return tuple(listed.split("\0")[:-1])

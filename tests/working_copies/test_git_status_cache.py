@@ -28,6 +28,10 @@ class Git:
         verb = argv[3]
         self.asked.append(verb)
         answer = self.answers[verb]
+        if callable(answer):
+            answer = answer(argv)
+        if answer is None and not kwargs.get("check"):
+            return subprocess.CompletedProcess(argv, 128, b"", b"fatal: bad revision")
         if answer is None:
             raise subprocess.CalledProcessError(128, argv, b"", b"fatal: bad revision")
         return subprocess.CompletedProcess(argv, 0, answer.encode(), b"")
@@ -35,7 +39,7 @@ class Git:
 
 @pytest.fixture
 def git(monkeypatch):
-    fake = Git({"log": _lines(2), "rev-parse": "feat\n"})
+    fake = Git({"log": _lines(2), "rev-parse": "feat\n", "cat-file": ""})
     monkeypatch.setattr(subprocess, "run", fake)
     return fake
 
@@ -150,3 +154,30 @@ def test_the_commits_since_a_sha_are_its_one_line_summaries_newest_first(copies,
     worktree, _ = _linked_worktree(tmp_path)
     git.answers["log"] = "c0ffee1 Second change\0badf00d First change\0"
     assert copies.commits_since(worktree, PUSHED) == ("c0ffee1 Second change", "badf00d First change")
+
+
+def _unfetched(argv):
+    return _lines(1) if "--remotes" in argv else None
+
+
+def test_a_sha_not_fetched_yet_counts_the_commits_no_remote_has(copies, tmp_path, git):
+    worktree, _ = _linked_worktree(tmp_path)
+    git.answers.update({"log": _unfetched, "cat-file": None})
+    assert _counted(copies, worktree, PUSHED) == 1
+
+
+def test_a_sha_not_fetched_yet_is_reported_once_not_every_tick(copies, tmp_path, git, caplog):
+    worktree, _ = _linked_worktree(tmp_path)
+    git.answers.update({"log": _unfetched, "cat-file": None})
+    for _ in range(3):
+        copies.commits_since(worktree, PUSHED)
+        copies.commits_since(worktree, PUSHED, behind=True)
+    assert len([record for record in caplog.records if record.levelname == "WARNING"]) == 1
+
+
+def test_a_sha_fetched_later_is_counted_against_it(copies, tmp_path, git):
+    worktree, _ = _linked_worktree(tmp_path)
+    git.answers.update({"log": _unfetched, "cat-file": None})
+    copies.commits_since(worktree, PUSHED)
+    git.answers.update({"log": _lines(4), "cat-file": ""})
+    assert _counted(copies, worktree, PUSHED) == 4
