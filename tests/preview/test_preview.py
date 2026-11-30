@@ -1,4 +1,5 @@
 import signal
+import socket
 import subprocess
 
 import pytest
@@ -332,6 +333,25 @@ def test_the_preview_removes_its_folder_when_ctrl_c_stops_it(tmp_path, monkeypat
     assert stopped == 0
     assert not list(tmp_path.glob("review-board-preview-*"))
     assert signal.getsignal(signal.SIGINT) is handler
+
+
+def test_the_preview_on_a_port_in_use_says_so_before_seeding_anything(tmp_path, monkeypatch, capsys):
+    seeded = []
+    monkeypatch.setattr(preview, "serve", lambda *args, **kwargs: seeded.append(args))
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
+    with socket.socket() as taken:
+        taken.bind(("127.0.0.1", 0))
+        taken.listen()
+        port = taken.getsockname()[1]
+
+        stopped = preview.main(["--port", str(port)])
+
+    said = capsys.readouterr()
+    assert stopped == 1
+    assert seeded == []
+    assert said.err.splitlines() == [
+        f"port {port} is already in use: pick another with make preview PREVIEW_PORT=<port>"]
 
 
 def test_the_previews_terminal_opens_a_shell_in_its_worktree_for_every_launcher(tmp_path):
