@@ -40,7 +40,8 @@ class Commands:
                  "(default: $GITHUB_ORCHESTRATOR_INSTANCE, else the default instance, whose config "
                  "is ~/.config/github-orchestrator/config.toml).")
         self._lines: dict[str, str] = {}
-        sub = self.parser.add_subparsers(dest="command", metavar="<command>", help=argparse.SUPPRESS)
+        sub = self.parser.add_subparsers(dest="command", metavar="<command>", help=argparse.SUPPRESS,
+                                         prog=_PROG)
 
         def command(name: str, line: str, example: str, more: str = "") -> argparse.ArgumentParser:
             self._lines[name] = line

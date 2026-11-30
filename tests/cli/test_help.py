@@ -194,3 +194,16 @@ def test_version_prints_the_installed_version(run_cli):
 
     assert ran.code == 0
     assert ran.out == f"github-orchestrator {metadata.version('github-orchestrator')}\n"
+
+
+@pytest.mark.parametrize("argv,command", [
+    (("queue",), "github-orchestrator queue"),
+    (("thread", "ready"), "github-orchestrator thread ready"),
+])
+def test_a_command_s_usage_and_error_lines_name_the_tool_and_the_command(run_cli, argv, command):
+    ran = run_cli(*argv)
+
+    assert ran.code == 2
+    assert ran.err.startswith(f"usage: {command} ")
+    assert ran.err.splitlines()[-1].startswith(f"{command}: error: ")
+    assert "<command> [options]" not in ran.err
