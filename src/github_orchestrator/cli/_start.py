@@ -56,7 +56,8 @@ def open_board(service: Service, hub_url: str, hub_health: HubHealth, sleep: Sle
 
 def start_in_foreground(run: Run, python: str, environment: Mapping[str, str]) -> None:
     try:
-        watcher = run([python, "-m", "github_orchestrator.watcher", "--loop"],
+        watcher = run([python, "-m", "github_orchestrator.watcher", "--loop",
+                       "--foreground"],
                       env={**os.environ, **environment})
     except KeyboardInterrupt:
         return

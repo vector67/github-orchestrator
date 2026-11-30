@@ -34,5 +34,5 @@ def show_config(config_file: ConfigFile) -> None:
 
 
 def setup(hub_url: str, opened: Callable[[str], None]) -> None:
-    print(f"Setup is on the board now: {hub_url}/setup", flush=True)
     opened("/setup")
+    print(f"Setup is on the board now: {hub_url}/setup", flush=True)

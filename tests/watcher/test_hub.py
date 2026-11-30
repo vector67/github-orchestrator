@@ -1,3 +1,4 @@
+import signal
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -14,6 +15,7 @@ from github_orchestrator.working_copies.fake import FakeWorkingCopies
 from tests.builders import a_pr
 from tests.change_detection.support import polled_on_disk, seen
 from tests.pr_processes.support import a_worktree
+from tests.server.support import a_server_holding
 from tests.settings.support import disk_dismissals, disk_holds
 from tests.watcher.support import (
     ServerSpawns,
@@ -107,6 +109,33 @@ def test_a_watcher_waiting_in_setup_keeps_the_server_running_on_every_wait(setti
         HubState.SETUP, lambda: next(states))
 
     assert server.made == 3
+
+
+def test_a_watcher_leaving_setup_for_a_watchable_config_stops_the_server_so_the_next_starts_on_it(
+        settings):
+    server = a_server_holding(settings.server_lock, settings.server_pid)
+    try:
+        watcher_over(settings, sleep=lambda seconds: None).wait_in(HubState.SETUP,
+                                                                   lambda: HubState.WATCHING)
+
+        assert server.wait(timeout=10) == -signal.SIGTERM
+    finally:
+        server.kill()
+        server.wait()
+
+
+def test_a_resident_watcher_that_setup_rewrote_the_config_under_stops_the_server_as_it_leaves(
+        settings):
+    server = a_server_holding(settings.server_lock, settings.server_pid)
+    (settings.data_dir / "setup").mkdir(parents=True, exist_ok=True)
+    (settings.data_dir / "setup" / "leave").write_bytes(b"")
+    try:
+        watcher_over(settings, sleep=lambda seconds: None).run_forever()
+
+        assert server.wait(timeout=10) == -signal.SIGTERM
+    finally:
+        server.kill()
+        server.wait()
 
 
 def test_a_pr_dismissed_forever_is_not_told_to_the_hub(settings):

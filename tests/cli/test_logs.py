@@ -137,3 +137,16 @@ def test_follow_takes_one_log_at_a_time(machine, logs, run_cli):
     assert ran.code == 2
     assert "one log at a time" in ran.err
     assert _followed(machine) == []
+
+
+@pytest.mark.parametrize("config", ["watcher_poll_interval = 30\n", "unknown_key = 1\n"])
+def test_the_logs_still_show_why_the_watcher_will_not_start_before_setup_is_done(
+        machine, run_cli, settings, config):
+    machine.config_path.write_text(config)
+    settings.logs_dir.mkdir()
+    (settings.logs_dir / "launchd.log").write_text("Traceback: the watcher left\n")
+
+    ran = run_cli("logs", "service")
+
+    assert (ran.code, ran.out) == (0, f"==> {settings.logs_dir / 'launchd.log'} <==\n"
+                                      "Traceback: the watcher left\n")
