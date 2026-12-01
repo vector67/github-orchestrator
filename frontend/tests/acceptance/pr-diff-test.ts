@@ -751,21 +751,157 @@ module('Acceptance | pr diff', function (hooks) {
       assert.dom(`${FILE} [data-test-pair]`).exists({ count: 3 });
     });
 
-    test('each side has its own + and the comment box opens under the pair', async function (assert) {
+    function half(end: string, side: string): string {
+      return `${pairOf(end)} [data-test-half="${side}"]`;
+    }
+
+    function under(end: string, side: string): string {
+      return `${pairOf(end)} + [data-test-split-inline] [data-test-half="${side}"] [data-test-inline]`;
+    }
+
+    function selected(): string[] {
+      return findAll(`${FILE} [data-selected]`).map(
+        (one) =>
+          `${one.getAttribute('data-test-half')}:${one.getAttribute('data-test-end')}`,
+      );
+    }
+
+    function anchoredAt(line: number, side: 'LEFT' | 'RIGHT'): Anchor {
+      return {
+        path: 'src/widgets/changes.py',
+        line,
+        start_line: null,
+        start_side: null,
+        side,
+        original_line: line,
+        original_start_line: null,
+        original_commit: 'ba5e000',
+        is_outdated: false,
+      };
+    }
+
+    test('each side has its own + and the comment box opens under the half it was opened from', async function (assert) {
       localStorage.setItem('diff-layout', 'split');
       await visit('/pr/o/r/7/diff');
 
-      await click(`${pairOf('−19')} [data-test-half="left"] [data-test-add]`);
+      await click(`${half('−19', 'left')} [data-test-add]`);
 
       assert
-        .dom(`${pairOf('−19')} + [data-test-inline] [data-test-commenting]`)
+        .dom(`${under('−19', 'left')} [data-test-commenting]`)
         .hasText('Commenting on line −19');
+      assert.dom(under('−19', 'right')).doesNotExist();
 
-      await click(`${pairOf('+20')} [data-test-half="right"] [data-test-add]`);
+      await click(`${half('+20', 'right')} [data-test-add]`);
 
       assert
-        .dom(`${pairOf('+20')} + [data-test-inline] [data-test-commenting]`)
+        .dom(`${under('+20', 'right')} [data-test-commenting]`)
         .hasText('Commenting on line +20');
+      assert.dom(under('+20', 'left')).doesNotExist();
+    });
+
+    test('every button of a comment box opened in a half stays inside the box', async function (assert) {
+      localStorage.setItem('diff-layout', 'split');
+      await visit('/pr/o/r/7/diff');
+      await click(`${half('−19', 'left')} [data-test-add]`);
+
+      const box = find('[data-test-comment-box]')!.getBoundingClientRect();
+      const outside = findAll('[data-test-comment-box] button')
+        .filter((button) => {
+          const at = button.getBoundingClientRect();
+          return at.left < box.left - 1 || at.right > box.right + 1;
+        })
+        .map((button) => button.textContent.trim());
+
+      assert.deepEqual(outside, []);
+    });
+
+    test('an unchanged line commented from the left half is on the old side, from the right half the new side', async function (assert) {
+      localStorage.setItem('diff-layout', 'split');
+      await visit('/pr/o/r/7/diff');
+
+      await click(`${half('−18', 'left')} [data-test-add]`);
+
+      assert.deepEqual(selected(), ['left:−18']);
+      assert
+        .dom(`${under('−18', 'left')} [data-test-commenting]`)
+        .hasText('Commenting on line −18');
+
+      await fillIn('[data-test-comment-box] textarea', 'keep the rows');
+      await click('[data-test-box-save]');
+
+      assert.deepEqual(
+        board().posted.map((one) => [one.verb, one.body]),
+        [
+          [
+            'create-draft',
+            {
+              body: 'keep the rows',
+              path: 'src/widgets/changes.py',
+              line: 18,
+              side: 'LEFT',
+              start_line: null,
+              start_side: null,
+            },
+          ],
+        ],
+      );
+
+      await click(`${half('+18', 'right')} [data-test-add]`);
+
+      assert.deepEqual(selected(), ['right:+18']);
+      assert
+        .dom(`${under('+18', 'right')} [data-test-commenting]`)
+        .hasText('Commenting on line +18');
+    });
+
+    test('a comment on an unchanged line shows under the half of the side it is on', async function (assert) {
+      localStorage.setItem('diff-layout', 'split');
+      board().conversations = [
+        thread({ key: 'old', anchor: anchoredAt(18, 'LEFT') }),
+        thread({ key: 'new', anchor: anchoredAt(18, 'RIGHT') }),
+      ];
+      board().comments = {
+        old: [comment({ body: 'was fine' })],
+        new: [comment({ body: 'still fine' })],
+      };
+
+      await visit('/pr/o/r/7/diff');
+
+      assert.dom(`${under('+18', 'left')} [data-test-card="old"]`).exists();
+      assert
+        .dom(`${under('+18', 'left')} [data-test-card="new"]`)
+        .doesNotExist();
+      assert.dom(`${under('+18', 'right')} [data-test-card="new"]`).exists();
+      assert
+        .dom(`${under('+18', 'right')} [data-test-card="old"]`)
+        .doesNotExist();
+    });
+
+    test('a drag stays on the side it began on', async function (assert) {
+      localStorage.setItem('diff-layout', 'split');
+      await visit('/pr/o/r/7/diff');
+
+      await triggerEvent(`${half('−18', 'left')} [data-test-add]`, 'mousedown');
+      await triggerEvent(half('−19', 'left'), 'mouseover');
+      await triggerEvent(half('+20', 'right'), 'mouseover');
+      await triggerEvent(half('+20', 'right'), 'mouseup');
+
+      assert.deepEqual(selected(), ['left:−18', 'left:−19']);
+      assert
+        .dom('[data-test-commenting]')
+        .hasText('Commenting on lines −18 to −19');
+    });
+
+    test('shift-click on the other side starts again there instead of spanning both', async function (assert) {
+      localStorage.setItem('diff-layout', 'split');
+      await visit('/pr/o/r/7/diff');
+
+      await click(`${half('−19', 'left')} [data-test-old]`);
+      await click(`${half('+20', 'right')} [data-test-new]`, {
+        shiftKey: true,
+      });
+
+      assert.deepEqual(selected(), ['right:+20']);
     });
   });
 
@@ -1790,6 +1926,45 @@ module('Acceptance | pr diff', function (hooks) {
         ],
       );
       assert.strictEqual(currentURL(), '/pr/o/r/7/diff');
+    });
+
+    test('Edit on a draft on the old side of an unchanged line keeps it on the old side', async function (assert) {
+      board().conversations = [
+        thread({
+          key: 'd1',
+          kind: 'draft',
+          state: 'draft',
+          anchor: anchored(18, { side: 'LEFT' }),
+          comments: [],
+        }),
+      ];
+      await visit('/pr/o/r/7/diff');
+
+      await click('[data-test-card="d1"] [data-test-card-edit]');
+
+      assert
+        .dom(`${under('+18')} [data-test-commenting]`)
+        .hasText('Commenting on line −18');
+
+      await fillIn('[data-test-comment-box] textarea', 'keep the rows');
+      await click('[data-test-box-save]');
+
+      assert.deepEqual(
+        board().posted.map((one) => [one.verb, one.body]),
+        [
+          [
+            'edit-draft',
+            {
+              body: 'keep the rows',
+              path: 'src/widgets/changes.py',
+              line: 18,
+              side: 'LEFT',
+              start_line: null,
+              start_side: null,
+            },
+          ],
+        ],
+      );
     });
 
     test('Save draft closes the box at once and the card shows the new words saving until the board answers, then flashes', async function (assert) {

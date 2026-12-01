@@ -47,10 +47,6 @@ function showsNew(numbers: Numbers): boolean {
   return numbers !== 'old';
 }
 
-function differ(one: DiffRow | undefined, other: DiffRow | undefined): boolean {
-  return one !== other;
-}
-
 const Header: TOC<{
   Args: { row: DiffRow; reveal: (expand: Expand) => void };
 }> = <template>
@@ -89,6 +85,7 @@ const Line: TOC<{
     data-hunk={{@row.hunk}}
     data-at={{@row.at}}
     data-test-end={{@row.mark}}
+    data-side={{@row.side}}
     data-selected={{if (isSelected @selected @row) "1"}}
     ...attributes
   >{{#if @row.numbered}}{{#if (showsOld @numbers)}}<span
@@ -153,19 +150,21 @@ export default class DiffRows extends Component<DiffRowsSignature> {
                   @selectable={{@selectable}}
                   @selected={{@selected}}
                   data-test-half="right"
-                >{{#if (differ pair.left pair.right)}}{{yield
-                      pair.right
-                      to="gutter"
-                    }}{{/if}}</Line>{{else}}<div
+                >{{yield pair.right to="gutter"}}</Line>{{else}}<div
                   class="diff-row empty"
                   data-test-row="empty"
                   data-test-half="right"
                 ></div>{{/if}}</div>
-            {{#if pair.left}}{{yield pair.left to="after"}}{{/if}}
-            {{#if pair.right}}{{#if (differ pair.left pair.right)}}{{yield
-                  pair.right
-                  to="after"
-                }}{{/if}}{{/if}}
+            {{#if (has-block "after")}}
+              <div class="split-inline" data-test-split-inline>
+                <div class="split-cell" data-test-half="left">{{#if
+                    pair.left
+                  }}{{yield pair.left to="after"}}{{/if}}</div>
+                <div class="split-cell" data-test-half="right">{{#if
+                    pair.right
+                  }}{{yield pair.right to="after"}}{{/if}}</div>
+              </div>
+            {{/if}}
           {{/if}}
         {{/each}}
       </div>

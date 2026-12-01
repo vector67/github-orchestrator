@@ -2441,6 +2441,15 @@ details.diff-file > summary .diff-file-path {
   background: var(--diff-file);
 }
 
+.split-inline {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.split-cell {
+  min-width: 0;
+}
+
 .comment-row {
   margin: 4px 8px;
   padding: 6px 12px;
@@ -6593,6 +6602,10 @@ button.tree-row[aria-current="true"] {
   white-space: normal;
 }
 
+.split-cell > .inline-block {
+  padding-left: calc(4ch + 48px);
+}
+
 .inline-card,
 .comment-box,
 .comment-unplaced {
@@ -6806,6 +6819,7 @@ button.tree-row[aria-current="true"] {
 
 .comment-box .box-foot {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   justify-content: flex-end;
 }

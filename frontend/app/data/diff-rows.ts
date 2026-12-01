@@ -44,6 +44,7 @@ export interface DiffRow {
   at?: number;
   end?: End;
   mark?: string;
+  side?: DiffSide;
 }
 
 export const isHeader = (row: DiffRow): boolean => row.expands !== undefined;
@@ -271,6 +272,16 @@ export interface DiffPair {
 
 const PAIRED = new Set(['context', 'removed', 'added']);
 
+function onLeft(row: DiffRow): DiffRow {
+  if (row.kind !== 'context' || !row.end) return { ...row, side: 'LEFT' };
+  const end: End = { side: 'LEFT', line: Number(row.old) };
+  return { ...row, side: 'LEFT', end, mark: markOf(end) };
+}
+
+function onRight(row: DiffRow): DiffRow {
+  return { ...row, side: 'RIGHT' };
+}
+
 function runOf(rows: DiffRow[], from: number, kind: string): DiffRow[] {
   const run: DiffRow[] = [];
   for (let at = from; rows[at]?.kind === kind; at += 1) run.push(rows[at]!);
@@ -286,14 +297,19 @@ export function pairsOf(rows: DiffRow[]): DiffPair[] {
       pairs.push({ whole: row });
       at += 1;
     } else if (row.kind === 'context') {
-      pairs.push({ left: row, right: row });
+      pairs.push({ left: onLeft(row), right: onRight(row) });
       at += 1;
     } else {
       const removed = runOf(rows, at, 'removed');
       const added = runOf(rows, at + removed.length, 'added');
       const length = Math.max(removed.length, added.length);
       for (let step = 0; step < length; step += 1) {
-        pairs.push({ left: removed[step], right: added[step] });
+        const left = removed[step];
+        const right = added[step];
+        pairs.push({
+          left: left && onLeft(left),
+          right: right && onRight(right),
+        });
       }
       at += removed.length + added.length;
     }

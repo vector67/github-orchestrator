@@ -6,7 +6,7 @@ import { service } from '@ember/service';
 import type Owner from '@ember/owner';
 import DiffRows from 'frontend/components/diff-rows';
 import { copyPath } from 'frontend/data/address';
-import type { Diff, FileChange } from 'frontend/data/api';
+import type { Diff, DiffSide, FileChange } from 'frontend/data/api';
 import { fileOf, type DiffRow, type Expand } from 'frontend/data/diff-rows';
 import { inTreeOrder } from 'frontend/data/file-tree';
 import Reveals from 'frontend/data/reveals';
@@ -17,6 +17,7 @@ import {
   endsAt,
   holds,
   landsOn,
+  sameSide,
   spanOf,
   type Selection,
 } from 'frontend/data/selection';
@@ -50,6 +51,7 @@ interface Pressed {
   hunk: number;
   origin: number;
   opening: boolean;
+  side: DiffSide | undefined;
 }
 
 const PRESSABLE = '.ln, .gutter-add';
@@ -57,6 +59,11 @@ const PRESSABLE = '.ln, .gutter-add';
 function rowUnder(event: Event): HTMLElement | null {
   const target = event.target as Element | null;
   return target?.closest<HTMLElement>('.diff-row[data-hunk]') ?? null;
+}
+
+function sideOf(row: HTMLElement): DiffSide | undefined {
+  const side = row.dataset['side'];
+  return side === 'LEFT' || side === 'RIGHT' ? side : undefined;
 }
 
 interface Shown {
@@ -172,11 +179,13 @@ export default class PrDiff extends Component<PrDiffSignature> {
     if (!pressed || !file) return null;
     if (row.dataset['file'] !== pressed.path) return null;
     if (Number(row.dataset['hunk']) !== pressed.hunk) return null;
+    if (sideOf(row) !== pressed.side) return null;
     return spanOf(
       file,
       pressed.hunk,
       pressed.origin,
       Number(row.dataset['at']),
+      pressed.side,
     );
   }
 
@@ -188,21 +197,19 @@ export default class PrDiff extends Component<PrDiffSignature> {
     const path = row.dataset['file'] ?? '';
     const hunk = Number(row.dataset['hunk']);
     const at = Number(row.dataset['at']);
+    const side = sideOf(row);
     const held = this.args.selection;
     const opening = target.closest('.gutter-add') !== null;
-    const inside =
-      held?.path === path &&
-      held.hunk === hunk &&
-      at >= held.from &&
-      at <= held.to;
+    const alongside =
+      held?.path === path && held.hunk === hunk && sameSide(held.side, side);
+    const inside = alongside && at >= held.from && at <= held.to;
     if (opening && !event.shiftKey && held && inside) {
       this.args.select?.(held, true);
       return;
     }
-    const extends_ =
-      event.shiftKey && held?.path === path && held.hunk === hunk;
+    const extends_ = event.shiftKey && held && alongside;
     const origin = extends_ ? (at >= held.from ? held.from : held.to) : at;
-    this.pressed = { path, hunk, origin, opening };
+    this.pressed = { path, hunk, origin, opening, side };
     this.dragging = this.spanTo(row);
     document.addEventListener('mouseup', this.release, { once: true });
   };

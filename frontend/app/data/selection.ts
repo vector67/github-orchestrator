@@ -8,6 +8,7 @@ export interface Selection {
   to: number;
   first: End;
   last: End;
+  side?: DiffSide;
 }
 
 export interface Lines {
@@ -25,11 +26,26 @@ export function selectable(row: DiffRow): boolean {
   return row.hunk !== undefined && row.at !== undefined;
 }
 
+export function sameSide(
+  one: DiffSide | undefined,
+  other: DiffSide | undefined,
+): boolean {
+  return one === undefined || other === undefined || one === other;
+}
+
+function endOn(line: DiffLine, side: DiffSide | undefined): End {
+  if (side === 'LEFT' && line.kind !== 'added') {
+    return { side, line: line.old_line ?? 0 };
+  }
+  return endOf(line);
+}
+
 export function spanOf(
   file: FileChange,
   hunk: number,
   one: number,
   other: number,
+  side?: DiffSide,
 ): Selection | null {
   const lines = file.hunks[hunk]?.lines ?? [];
   const from = Math.min(one, other);
@@ -42,14 +58,16 @@ export function spanOf(
     hunk,
     from,
     to,
-    first: endOf(first),
-    last: endOf(last),
+    first: endOn(first, side),
+    last: endOn(last, side),
+    ...(side ? { side } : {}),
   };
 }
 
 export function holds(selection: Selection | null, row: DiffRow): boolean {
   if (!selection || row.file !== selection.path) return false;
   if (row.hunk !== selection.hunk || row.at === undefined) return false;
+  if (!sameSide(selection.side, row.side)) return false;
   return row.at >= selection.from && row.at <= selection.to;
 }
 
@@ -58,7 +76,8 @@ export function endsAt(selection: Selection | null, row: DiffRow): boolean {
     selection !== null &&
     row.file === selection.path &&
     row.hunk === selection.hunk &&
-    row.at === selection.to
+    row.at === selection.to &&
+    sameSide(selection.side, row.side)
   );
 }
 
@@ -149,7 +168,13 @@ export function selectionOf(file: FileChange, lines: Lines): Selection | null {
     const to = rows.findIndex((line) => lands(line, last));
     const from = rows.findIndex((line) => lands(line, first));
     if (to >= 0 && from >= 0 && from <= to) {
-      return spanOf(file, hunk, from, to);
+      return spanOf(
+        file,
+        hunk,
+        from,
+        to,
+        first.side === last.side ? last.side : undefined,
+      );
     }
   }
   return null;
@@ -157,6 +182,7 @@ export function selectionOf(file: FileChange, lines: Lines): Selection | null {
 
 export function landsOn(row: DiffRow, lines: Lines): boolean {
   if (!row.numbered || row.file !== lines.path) return false;
+  if (!sameSide(row.side, lines.side)) return false;
   if (lines.side === 'LEFT') {
     return row.kind !== 'added' && row.old === String(lines.line);
   }
