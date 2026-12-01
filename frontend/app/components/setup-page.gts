@@ -5,6 +5,7 @@ import { service } from '@ember/service';
 import { on } from '@ember/modifier';
 import { fn } from '@ember/helper';
 import { waitForPromise } from '@ember/test-waiters';
+import DiffLayoutPicker from 'frontend/components/diff-layout-picker';
 import PendingRing from 'frontend/components/pending-ring';
 import type {
   Setup,
@@ -679,6 +680,7 @@ export default class SetupPage extends Component {
                     {{on "input" this.typeRuns}}
                   />
                 </label>
+                <DiffLayoutPicker />
                 {{#each this.picks key="repo" as |pick|}}
                   <label class="setup-option">
                     <span>Command in each new worktree of {{pick.repo}}</span>

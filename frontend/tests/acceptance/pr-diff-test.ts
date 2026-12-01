@@ -690,6 +690,85 @@ module('Acceptance | pr diff', function (hooks) {
     });
   });
 
+  module('side by side', function () {
+    const FILE = '[data-test-file="src/widgets/changes.py"]';
+
+    function pairs(): string[][] {
+      return findAll(`${FILE} [data-test-pair]`).map((pair) =>
+        ['left', 'right'].map((side) => {
+          const half = pair.querySelector(`[data-test-half="${side}"]`);
+          if (!half) return 'missing';
+          return [
+            ...half.querySelectorAll(
+              '[data-test-old], [data-test-new], [data-test-sign], [data-test-code]',
+            ),
+          ]
+            .map((one) => one.textContent.trim().replace(/\s+/g, ' '))
+            .filter(Boolean)
+            .join(' ');
+        }),
+      );
+    }
+
+    function pairOf(end: string): string {
+      return `${FILE} [data-test-pair]:has([data-test-end="${end}"])`;
+    }
+
+    test('the settings swap the diff between unified and side by side, old lines left and new lines right', async function (assert) {
+      await visit('/pr/o/r/7/diff');
+
+      assert.dom(`${FILE} [data-test-pair]`).doesNotExist();
+
+      await click('[data-test-settings-open]');
+      assert.dom('[data-test-diff-layout-open]').hasText('Diff view: Unified');
+      await click('[data-test-diff-layout-open]');
+      await click('[data-test-diff-layout="split"]');
+
+      assert
+        .dom('[data-test-diff-layout-open]')
+        .hasText('Diff view: Side by side');
+      assert.deepEqual(pairs(), [
+        ['18 rows = []', '18 rows = []'],
+        ['19 - return None', '19 + return rows'],
+        ['', '20 + # done'],
+      ]);
+      assert
+        .dom(`${pairOf('+20')} [data-test-half="left"]`)
+        .hasAttribute('data-test-row', 'empty');
+      assert.strictEqual(localStorage.getItem('diff-layout'), 'split');
+
+      await click('[data-test-diff-layout="unified"]');
+
+      assert.dom(`${FILE} [data-test-pair]`).doesNotExist();
+      assert.dom(`${FILE} [data-test-row="added"]`).exists({ count: 2 });
+    });
+
+    test('a side-by-side choice kept from before opens the diff side by side', async function (assert) {
+      localStorage.setItem('diff-layout', 'split');
+
+      await visit('/pr/o/r/7/diff');
+
+      assert.dom(`${FILE} [data-test-pair]`).exists({ count: 3 });
+    });
+
+    test('each side has its own + and the comment box opens under the pair', async function (assert) {
+      localStorage.setItem('diff-layout', 'split');
+      await visit('/pr/o/r/7/diff');
+
+      await click(`${pairOf('−19')} [data-test-half="left"] [data-test-add]`);
+
+      assert
+        .dom(`${pairOf('−19')} + [data-test-inline] [data-test-commenting]`)
+        .hasText('Commenting on line −19');
+
+      await click(`${pairOf('+20')} [data-test-half="right"] [data-test-add]`);
+
+      assert
+        .dom(`${pairOf('+20')} + [data-test-inline] [data-test-commenting]`)
+        .hasText('Commenting on line +20');
+    });
+  });
+
   module('selecting', function () {
     const FILE = '[data-test-file="src/widgets/changes.py"]';
 

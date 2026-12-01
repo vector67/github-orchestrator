@@ -114,6 +114,25 @@ module('Acceptance | setup', function (hooks) {
     assert.dom(`${row('acme/gadgets')} [data-test-has-my-prs]`).doesNotExist();
   });
 
+  test('setup asks for unified or side-by-side diffs, each pictured in red and green, and keeps the pick', async function (assert) {
+    inSetup();
+    await visit('/setup');
+
+    for (const layout of ['unified', 'split']) {
+      const picture = `[data-test-diff-layout-choice="${layout}"] [data-test-diff-picture]`;
+      assert.dom(`${picture} [data-test-picture-line="removed"]`).exists();
+      assert.dom(`${picture} [data-test-picture-line="added"]`).exists();
+    }
+    assert
+      .dom('[data-test-diff-layout-choice="unified"] input')
+      .isChecked('unified until you pick');
+
+    await click('[data-test-diff-layout-choice="split"] input');
+
+    assert.dom('[data-test-diff-layout-choice="split"] input').isChecked();
+    assert.strictEqual(localStorage.getItem('diff-layout'), 'split');
+  });
+
   test('show read-only adds the repos the account can only read', async function (assert) {
     inSetup();
     await visit('/setup');

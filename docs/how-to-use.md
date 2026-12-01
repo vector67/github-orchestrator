@@ -531,6 +531,9 @@ wall's bar too, holds the theme, the [Harvest timer](#harvest-timer) switch,
 **Names** for how the board names people (First name, Full name, the default,
 or Username; kept in this browser, in place of the retired `first_names_only`
 config key),
+**Diff view** for drawing every diff Unified, the default, or Side by side, old
+lines on the left and new on the right as GitHub's split view does (kept in
+this browser; the setup page asks the same question with a picture of each),
 **Terminal colours** for the Terminals tab and
 the watcher's last poll: a green dot, **Polled successfully** and how long ago,
 or a red dot and what went wrong when polls fail. **N mismatches** is the

@@ -26,6 +26,17 @@ import TerminalColours from 'frontend/components/terminal-colours';
 import eq from 'frontend/helpers/eq';
 import { NAME_STYLES, type NameStyle } from 'frontend/data/names';
 import type NameStyleService from 'frontend/services/name-style';
+import {
+  DIFF_LAYOUTS,
+  DIFF_LAYOUT_NAMES,
+  type DiffLayout,
+} from 'frontend/services/diff-layout';
+import type DiffLayoutService from 'frontend/services/diff-layout';
+
+const DIFF_LAYOUT_CHOICES = DIFF_LAYOUTS.map((layout) => ({
+  layout,
+  name: DIFF_LAYOUT_NAMES[layout],
+}));
 
 const TOOTH_RADIUS = 5.75;
 const TEETH = 8;
@@ -87,6 +98,7 @@ export default class SettingsMenu extends Component {
   @service declare commitBox: CommitBoxService;
   @service declare requestSession: RequestSessionService;
   @service declare nameStyle: NameStyleService;
+  @service declare diffLayout: DiffLayoutService;
 
   @tracked showing = false;
   @tracked sizing = false;
@@ -94,6 +106,7 @@ export default class SettingsMenu extends Component {
   @tracked requesting = false;
   @tracked colouring = false;
   @tracked naming = false;
+  @tracked laying = false;
 
   readonly tooth = `${TOOTH} ${TOOTH}`;
 
@@ -121,6 +134,7 @@ export default class SettingsMenu extends Component {
     this.autoReading = false;
     this.requesting = false;
     this.naming = false;
+    this.laying = false;
     this.keys.drop(this.keymap);
   };
 
@@ -158,6 +172,12 @@ export default class SettingsMenu extends Component {
 
   chooseNameStyle = (style: NameStyle) => this.nameStyle.choose(style);
 
+  openLaying = () => {
+    this.laying = !this.laying;
+  };
+
+  chooseLayout = (layout: DiffLayout) => this.diffLayout.choose(layout);
+
   openColours = () => {
     this.close();
     this.colouring = true;
@@ -185,6 +205,10 @@ export default class SettingsMenu extends Component {
 
   get nameStyleLabel(): string {
     return `Names: ${NAME_STYLE_NAMES[this.nameStyle.chosen]}`;
+  }
+
+  get layoutLabel(): string {
+    return `Diff view: ${DIFF_LAYOUT_NAMES[this.diffLayout.chosen]}`;
   }
 
   get sessionLabel(): string {
@@ -346,6 +370,32 @@ export default class SettingsMenu extends Component {
                     checked={{eq this.nameStyle.chosen choice.style}}
                     data-test-name-style={{choice.style}}
                     {{on "change" (fn this.chooseNameStyle choice.style)}}
+                  />
+                  {{choice.name}}
+                </label>
+              {{/each}}
+            </fieldset>
+          {{/if}}
+          <button
+            type="button"
+            class="setting"
+            aria-expanded={{if this.laying "true" "false"}}
+            data-test-setting
+            data-test-diff-layout-open
+            {{on "click" this.openLaying}}
+          >{{this.layoutLabel}}</button>
+          {{#if this.laying}}
+            <fieldset class="setting-choices" data-test-diff-layouts>
+              <legend class="visually-hidden">Diff view</legend>
+              {{#each DIFF_LAYOUT_CHOICES key="layout" as |choice|}}
+                <label class="setting-choice">
+                  <input
+                    type="radio"
+                    name="diff-layout"
+                    value={{choice.layout}}
+                    checked={{eq this.diffLayout.chosen choice.layout}}
+                    data-test-diff-layout={{choice.layout}}
+                    {{on "change" (fn this.chooseLayout choice.layout)}}
                   />
                   {{choice.name}}
                 </label>

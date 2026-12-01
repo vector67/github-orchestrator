@@ -263,6 +263,44 @@ export function fileOf(file: FileChange, revealed: Revealed): DiffFile {
   };
 }
 
+export interface DiffPair {
+  whole?: DiffRow;
+  left?: DiffRow;
+  right?: DiffRow;
+}
+
+const PAIRED = new Set(['context', 'removed', 'added']);
+
+function runOf(rows: DiffRow[], from: number, kind: string): DiffRow[] {
+  const run: DiffRow[] = [];
+  for (let at = from; rows[at]?.kind === kind; at += 1) run.push(rows[at]!);
+  return run;
+}
+
+export function pairsOf(rows: DiffRow[]): DiffPair[] {
+  const pairs: DiffPair[] = [];
+  let at = 0;
+  while (at < rows.length) {
+    const row = rows[at]!;
+    if (isHeader(row) || !PAIRED.has(row.kind)) {
+      pairs.push({ whole: row });
+      at += 1;
+    } else if (row.kind === 'context') {
+      pairs.push({ left: row, right: row });
+      at += 1;
+    } else {
+      const removed = runOf(rows, at, 'removed');
+      const added = runOf(rows, at + removed.length, 'added');
+      const length = Math.max(removed.length, added.length);
+      for (let step = 0; step < length; step += 1) {
+        pairs.push({ left: removed[step], right: added[step] });
+      }
+      at += removed.length + added.length;
+    }
+  }
+  return pairs;
+}
+
 export function filesOf(
   diff: Diff,
   revealedOf: (path: string) => Revealed,
