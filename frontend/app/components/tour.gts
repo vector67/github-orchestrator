@@ -40,8 +40,8 @@ const STEPS: Step[] = [
     key: 'pr',
     title: 'A pull request’s page',
     says: [
-      'Open a row, or move to it with j and k and press Enter. The page has four tabs, on keys 1 to 4.',
-      'Board: the review threads, grouped by what each needs from you, with the agent’s proposed reply or fix. Dashboard: what the PR’s manager is doing and the agent’s runs and output. Terminal: a shell in the pull request’s worktree. Diff: the change itself.',
+      'Open a row, or move to it with j and k and press Enter. The page has five tabs, on keys 1 to 5.',
+      'Summary: the pull request’s description and the summary of what it does. Comments: the review threads, grouped by what each needs from you, with the agent’s proposed reply or fix. Control panel: what the PR’s manager is doing and the agent’s runs and output. Terminals: a shell in the pull request’s worktree. Diff: the change itself.',
     ],
   },
   {

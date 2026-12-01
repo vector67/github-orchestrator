@@ -57,10 +57,10 @@ module('Acceptance | git palette', function (hooks) {
       'g s git status runs here',
       'g l git log shown',
       'g d git diff HEAD shown',
-      'g a git add -p Terminal tab',
-      'g c git commit Terminal tab',
-      'g i<N> git rebase -i HEAD~<N> Terminal tab',
-      'g r rebase-on-main in an agent session Terminal tab',
+      'g a git add -p Terminals tab',
+      'g c git commit Terminals tab',
+      'g i<N> git rebase -i HEAD~<N> Terminals tab',
+      'g r rebase-on-main in an agent session Terminals tab',
     ]);
     assert.dom('[data-test-palette-buffer]').hasText('> g');
   });

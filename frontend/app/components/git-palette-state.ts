@@ -68,7 +68,7 @@ export default class GitPaletteState {
     if (!chosen) return 'Esc cancel';
     const line = lineOf(chosen, this.typed);
     if (chosen.where === 'terminal') {
-      return `will open: ${line} in the Terminal tab · Enter open · Esc cancel`;
+      return `will open: ${line} in the Terminals tab · Enter open · Esc cancel`;
     }
     return `will run: ${line} · Enter run · Esc cancel`;
   }

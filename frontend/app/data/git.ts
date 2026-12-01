@@ -38,7 +38,7 @@ export const GIT_COMMANDS: GitCommand[] = [
 export const WHERE_WORDS: Record<Where, string> = {
   here: 'runs here',
   shown: 'shown',
-  terminal: 'Terminal tab',
+  terminal: 'Terminals tab',
 };
 
 export const FORCE_PUSH = 'f';

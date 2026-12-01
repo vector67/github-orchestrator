@@ -304,7 +304,7 @@ module('Acceptance | terminal', function (hooks) {
     ]);
 
     await press('?');
-    const group = '[data-test-key-help] [data-test-key-group="Terminal"]';
+    const group = '[data-test-key-help] [data-test-key-group="Terminals"]';
     assert.deepEqual(
       findAll(`${group} kbd`).map((one) => one.textContent),
       ['Ctrl', 'Shift', '←'],
@@ -441,7 +441,7 @@ module('Acceptance | terminal', function (hooks) {
     assert.dom('[data-test-toast]').doesNotExist();
     assert
       .dom('[data-test-go-to-session]')
-      .hasText('Go to the session in the Terminal tab');
+      .hasText('Go to the session in the Terminals tab');
 
     await click('[data-test-go-to-session]');
 
@@ -648,7 +648,7 @@ module('Acceptance | terminal', function (hooks) {
     assert
       .dom('[data-test-palette-footer]')
       .hasText(
-        'will open: git rebase -i HEAD~3 in the Terminal tab · Enter open · Esc cancel',
+        'will open: git rebase -i HEAD~3 in the Terminals tab · Enter open · Esc cancel',
       );
     await press('Enter');
 

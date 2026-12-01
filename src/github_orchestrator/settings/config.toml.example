@@ -82,7 +82,7 @@ gh_account = "your-github-username"
 # in any session would silently change what every agent here runs on. Covers
 # every headless run the agent runs module starts: the per-event worker,
 # carrying on from the board, and the per-thread agents. The two interactive
-# sessions, which open in the Terminal tab, are not pinned - the board's steered
+# sessions, which open in the Terminals tab, are not pinned - the board's steered
 # session and the git palette's rebase - because those are an agent you sit in
 # front of, taking whatever your CLI default is. Claude's default is "opus",
 # Codex's "gpt-6-luna".

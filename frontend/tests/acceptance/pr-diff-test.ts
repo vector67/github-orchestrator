@@ -97,9 +97,9 @@ module('Acceptance | pr diff', function (hooks) {
     assert.strictEqual(currentURL(), '/pr/o/r/7/diff');
     assert.deepEqual(texts('[data-test-tab]'), [
       'Summary 1',
-      'Board 2',
-      'Dashboard 3',
-      'Terminal 4',
+      'Comments 2',
+      'Control panel 3',
+      'Terminals 4',
       'Diff 5',
     ]);
     assert.dom('[data-test-tab="diff"]').hasAttribute('aria-current', 'page');

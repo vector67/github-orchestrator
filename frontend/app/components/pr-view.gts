@@ -385,7 +385,7 @@ export default class PrView extends Component<PrViewSignature> {
             class="tab"
             aria-current={{if this.onBoardTab "page"}}
             data-test-tab="board"
-          >Board
+          >Comments
             {{#if this.threadsWaiting}}<span
                 class="count"
                 data-test-tab-count
@@ -396,7 +396,7 @@ export default class PrView extends Component<PrViewSignature> {
             class="tab"
             aria-current={{if this.onDashboardTab "page"}}
             data-test-tab="dashboard"
-          >Dashboard
+          >Control panel
             {{#if this.reading.working}}<span
                 class="live-dot"
                 {{pulses this.reading.move}}
@@ -411,7 +411,7 @@ export default class PrView extends Component<PrViewSignature> {
             class="tab"
             aria-current={{if this.onTerminalTab "page"}}
             data-test-tab="terminal"
-          >Terminal
+          >Terminals
             <kbd>4</kbd></LinkTo>
           <LinkTo
             @route="pr.diff"

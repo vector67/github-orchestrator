@@ -48,7 +48,7 @@ export default class GoToSession extends Component<GoToSessionSignature> {
     >{{if
         this.checking
         this.checking
-        "Go to the session in the Terminal tab"
+        "Go to the session in the Terminals tab"
       }}</a>
   </template>
 }

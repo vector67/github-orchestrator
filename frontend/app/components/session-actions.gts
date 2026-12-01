@@ -56,7 +56,7 @@ export default class SessionActions extends Component<SessionActionsSignature> {
       },
       {
         id: 'open-tab',
-        label: 'Open in Terminal tab',
+        label: 'Open in Terminals tab',
         offered: true,
         run: () =>
           this.go(`${board}/terminal?session=${encodeURIComponent(one.id)}`),

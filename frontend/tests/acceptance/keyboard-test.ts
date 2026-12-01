@@ -193,18 +193,18 @@ module('Acceptance | keyboard', function (hooks) {
       [
         'Everywhere',
         'Pull request',
-        'Board',
-        'Dashboard',
-        'Terminal',
+        'Comments',
+        'Control panel',
+        'Terminals',
         'Wall',
         'Diff',
       ],
     );
 
-    const keys = findAll('[data-test-key-group="Board"] dt').map((one) =>
+    const keys = findAll('[data-test-key-group="Comments"] dt').map((one) =>
       one.textContent.trim(),
     );
-    const does = findAll('[data-test-key-group="Board"] dd').map((one) =>
+    const does = findAll('[data-test-key-group="Comments"] dd').map((one) =>
       one.textContent.trim(),
     );
     assert.deepEqual(keys.map((key, at) => `${key} ${does[at]}`).slice(4), [
@@ -263,7 +263,7 @@ module('Acceptance | keyboard', function (hooks) {
 
     await triggerEvent(document, 'keydown', { key: '?' });
 
-    for (const group of ['Dashboard', 'Wall']) {
+    for (const group of ['Control panel', 'Wall']) {
       const does = findAll(`[data-test-key-group="${group}"] dd`).map((one) =>
         one.textContent.trim(),
       );

@@ -323,7 +323,7 @@ module('Acceptance | terminals', function (hooks) {
     assert.deepEqual(texts('[data-test-watched-action]'), [
       'Open pull request',
       'Open diff',
-      'Open in Terminal tab',
+      'Open in Terminals tab',
       'Fullscreen',
       'New shell here',
       'Copy worktree path',

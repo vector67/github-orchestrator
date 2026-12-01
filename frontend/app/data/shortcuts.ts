@@ -32,9 +32,9 @@ export const SHORTCUTS: ShortcutGroup[] = [
     screen: 'Pull request',
     shortcuts: [
       { keys: ['1'], does: 'Summary tab' },
-      { keys: ['2'], does: 'Board tab' },
-      { keys: ['3'], does: 'Dashboard tab' },
-      { keys: ['4'], does: 'Terminal tab' },
+      { keys: ['2'], does: 'Comments tab' },
+      { keys: ['3'], does: 'Control panel tab' },
+      { keys: ['4'], does: 'Terminals tab' },
       { keys: ['5'], does: 'Diff tab' },
       { keys: ['o'], does: 'Open the pull request on GitHub' },
       { keys: ['y'], does: "Copy the pull request's address" },
@@ -44,7 +44,7 @@ export const SHORTCUTS: ShortcutGroup[] = [
     ],
   },
   {
-    screen: 'Board',
+    screen: 'Comments',
     shortcuts: [
       { keys: ['j', 'k'], does: 'Walk the rail' },
       { keys: ['n', 'p'], does: 'Next or previous row ready for you' },
@@ -79,7 +79,7 @@ export const SHORTCUTS: ShortcutGroup[] = [
     ],
   },
   {
-    screen: 'Dashboard',
+    screen: 'Control panel',
     shortcuts: [
       { keys: [capOfControl('hold')], does: 'Hold or resume' },
       { keys: [capOfControl('carry-on')], does: 'Carry on' },
@@ -102,13 +102,13 @@ export const SHORTCUTS: ShortcutGroup[] = [
       { keys: [capOfControl('close')], does: 'Close the pull request' },
       { keys: [capOfControl('dismiss')], does: 'Dismiss' },
       { keys: [capOfControl('git')], does: 'Git palette' },
-      { keys: ['t'], does: 'Terminal' },
+      { keys: ['t'], does: 'Terminals' },
       { keys: ['⇧C'], does: 'Agent output' },
       { keys: [capOfControl('release')], does: 'Release a frozen worktree' },
     ],
   },
   {
-    screen: 'Terminal',
+    screen: 'Terminals',
     shortcuts: [
       {
         keys: ['Ctrl', 'Shift', '←'],

@@ -266,7 +266,7 @@ const ENTRIES = {
     label: 'Steer it yourself',
     weight: 'ghost',
     title:
-      'opens an agent session in the Terminal tab for you to steer, in a ' +
+      'opens an agent session in the Terminals tab for you to steer, in a ' +
       'worktree of its own — nothing reaches the PR branch until you approve ' +
       'what it writes',
     asks: {
@@ -297,7 +297,7 @@ const ENTRIES = {
     label: 'Answer in a session',
     weight: 'primary',
     title:
-      'opens a session in the Terminal tab that carries on the agent’s own ' +
+      'opens a session in the Terminals tab that carries on the agent’s own ' +
       'conversation, so you answer it where it stopped — nothing reaches the ' +
       'PR branch until you accept what it proposes',
     asks: null,
@@ -330,7 +330,7 @@ const ENTRIES = {
     label: 'Open a shell',
     weight: 'ghost',
     title:
-      'opens a login shell in the Terminal tab, in a worktree of its own for ' +
+      'opens a login shell in the Terminals tab, in a worktree of its own for ' +
       'this comment, made first if it has none — no agent runs, and nothing ' +
       'reaches the PR branch',
     asks: null,

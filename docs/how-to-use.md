@@ -518,7 +518,7 @@ your wall, shows a banner with **Add to Wall** and **Dismiss mention**.
 ### A PR's page
 
 Clicking a row, or `Enter`, opens `/pr/<owner>/<name>/<number>`: on its Summary
-when you review it, on its Board when it is yours. The wall goes
+when you review it, on its Comments tab when it is yours. The wall goes
 and the PR takes the whole screen. Its title bar has the three-line PRs
 button, the title, whose PR it is, the branch, the PR's number linking to it on
 GitHub, your move, the chips its wall row shows, **N mismatches** and the
@@ -531,7 +531,7 @@ wall's bar too, holds the theme, the [Harvest timer](#harvest-timer) switch,
 **Names** for how the board names people (First name, Full name, the default,
 or Username; kept in this browser, in place of the retired `first_names_only`
 config key),
-**Terminal colours** for the Terminal tab and
+**Terminal colours** for the Terminals tab and
 the watcher's last poll: a green dot, **Polled successfully** and how long ago,
 or a red dot and what went wrong when polls fail. **N mismatches** is the
 Alignment judge's count in the PR's latest summary, shown even once the summary
@@ -541,7 +541,7 @@ its move is outlined in grey, never yellow, since yellow means it needs you now.
 **Agent sessions** decides where an agent works when you start it from
 **Request change** in the Diff tab, **Ask the agent** on a mention card, or an
 answer to an agent's question: **Ask me each time** (the default), **Always
-visible**, which opens a session in the Terminal tab you can watch and type
+visible**, which opens a session in the Terminals tab you can watch and type
 into, or **Always invisible**, which runs it unwatched. Either way the result
 comes back to the board for you to decide. Asking each time opens a dialog
 with **Visible session** and **Without a session**, and its **Remember my
@@ -550,9 +550,9 @@ choice** tick sets this setting. The choice is kept in this browser.
 | Key       | What it does                              |
 | --------- | ----------------------------------------- |
 | `1`       | Summary tab                               |
-| `2`       | Board tab                                 |
-| `3`       | Dashboard tab                             |
-| `4`       | Terminal tab                              |
+| `2`       | Comments tab                              |
+| `3`       | Control panel tab                         |
+| `4`       | Terminals tab                             |
 | `5`       | Diff tab                                  |
 | `\`       | open the switcher; `\` or `Esc` closes it |
 | `[` / `]` | previous / next PR, in the wall's order   |
@@ -643,7 +643,7 @@ threads for fixes** (`⇧F`) asks an agent, for each of them, whether the
 changes since your comment address it: Assumed done if they do, My move if
 not. **Set importance** opens Important (`i`), Normal (`n`) and Someday (`s`),
 which rank the PR on the wall (see [The wall](#the-wall)); until one is set
-the button carries a dot and the Dashboard tab's problem count includes it. **I nudged them** shows
+the button carries a dot and the Control panel tab's problem count includes it. **I nudged them** shows
 while the move is Nudge.
 
 On your own PR, a decision that closes the last open thread of a reviewer's
@@ -681,11 +681,11 @@ dismiss and git wait for the board to come back. On a PR frozen on the wrong
 branch only `w`, **Release**, does anything, and it asks first; see
 [A PR on the wrong branch](#a-pr-on-the-wrong-branch).
 
-Two keys have no button. `t` opens the Terminal tab, and `g` opens the
+Two keys have no button. `t` opens the Terminals tab, and `g` opens the
 [git palette](#git-palette) in the page. Push, force-push, pull
 and status run in the worktree and show their output; force-push asks for a
 second `Enter`. `l` and `d` show the log and the diff, read-only. `a`, `c`,
-`i<N>` and `r` open in the Terminal tab.
+`i<N>` and `r` open in the Terminals tab.
 
 **Terminal** is a real terminal in the page: a pty in the PR's worktree, drawn
 by xterm.js. The left side lists this PR's sessions, each with its command, its
@@ -700,7 +700,7 @@ which is when your new threads arrive with no fix. **Send back for rework** runs
 unattended: the agent re-runs with your note and nothing opens here, unless you
 tick **Do rework in visible terminal session** in its dialog, which turns its
 button into **Start a steered session** and opens the session here. A thread whose panel says
-**Session open** offers **Go to the session in the Terminal tab**, which
+**Session open** offers **Go to the session in the Terminals tab**, which
 switches here and picks the session running in that thread's worktree.
 
 Inside the terminal every key goes to the shell, `Tab` and `Esc` included.
@@ -821,7 +821,7 @@ sessions** setting.
 
 **Ask the agent** in the box sends what you typed as a question about the
 selected lines instead. The agent starts on it in a new session in the
-Terminal tab, in the PR's worktree, and the page switches to that tab. Its
+Terminals tab, in the PR's worktree, and the page switches to that tab. Its
 prompt names the file and the lines and asks for an answer that changes no
 files. While agents are disabled the board refuses the question.
 
@@ -835,7 +835,7 @@ The one thing the tab changes is a draft: **Edit** on a draft card, open or in
 your review, turns the card into the comment box with its lines selected, and
 you can select others. A local draft's card also has **Add to review** and
 **Discard**. **Ask the agent** on a draft's card opens a question box in the
-card; its own **Ask the agent** opens the agent in the Terminal tab as above,
+card; its own **Ask the agent** opens the agent in the Terminals tab as above,
 with the draft's text in its prompt.
 
 Every posted comment, in the Diff tab and on the Board, has a smiley under it
@@ -882,7 +882,7 @@ A run on a PR the watcher no longer holds has no link.
 terminal session open on any PR: whether it is working, waiting for you or idle,
 its PR, its command, its branch and how long it has been open. Clicking one
 shows its screen beside the list. Each session's actions menu opens its PR, its
-diff, the session in the PR's Terminal tab or full screen, a new shell in its
+diff, the session in the PR's Terminals tab or full screen, a new shell in its
 worktree and, for one a thread opened, that thread; copies its worktree path or
 branch; and has **Close**, which asks first and hangs up its command.
 
@@ -940,22 +940,22 @@ Time Tracker installed, the dialog says to add it from the Web Store first.
 **Enter** runs whatever the buffer names exactly. A prefix never runs on its
 own, which is the only thing that can tell `g p` from `g p r a`.
 
-| Keys   | Where        | Command                         |
-| ------ | ------------ | ------------------------------- |
-| `f`    | the page     | `git push --force-with-lease`   |
-| `p`    | the page     | `git push`                      |
-| `pra`  | the page     | `git pull --rebase --autostash` |
-| `s`    | the page     | `git status`                    |
-| `l`    | the page     | `git log`                       |
-| `d`    | the page     | `git diff HEAD`                 |
-| `a`    | Terminal tab | `git add -p`                    |
-| `c`    | Terminal tab | `git commit`                    |
-| `i<N>` | Terminal tab | `git rebase -i HEAD~<N>`        |
-| `r`    | Terminal tab | `claude "/rebase-on-main"`      |
+| Keys   | Where         | Command                         |
+| ------ | ------------- | ------------------------------- |
+| `f`    | the page      | `git push --force-with-lease`   |
+| `p`    | the page      | `git push`                      |
+| `pra`  | the page      | `git pull --rebase --autostash` |
+| `s`    | the page      | `git status`                    |
+| `l`    | the page      | `git log`                       |
+| `d`    | the page      | `git diff HEAD`                 |
+| `a`    | Terminals tab | `git add -p`                    |
+| `c`    | Terminals tab | `git commit`                    |
+| `i<N>` | Terminals tab | `git rebase -i HEAD~<N>`        |
+| `r`    | Terminals tab | `claude "/rebase-on-main"`      |
 
 The ones on the page run in the worktree with a 60s timeout and cannot prompt;
 their output shows in the palette. The others want a real TTY, so each opens a
-session in the Terminal tab.
+session in the Terminals tab.
 
 ### A PR on the wrong branch
 
@@ -966,7 +966,7 @@ Dashboard says so. Only `w`, **Release**, does anything. It asks first
 this worktree aside on its next poll and build a fresh one. The
 PR is left alone for an hour first (`mismatch_grace_seconds`), because
 releasing it stops whatever was moving the branch, usually a Claude session
-you were steering in the Terminal tab. `w` is you saying the work is finished,
+you were steering in the Terminals tab. `w` is you saying the work is finished,
 which nothing on disk can tell.
 
 When the watcher does release it, it stops that PR's agent manager and closes
@@ -1028,7 +1028,7 @@ runs on it until you answer:
 - the wall puts it in Needs you with the move **Check its agent settings**, the
   why **agents stopped, N files they load changed** and an **agents stopped**
   chip;
-- every tab of its page (Summary, Board, Dashboard, Terminal, Diff) shows a band
+- every tab of its page (Summary, Comments, Control panel, Terminals, Diff) shows a band
   under the tabs, **Agents are stopped on this pull request**, naming each
   changed file, with **See the changes** (the Diff tab, opened on the first of
   them), **Allow these changes** and **Run agents without them**. Each answer
@@ -1069,7 +1069,7 @@ What this does not cover:
 
 ## Review board
 
-The board is always up, and it is the Board tab of each PR's page on the hub. It is
+The board is always up, and it is the Comments tab of each PR's page on the hub. It is
 two panes: a list of rows on
 the left, **one per review thread**, and a panel on the right holding the one
 thread you opened, with the fix an agent proposed for it. Nothing on the board
@@ -1254,7 +1254,7 @@ became yours to decide.
 | `queued`         | waiting for an agent                                                            |
 | `working`        | an agent is running                                                             |
 | `rework`         | an agent is working from your rework note                                       |
-| `session`        | a session you steer is open in the Terminal tab                                 |
+| `session`        | a session you steer is open in the Terminals tab                                |
 | `landing`        | accepted: the fix is on its way to the PR branch, then the reply                |
 | `filing`         | accepted: an agent is filing the ticket, and the reply follows once it is filed |
 | `rebasing`       | the fix conflicted on accept; an agent is rebasing it onto the PR head          |
@@ -1315,7 +1315,7 @@ opens a box for your own words and **Answer**. An answer carries on the
 agent's own conversation, in a visible session or not as the gear's **Agent
 sessions** says, and comes back as a proposal or another question. The footer
 has **Answer in a session** (`o`), which opens that conversation in the
-Terminal tab for you to answer there, **Defer**, and **Drop** (`⇧D`), which
+Terminals tab for you to answer there, **Defer**, and **Drop** (`⇧D`), which
 asks first and then deletes the question, any proposal before it and the
 agent's worktree, as if no agent had run. None of this posts to GitHub. A note
 beside the heading says when the PR has moved since the question.
