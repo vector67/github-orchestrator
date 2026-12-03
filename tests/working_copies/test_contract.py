@@ -74,12 +74,22 @@ def test_a_prs_checkout_with_no_worktree_says_so_and_every_read_fails(world):
     checkout = world.copies.checkout(THE_PR)
     head = Sha("a" * 40)
 
-    assert BRANCH in checkout.no_worktree()
+    assert checkout.no_worktree() == (f"{BRANCH}, the branch of {THE_PR}, is not checked "
+                                      "out in any worktree")
     assert checkout.revisions.commit_message(head) is None
     assert checkout.revisions.diff_files(head, head) is None
     assert checkout.is_clean() is False
     assert checkout.push() == checkout.no_worktree()
     assert checkout.workspace(KEY, None).ensure().failure == checkout.no_worktree()
+
+
+def test_a_prs_branch_stopped_mid_rebase_says_it_is_being_rebased(world, pr_worktree):
+    world.stop_mid_rebase(pr_worktree)
+
+    missing = world.copies.checkout(THE_PR).no_worktree()
+
+    assert missing == (f"{BRANCH}, the branch of {THE_PR}, is being rebased; the board "
+                       "reads it again once the rebase finishes")
 
 
 def test_a_pr_github_will_not_name_a_branch_for_has_no_worktree(world):

@@ -9,7 +9,7 @@ import {
   type DrawnInline,
 } from 'frontend/data/anchors';
 import type { Pressing, Pressings } from 'frontend/data/decisions';
-import { loadingOf } from 'frontend/data/diff-rows';
+import { DIFF_FAILED, loadingOf } from 'frontend/data/diff-rows';
 import FileViews from 'frontend/data/file-views';
 import { inlineOf, type Inlined } from 'frontend/data/inline';
 import { ordered, type Picked, type Timeline } from 'frontend/data/timeline';
@@ -361,6 +361,13 @@ export default class PullRequestDiffService extends Service {
     return this.failed;
   }
 
+  get failedWhy(): string {
+    const why = this.range
+      ? null
+      : this.store.prDiffRefused(this.path(this.source));
+    return why ? `${DIFF_FAILED}: ${why}` : DIFF_FAILED;
+  }
+
   private get onto(): Commits | undefined {
     const pullRequest = this.threads.pullRequest;
     const origin = pullRequest?.diffs.origin;
@@ -560,11 +567,15 @@ export default class PullRequestDiffService extends Service {
     taken.body();
   }
 
+  private path(source: DiffSource): string {
+    return this.here.api(`/api/pull-request/diff?source=${source}`);
+  }
+
   private read(source: DiffSource, revalidate = true) {
     return this.store.readPrDiff(
       this.here.at,
       source,
-      this.here.api(`/api/pull-request/diff?source=${source}`),
+      this.path(source),
       revalidate,
     );
   }

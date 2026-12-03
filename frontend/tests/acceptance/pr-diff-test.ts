@@ -31,6 +31,10 @@ import { setupFakeClock } from 'frontend/tests/helpers/fake-clock';
 
 const LIST = 5000;
 
+const REBASING =
+  'feature, the branch of o/r#7, is being rebased; the board reads it ' +
+  'again once the rebase finishes';
+
 const CHANGES = [
   context(18, '    rows = []'),
   removed(19, '    return None'),
@@ -420,6 +424,32 @@ module('Acceptance | pr diff', function (hooks) {
         .hasText('Not fetched: git failed: git fetch origin feature failed')
         .hasAttribute('data-refused')
         .doesNotHaveAttribute('data-pending');
+    });
+
+    test('a fetch with no worktree on the branch says why in the server’s words, not as git failing', async function (assert) {
+      board().refusal = {
+        status: 409,
+        code: 'worktree-missing',
+        detail: REBASING,
+      };
+
+      await visit('/pr/o/r/7/diff');
+
+      assert.dom('[data-test-fetching]').hasText(`Not fetched: ${REBASING}`);
+    });
+
+    test('a diff the server will not draw says why', async function (assert) {
+      board().prDiffRefusal = {
+        status: 409,
+        code: 'worktree-missing',
+        detail: REBASING,
+      };
+
+      await visit('/pr/o/r/7/diff');
+
+      assert
+        .dom('[data-test-diff-failed]')
+        .hasText(`The pull request’s diff will not render: ${REBASING}`);
     });
   });
 

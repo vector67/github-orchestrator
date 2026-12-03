@@ -21,7 +21,7 @@ export const DIFF_LOADING = 'Loading the diff…';
 
 const BIG_PULL_REQUEST = 100;
 
-const ROWS_PER_DRAW = 400;
+const ROWS_PER_DRAW = 100;
 
 export function loadingOf(changedFiles: number | null): string {
   if (changedFiles === null || changedFiles < BIG_PULL_REQUEST)
@@ -43,7 +43,7 @@ export function drawnThrough(files: FileChange[], from: number): number {
   return at;
 }
 
-export const DIFF_FAILED = 'the pull request’s diff will not render';
+export const DIFF_FAILED = 'The pull request’s diff will not render';
 
 const EXPAND_STEP = 16;
 

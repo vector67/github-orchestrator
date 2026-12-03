@@ -1723,6 +1723,9 @@
     "400": {
      "$ref": "#/components/schemas/Errors"
     },
+    "409": {
+     "$ref": "#/components/schemas/Errors"
+    },
     "500": {
      "$ref": "#/components/schemas/Errors"
     }
@@ -1827,6 +1830,9 @@
   "/api/pull-request:fetch": {
    "post": {
     "204": null,
+    "409": {
+     "$ref": "#/components/schemas/Errors"
+    },
     "500": {
      "$ref": "#/components/schemas/Errors"
     }

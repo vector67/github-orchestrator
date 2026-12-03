@@ -2482,6 +2482,12 @@ details.diff-file > summary .diff-file-path {
   border: 1px solid var(--hairline);
 }
 
+.diff-drawing {
+  position: sticky;
+  bottom: 0;
+  background: var(--page);
+}
+
 .work-placeholder {
   margin: 0;
   font-size: var(--fs-m);

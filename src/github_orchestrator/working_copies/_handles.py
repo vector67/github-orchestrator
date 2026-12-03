@@ -37,11 +37,14 @@ class Located:
     missing: str = ""
 
 
-def not_found(pr: Pr, branch: str | None, where: str) -> Located:
+def not_found(pr: Pr, branch: str | None, *, rebasing: bool = False) -> Located:
     if branch is None:
         return Located(None, f"GitHub would not name the head branch of {pr}, so its "
                              f"worktree is not known")
-    return Located(None, f"no worktree {where}holds {branch}, the head branch of {pr}")
+    if rebasing:
+        return Located(None, f"{branch}, the branch of {pr}, is being rebased; the board "
+                             "reads it again once the rebase finishes")
+    return Located(None, f"{branch}, the branch of {pr}, is not checked out in any worktree")
 
 
 class Git(Protocol):

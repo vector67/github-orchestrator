@@ -844,6 +844,7 @@ export class FakeBoard {
   splitDiffs: Record<string, Diff> = {};
   anchors: Record<string, DiffAnchors> = {};
   pullRequestDiff: Diff = { base: 'ba5e000', head: 'c0ffee1', files: [] };
+  prDiffRefusal: ErrorDetail | null = null;
   localDiff: Diff | null = null;
   pushedSinceFetch: Diff | null = null;
   commits: PullRequestCommits = prHistory('ba5e000', []);
@@ -1354,6 +1355,14 @@ export class FakeBoard {
       this.unheld
     ) {
       return this.starting(this.unheld.code, this.unheld.detail);
+    }
+    if (
+      this.prDiffRefusal &&
+      where.pathname.endsWith('/api/pull-request/diff')
+    ) {
+      return this.json(this.prDiffRefusal.status, {
+        errors: [this.prDiffRefusal],
+      });
     }
     const body = this.read(where, side, url);
     if (body === undefined) {

@@ -1308,6 +1308,25 @@ def test_a_fetch_git_refuses_says_git_failed():
     assert answer.json()["errors"][0]["code"] == "git-failed"
 
 
+@pytest.mark.parametrize("asking", [
+    lambda client: client.post("/api/pull-request:fetch"),
+    lambda client: client.get("/api/pull-request/diff"),
+], ids=["fetch", "diff"])
+def test_with_no_worktree_on_the_branch_the_pull_request_says_the_worktree_is_missing_and_why(
+        asking):
+    copies, _, _ = branched_from_main()
+    client = pr_board(copies)
+    copies.placed.clear()
+    copies.lose_worktree(WORKTREE)
+
+    answer = asking(client)
+
+    assert answer.status_code == 409
+    [error] = answer.json()["errors"]
+    assert (error["code"], error["detail"]) == ("worktree-missing",
+                                                copies.checkout(THE_PR).no_worktree())
+
+
 def test_a_pull_request_diff_git_will_not_produce_says_git_failed():
     copies, _, _ = branched_from_main(scripted_diff(None))
 
