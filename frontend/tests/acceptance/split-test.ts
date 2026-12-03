@@ -612,7 +612,7 @@ module('Acceptance | split', function (hooks) {
     assert.dom('[data-test-failure]').doesNotExist();
     assert
       .dom('[data-test-split-card="new-pr"] [data-test-part-failure]')
-      .includesText(reason);
+      .includesText('the new pull request was not opened');
     assert
       .dom('[data-test-split-card="new-pr"] [data-test-part-act="accept"]')
       .exists();

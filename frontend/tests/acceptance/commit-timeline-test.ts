@@ -2215,7 +2215,7 @@ module(
       [
         'fetch-failed',
         'fatal: unable to access origin',
-        'git could not fetch origin: fatal: unable to access origin',
+        "git could not fetch origin. The details are in the orchestrator's log.",
       ],
       [
         'fix-awaits-push',
@@ -2280,7 +2280,7 @@ module(
       [
         'reset-refused',
         'error: Entry not uptodate. Cannot merge.',
-        'git would not reset the worktree: error: Entry not uptodate. Cannot merge.',
+        "git would not reset the worktree. The details are in the orchestrator's log.",
       ],
     ];
 
