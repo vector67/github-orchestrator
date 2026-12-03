@@ -208,6 +208,28 @@ def worktree_for_branch(repo_dir: Path, branch: str) -> Path | None:
     return None
 
 
+def rebasing_worktree(repo_dir: Path, branch: str) -> Path | None:
+    listed = _git("-C", str(repo_dir), "worktree", "list", "--porcelain")
+    if listed is None:
+        return None
+    detached = [Path(block.split("\n", 1)[0].removeprefix("worktree "))
+                for block in listed.stdout.split("\n\n")
+                if block.startswith("worktree ") and "\ndetached" in block]
+    return next((path for path in detached if _rebasing(path) == branch), None)
+
+
+REBASING = "*(no branch, rebasing "
+
+
+def _rebasing(worktree: Path) -> str | None:
+    listed = _git("-C", str(worktree), "branch", "--list", "--format=%(HEAD)%(refname)",
+                  env={"LC_ALL": "C"})
+    if listed is None or listed.returncode != 0:
+        return None
+    return next((line.removeprefix(REBASING).removesuffix(")")
+                 for line in listed.stdout.splitlines() if line.startswith(REBASING)), None)
+
+
 def switch_branch(worktree: Path, branch: str) -> str | None:
     result = subprocess.run(
         ["git", "-C", str(worktree), "checkout", branch],

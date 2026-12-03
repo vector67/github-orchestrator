@@ -149,9 +149,10 @@ const SAID: Record<Code, Said> = {
   'reset-interrupted':
     'the reset was under way when the manager stopped, so how it ended is ' +
     'not known',
-  'worktree-missing':
+  'worktree-missing': (detail) =>
+    detail ||
     "no worktree holds the pull request's branch, so there was nothing to " +
-    'reset',
+      'reset',
   'no-origin-branch': 'origin holds no branch for the worktree to reset to',
   'on-another-branch': (branch) =>
     `the worktree holds ${branch || 'no branch'}, not the pull request's ` +
@@ -216,6 +217,12 @@ export function saidOf(
   return typeof said === 'function' ? said(detail, named) : said;
 }
 
+export function whyOf(trouble: unknown, named: ThreadNamed = unnamed): string {
+  return trouble instanceof Refusal
+    ? saidOf(trouble.code, trouble.detail, named)
+    : DOWN;
+}
+
 export type Tried<T> =
   { done: true; body: T } | { done: false; why: string; code: string | null };
 
@@ -228,13 +235,10 @@ export async function tried<T>(
     return { done: true, body: await asking };
   } catch (trouble) {
     void reportError(where, trouble);
-    if (!(trouble instanceof Refusal)) {
-      return { done: false, why: DOWN, code: null };
-    }
     return {
       done: false,
-      why: saidOf(trouble.code, trouble.detail, named),
-      code: trouble.code,
+      why: whyOf(trouble, named),
+      code: trouble instanceof Refusal ? trouble.code : null,
     };
   }
 }
