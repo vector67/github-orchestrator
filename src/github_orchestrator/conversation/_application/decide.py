@@ -15,6 +15,7 @@ from github_orchestrator.conversation._domain.commands import (
     EditDraft,
     EditPart,
     Enrol,
+    InvestigateCut,
     OpenShell,
     Place,
     PostNow,
@@ -225,6 +226,8 @@ def _command(ports: Ports, intent: Intent) -> Command | _Refusal:
             return TryCutAgain(agents_allowed=ports.config.agents_enabled)
         case "stop-trying":
             return StopTrying()
+        case "investigate-cut":
+            return InvestigateCut(agents_allowed=ports.config.agents_enabled)
         case "answer":
             return Answer(text=payload, visible=intent.modifier == "visible",
                           agents_allowed=ports.config.agents_enabled)

@@ -17,6 +17,7 @@ from github_orchestrator.conversation._domain.commands import (
     EditPart,
     Enrol,
     Fail,
+    InvestigateCut,
     MoveBase,
     OpenShell,
     Place,
@@ -657,7 +658,8 @@ def _no_failed_cut(conversation: Conversation, command: Approve) -> Refused | No
                             "the thread's worktree could not be cut, so there is no fix to land")
 
 
-def _a_failed_cut(conversation: Conversation, command: TryCutAgain | StopTrying) -> Refused | None:
+def _a_failed_cut(conversation: Conversation,
+                  command: TryCutAgain | StopTrying | InvestigateCut) -> Refused | None:
     fix = conversation.fix
     if fix.state == CUT_FAILED and fix.cut_failure is not None:
         return None
@@ -678,6 +680,16 @@ def _agents_enabled_for_a_waiting_session(conversation: Conversation,
         conversation, ErrorCode.AGENTS_DISABLED,
         "Agents are disabled (agents_enabled=false) — the session that waits on the "
         "worktree was not opened.")
+
+
+def _agents_enabled_for_an_investigation(conversation: Conversation,
+                                         command: InvestigateCut) -> Refused | None:
+    if command.agents_allowed:
+        return None
+    return _refuse_decision(
+        conversation, ErrorCode.AGENTS_DISABLED,
+        "Agents are disabled (agents_enabled=false) — nobody was sent to investigate the "
+        "worktree.")
 
 
 def _a_fix_to_land(conversation: Conversation, command: Approve) -> Refused | None:
@@ -1186,6 +1198,8 @@ RULES: dict[type, tuple[Rule, ...]] = {
     TryCutAgain: (_open_to("cuts no worktree"), _a_failed_cut,
                   _agents_enabled_for_a_waiting_session),
     StopTrying: (_a_failed_cut,),
+    InvestigateCut: (_open_to("investigates nothing"), _a_failed_cut,
+                     _agents_enabled_for_an_investigation),
     Answer: (_agents_enabled_for_an_answer, _open_to("answers nothing"),
              _a_fix_in((ASKING,), "asks nothing to answer"), _an_answer),
     Resolve: (_still_open_to_resolve, _the_operators_to_resolve,

@@ -521,6 +521,7 @@ class Operation:
     github_node_id: str | None = None
     direction: HumanDirection = NO_DIRECTION
     repaired: bool = False
+    failure: str | None = None
 
     @property
     def is_run(self) -> bool:

@@ -611,6 +611,19 @@ def test_trying_a_session_again_is_refused_while_agents_are_disabled(settings):
     assert denied.code is ErrorCode.AGENTS_DISABLED
 
 
+def test_investigating_a_failed_cut_is_refused_while_agents_are_disabled(settings):
+    s = proposed(settings)
+    s.here.working_copies.refuse_workspace(KEY, GIT_SAID)
+    s.ask("rework", note="use the enum instead")
+    drain(s.threads)
+
+    with s.agents_disabled().editing(KEY) as editable:
+        denied = editable.investigate_cut()
+
+    assert isinstance(denied, Denied)
+    assert denied.code is ErrorCode.AGENTS_DISABLED
+
+
 def test_stop_trying_a_session_goes_back_to_where_it_was_opened_from(settings):
     s = proposed(settings)
     before = s.stored().fix

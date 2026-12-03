@@ -17,6 +17,7 @@ from github_orchestrator.conversation._domain.commands import (
     Resolve,
 )
 from github_orchestrator.conversation._domain.conversation import (
+    CUT_RUNS,
     THUMBS_UP,
     CommitCheck,
     CommitVerdict,
@@ -289,7 +290,7 @@ def _check_recorder(ports: Ports, key: str, on: str, sha: Sha, parent: Sha, *,
 
 
 def _run_home(ports: Ports, conversation: Conversation, effect: StartRun) -> str | None:
-    if effect.kind == OperationKind.RECONCILE:
+    if effect.kind in (OperationKind.RECONCILE, *CUT_RUNS):
         return ports.git.path()
     return thread_workspace(ports, conversation).path
 

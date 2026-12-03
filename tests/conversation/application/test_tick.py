@@ -391,6 +391,37 @@ def test_a_fix_whose_cut_failed_is_cut_no_more_on_the_next_tick(settings):
     assert here.agent_runs.started == []
 
 
+def _cut_failed_beside_a_run(tmp_path, *outcomes):
+    working_copies = FakeWorkingCopies()
+    working_copies.refuse_workspace("PRRT_1", "fatal: could not lock")
+    agent_runs = _agent_runs().script(KEEPS_GOING, *outcomes)
+    here, threads = _ready_world(fake_settings(tmp_path, max_thread_runs=1),
+                                 "PRRT_1", "PRRT_2", agent_runs=agent_runs,
+                                 working_copies=working_copies)
+    threads.tick(FakeNotifications(), on_hold=False)
+    assert _read(threads, "PRRT_1").fix.state == "cut_failed"
+    return here, threads, agent_runs
+
+
+def test_an_investigation_waits_its_turn_and_starts_in_the_pr_checkout_with_no_cut(tmp_path):
+    here, threads, agent_runs = _cut_failed_beside_a_run(tmp_path, KEEPS_GOING)
+    with threads.editing("PRRT_1") as editable:
+        editable.investigate_cut()
+    tried: list[int] = []
+    here.working_copies.on_cut = lambda: tried.append(1)
+
+    threads.tick(FakeNotifications(), on_hold=False)
+
+    assert _read(threads, "PRRT_1").fix.state == "queued"
+    with threads.editing("PRRT_2") as editable:
+        editable.stop()
+    threads.tick(FakeNotifications(), on_hold=False)
+
+    assert _read(threads, "PRRT_1").fix.state == "running"
+    assert _started_in(agent_runs) == [_checkout(here, "PRRT_2"), WORKTREE]
+    assert tried == []
+
+
 def test_nothing_is_spawned_while_claude_is_disabled(settings):
     agent_runs = _agent_runs()
     here = _world(settings, agent_runs=agent_runs)

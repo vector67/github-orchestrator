@@ -12,6 +12,8 @@ from github_orchestrator.conversation._domain.commands import (
     EditDraft,
     EditPart,
     Enrol,
+    Fail,
+    InvestigateCut,
     OpenShell,
     Place,
     PostNow,
@@ -34,6 +36,7 @@ from github_orchestrator.conversation._domain.conversation import (
     ABSENT,
     ASKING,
     CUT_FAILED,
+    CUT_RUNS,
     DECLINED,
     DEFERRED,
     FAILED,
@@ -84,6 +87,7 @@ from github_orchestrator.conversation._domain.events import (
     ReplyFailed,
     ReplyPosted,
     RunRefused,
+    RunTimedOut,
     SessionRefused,
     ShellRefused,
     ThreadResolved,
@@ -131,6 +135,7 @@ VERB_KINDS: dict[type, OperationKind] = {
     DropQuestion: OperationKind.DROP_QUESTION,
     TryCutAgain: OperationKind.TRY_CUT_AGAIN,
     StopTrying: OperationKind.STOP_TRYING,
+    InvestigateCut: OperationKind.INVESTIGATE_CUT,
     Answer: OperationKind.ANSWER,
     Resolve: OperationKind.RESOLVE,
     Reject: OperationKind.REJECT,
@@ -327,8 +332,10 @@ def _wake_word(wake_on: str) -> str:
     return "push" if wake_on.startswith(WAKE_PUSH_PREFIX) else wake_on
 
 
-def _carried(command: Change) -> dict[str, Any]:
+def _carried(conversation: Conversation, command: Change) -> dict[str, Any]:
     match command:
+        case InvestigateCut() if conversation.fix.cut_failure is not None:
+            return {"failure": conversation.fix.cut_failure.failure}
         case Approve() | Resolve() | Reject():
             return {"text": command.reply,
                     "delete_comment": command.delete_comment}
@@ -382,7 +389,7 @@ def asked_of(conversation: Conversation, command: Change,
         id=_own_id(conversation, operations, kind, asked), kind=kind,
         requested_at=asked.requested_at if asked is not None else at,
         direction=asked.direction if asked is not None else NO_DIRECTION,
-        **_carried(command))
+        **_carried(conversation, command))
 
 
 def blocking(conversation: Conversation, command: Change,
@@ -534,18 +541,37 @@ def _settle_the_reconcile(operations: list[Operation], command: Change, after: C
                                       reason=reason, reason_code=code, settled_at=at)
 
 
-def _settle_the_investigation(operations: list[Operation], command: ReportInvestigated,
+INVESTIGATION_UNREPORTED = "the investigation ended without reporting back"
+
+INVESTIGATION_STOPPED = "stopped before it finished"
+
+
+def _why_the_investigation_ended(command: Change) -> tuple[str, ReasonCode | None]:
+    match command:
+        case Fail() | RunTimedOut() | RunRefused():
+            return command.reason, None
+        case Stop():
+            return INVESTIGATION_STOPPED, ReasonCode.WITHDRAWN
+    return INVESTIGATION_UNREPORTED, None
+
+
+def _settle_the_investigation(operations: list[Operation], command: Change,
                               at: str | None) -> None:
     index = next((index for index in range(len(operations) - 1, -1, -1)
                   if operations[index].kind == OperationKind.INVESTIGATE_CUT), None)
     if index is None:
         return
-    operations[index] = replace(operations[index], state=OperationState.APPLIED,
-                                reason=None, reason_code=None, text=command.note,
-                                repaired=command.repaired, settled_at=at)
+    if isinstance(command, ReportInvestigated):
+        operations[index] = replace(operations[index], state=OperationState.APPLIED,
+                                    reason=None, reason_code=None, text=command.note,
+                                    repaired=command.repaired, settled_at=at)
+        return
+    reason, code = _why_the_investigation_ended(command)
+    operations[index] = replace(operations[index], state=OperationState.REFUSED,
+                                reason=reason, reason_code=code, settled_at=at)
 
 
-FIX_WENT_WITH_THE_WORKTREE ="the fix went with its worktree when the thread was resolved"
+FIX_WENT_WITH_THE_WORKTREE = "the fix went with its worktree when the thread was resolved"
 
 
 def _drops_the_fix(before: Conversation, after: Conversation, command: Change) -> bool:
@@ -620,7 +646,7 @@ def accepted(before: Conversation, after: Conversation, command: Change,
     if (before.fix.run.kind == OperationKind.RECONCILE
             and after.fix.run.kind != OperationKind.RECONCILE):
         _settle_the_reconcile(operations, command, after, at)
-    if isinstance(command, ReportInvestigated):
+    if before.fix.run.kind in CUT_RUNS and after.fix.state == CUT_FAILED:
         _settle_the_investigation(operations, command, at)
     if kind_of(command) is not None:
         _verb(before, after, operations, command, effects, asked, at, stopped)

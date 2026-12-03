@@ -7,6 +7,7 @@ from github_orchestrator.conversation._application.ports import (
 from github_orchestrator.conversation._application.runner import cut_outcome, run
 from github_orchestrator.conversation._domain.change import Change
 from github_orchestrator.conversation._domain.conversation import (
+    CUT_RUNS,
     DEFERRED,
     OPEN,
     PROPOSED,
@@ -142,7 +143,8 @@ class Runs:
                 return conversation
             fix = conversation.fix
             workspace = thread_workspace(ports, conversation)
-            head = workspace.head_sha() if fix.base_sha else None
+            head = (workspace.head_sha()
+                    if fix.base_sha and fix.run.kind not in CUT_RUNS else None)
             descends = bool(
                 fix.run.is_rebase and fix.run.onto and head
                 and head != fix.run.onto
@@ -172,7 +174,8 @@ class Runs:
                     if _a_rebase_is_under_way(ports):
                         continue
                     self._onto_the_head(conversation, ports)
-                if self._cut(pr, conversation.key, ports):
+                if (conversation.fix.run.kind in CUT_RUNS
+                        or self._cut(pr, conversation.key, ports)):
                     self._apply(ports, conversation.key,
                                 RunStarted(at=ports.clock.now()))
             except Exception:

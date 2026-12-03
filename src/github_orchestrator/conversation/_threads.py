@@ -76,6 +76,7 @@ from github_orchestrator.conversation._domain.commands import (
     EditPart,
     Enrol,
     Fail,
+    InvestigateCut,
     MoveBase,
     OpenShell,
     Place,
@@ -414,6 +415,9 @@ class _Editable:
 
     def stop_trying(self) -> Conversation | Denied:
         return self._ask(StopTrying())
+
+    def investigate_cut(self) -> Conversation | Denied:
+        return self._ask(InvestigateCut())
 
     def answer(self, text: str, *, visible: bool) -> Conversation | Denied:
         return self._ask(Answer(text=text, visible=visible))

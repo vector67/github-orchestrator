@@ -1,4 +1,3 @@
-import json
 from dataclasses import replace
 
 import pytest
@@ -163,14 +162,23 @@ def test_a_verb_on_a_failed_cut_is_refused_while_a_run_is_under_way(bench, verb)
 FOUND = "a stale ref lock with no git process behind it; removed it"
 
 
-def _investigating(bench):
-    records = bench.world.thread_records.of(THE_PR)
-    document = json.loads(records.load("json", KEY))
-    document["fix_state"] = "running"
-    document["run_kind"] = "investigate-cut"
-    document["operations"].append(
-        {"id": f"{KEY}.2", "kind": "investigate-cut", "state": "running"})
-    records.save("json", KEY, json.dumps(document).encode())
+def test_investigating_a_failed_cut_queues_an_investigation_and_keeps_the_failure(bench):
+    failed = bench.stored().fix.cut_failure
+
+    asked = bench.answer("investigate_cut")
+
+    assert (asked.fix.state, asked.fix.run.kind, asked.fix.cut_failure) == (
+        "queued", OperationKind.INVESTIGATE_CUT, failed)
+    investigation = asked.operations[-1]
+    assert (investigation.kind, investigation.state, investigation.failure) == (
+        OperationKind.INVESTIGATE_CUT, OperationState.PENDING, GIT_SAID)
+
+
+def _investigating(bench, outcome=None):
+    bench.agent_runs.script(outcome or Outcome(finishes=False))
+    bench.answer("investigate_cut")
+    drain(bench.threads)
+    assert bench.stored().fix.state == "running"
 
 
 @pytest.mark.parametrize("repaired", [True, False])
@@ -187,6 +195,101 @@ def test_a_report_on_an_investigation_returns_to_the_failed_cut_with_its_note(be
     assert (investigation.kind, investigation.state, investigation.text,
             investigation.repaired) == (OperationKind.INVESTIGATE_CUT, OperationState.APPLIED,
                                         FOUND, repaired)
+
+
+def _failed(bench):
+    bench.answer("fail", "cannot read the clone's git directory")
+
+
+def _exited(bench):
+    drain(bench.threads)
+
+
+def _stopped(bench):
+    bench.answer("stop")
+    drain(bench.threads)
+
+
+@pytest.mark.parametrize("ending, outcome, reason, code", [
+    (_failed, None, "cannot read the clone's git directory", None),
+    (_exited, Outcome(), "the investigation ended without reporting back", None),
+    (_stopped, None, "stopped before it finished", ReasonCode.WITHDRAWN),
+])
+def test_an_investigation_that_ends_without_a_report_leaves_the_failed_cut_and_says_why(
+        bench, ending, outcome, reason, code):
+    failed = bench.stored().fix.cut_failure
+    _investigating(bench, outcome)
+
+    ending(bench)
+
+    stored = bench.stored()
+    assert (stored.fix.state, stored.standing) == ("cut_failed", ConversationState.READY)
+    assert stored.fix.cut_failure == failed
+    investigation = stored.operations[-1] if code is None else stored.operations[-2]
+    assert (investigation.kind, investigation.state, investigation.reason,
+            investigation.reason_code, investigation.text) == (
+        OperationKind.INVESTIGATE_CUT, OperationState.REFUSED, reason, code, "")
+
+
+def test_an_investigation_past_the_timeout_leaves_the_failed_cut_and_says_it_timed_out(
+        tmp_path):
+    bench = Bench(fake_settings(tmp_path, agent_timeout=10))
+    now = [0.0]
+    bench.agent_runs.clock = lambda: now[0]
+    _investigating(bench)
+    now[0] += 11
+
+    drain(bench.threads)
+
+    stored = bench.stored()
+    assert stored.fix.state == "cut_failed"
+    investigation = stored.operations[-1]
+    assert investigation.state is OperationState.REFUSED
+    assert "agent_timeout" in investigation.reason
+    assert not bench.threads.counts().live
+
+
+def test_an_investigation_that_cannot_be_started_leaves_the_failed_cut_with_the_launch_failure(
+        bench):
+    bench.agent_runs.script(Outcome(starts=False))
+    bench.answer("investigate_cut")
+
+    drain(bench.threads)
+
+    stored = bench.stored()
+    assert stored.fix.state == "cut_failed"
+    investigation = stored.operations[-1]
+    assert investigation.state is OperationState.REFUSED
+    assert investigation.reason.startswith("could not start the agent")
+
+
+def test_an_investigation_runs_in_the_pr_checkout_with_no_thread_worktree_cut(bench):
+    tried: list[int] = []
+    bench.working_copies.on_cut = lambda: tried.append(1)
+
+    _investigating(bench)
+
+    assert [started.worktree for started in bench.agent_runs.started] == [WORKTREE]
+    assert tried == []
+
+
+def test_investigating_is_refused_while_an_investigation_runs(bench):
+    _investigating(bench)
+
+    denied = bench.answer("investigate_cut")
+
+    assert isinstance(denied, Denied)
+    assert denied.code is ErrorCode.OPERATION_OUTSTANDING
+
+
+def test_investigating_is_refused_where_no_cut_failed(bench):
+    bench.answer("stop_trying")
+    drain(bench.threads)
+
+    denied = bench.answer("investigate_cut")
+
+    assert isinstance(denied, Denied)
+    assert denied.code is ErrorCode.NO_CUT_FAILURE
 
 
 def test_a_report_with_no_investigation_running_is_refused(bench):

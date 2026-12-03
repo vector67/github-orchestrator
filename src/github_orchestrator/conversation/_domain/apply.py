@@ -16,6 +16,7 @@ from github_orchestrator.conversation._domain.commands import (
     EditPart,
     Enrol,
     Fail,
+    InvestigateCut,
     MoveBase,
     OpenShell,
     Place,
@@ -60,6 +61,7 @@ from github_orchestrator.conversation._domain.conversation import (
     ASSUMED_DONE,
     CONFIRMED,
     CUT_FAILED,
+    CUT_RUNS,
     DECLINED,
     DEFERRED,
     DISCARDED,
@@ -741,6 +743,11 @@ def _stop_trying(conversation: Conversation, failure: CutFailure) -> Accepted:
     return Accepted(with_fix(cleared, state=failure.back_to))
 
 
+def _investigate_cut(conversation: Conversation) -> Accepted:
+    return Accepted(with_fix(conversation, state=QUEUED, attempts=0, started_at=None,
+                             run=Run(kind=OperationKind.INVESTIGATE_CUT), decision_error=None))
+
+
 def _run_waits(conversation: Conversation, command: RunWaits) -> Accepted:
     return Accepted(with_fix(conversation, waits_on=command.reason))
 
@@ -1114,12 +1121,26 @@ def _report_reconciled(conversation: Conversation, command: ReportReconciled) ->
                              steps=fix.steps - {PICK}, landed_base=None, landed_sha=None))
 
 
-def _report_investigated(conversation: Conversation, command: ReportInvestigated,
-                         at: str | None) -> Accepted:
+def _back_to_the_failed_cut(conversation: Conversation, at: str | None, *,
+                            retry_due: bool = False,
+                            effects: tuple[Any, ...] = ()) -> Accepted:
     failure = conversation.fix.cut_failure
     return Accepted(with_fix(
         _decidable(conversation, at), state=CUT_FAILED, run=Run(), started_at=None,
-        cut_failure=None if failure is None else replace(failure, retry_due=command.repaired)))
+        cut_failure=None if failure is None else replace(failure, retry_due=retry_due)),
+        effects)
+
+
+def _report_investigated(conversation: Conversation, command: ReportInvestigated,
+                         at: str | None) -> Accepted:
+    return _back_to_the_failed_cut(conversation, at, retry_due=command.repaired)
+
+
+def _investigation_ended(conversation: Conversation,
+                         command: Fail | RunExited | RunTimedOut | RunRefused | Stop,
+                         at: str | None) -> Accepted:
+    stops = isinstance(command, RunTimedOut | Stop)
+    return _back_to_the_failed_cut(conversation, at, effects=(StopRun(),) if stops else ())
 
 
 def _reconcile_ended(conversation: Conversation, reason: str,
@@ -1553,6 +1574,9 @@ def apply(conversation: Conversation, command: Change, at: str | None = None,
 def _dispatch(conversation: Conversation, command: Change,
               at: str | None) -> Accepted | Deferred:
     match command:
+        case Fail() | RunExited() | RunTimedOut() | RunRefused() | Stop() if (
+                conversation.fix.run.kind in CUT_RUNS):
+            return _investigation_ended(conversation, command, at)
         case RunRefused() if conversation.fix.run.kind == OperationKind.ANSWER:
             return _answer_refused(conversation, command)
         case RunRefused():
@@ -1700,6 +1724,8 @@ def _dispatch(conversation: Conversation, command: Change,
             return _try_cut_again(conversation, conversation.fix.cut_failure)
         case StopTrying() if conversation.fix.cut_failure is not None:
             return _stop_trying(conversation, conversation.fix.cut_failure)
+        case InvestigateCut():
+            return _investigate_cut(conversation)
         case Answer():
             return _carry_on_with_the_answer(conversation, command)
         case Resolve():

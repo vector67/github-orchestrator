@@ -135,6 +135,7 @@ def _operation(operation: Operation) -> dict[str, Any]:
         "github_node_id": operation.github_node_id,
         "direction": operation.direction,
         "repaired": operation.repaired,
+        "failure": operation.failure,
     }
 
 
@@ -404,6 +405,7 @@ def _decoded_operation(entry: Document) -> Operation:
         github_node_id=entry["github_node_id"],
         direction=HumanDirection(entry["direction"]),
         repaired=entry["repaired"],
+        failure=entry["failure"],
     )
 
 

@@ -361,16 +361,19 @@ def _investigation(**fields):
             "text": "removed a stale ref lock", **fields}
 
 
-def test_an_investigation_that_repaired_something_says_so_once_saved(tmp_path, here):
+def test_an_investigation_keeps_the_failure_it_looked_at_and_whether_it_repaired_it(
+        tmp_path, here):
     _write_document(tmp_path, json.dumps({
         "version": 2, "thread_key": KEY, "conversation_state": "open",
         "fix_state": "cut_failed", "cut_failure": CUT_FAILURE,
-        "operations": [_investigation(repaired=True)]}))
+        "operations": [_investigation(repaired=True, failure="fatal: an older failure")]}))
 
     saved = _unchanged_by_a_save(here)
 
-    assert saved.operations[-1].repaired
-    assert _on_disk(tmp_path)["operations"][-1]["repaired"] is True
+    assert (saved.operations[-1].repaired, saved.operations[-1].failure) == (
+        True, "fatal: an older failure")
+    on_disk = _on_disk(tmp_path)["operations"][-1]
+    assert (on_disk["repaired"], on_disk["failure"]) == (True, "fatal: an older failure")
 
 
 def test_an_operation_written_before_investigations_repaired_nothing(tmp_path, here):
@@ -379,4 +382,5 @@ def test_an_operation_written_before_investigations_repaired_nothing(tmp_path, h
         "fix_state": "cut_failed", "cut_failure": CUT_FAILURE,
         "operations": [_investigation()]}))
 
-    assert not here.threads().get(KEY).operations[-1].repaired
+    read = here.threads().get(KEY).operations[-1]
+    assert (read.repaired, read.failure) == (False, None)

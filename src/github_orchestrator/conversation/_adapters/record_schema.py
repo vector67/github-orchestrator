@@ -342,6 +342,7 @@ def _operation(entry: Any) -> Document:
         "github_node_id": entry.get("github_node_id"),
         "direction": str(entry.get("direction") or ""),
         "repaired": bool(entry.get("repaired")),
+        "failure": entry.get("failure"),
     }
 
 

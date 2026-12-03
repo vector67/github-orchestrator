@@ -226,6 +226,11 @@ class StopTrying:
 
 
 @dataclass(frozen=True)
+class InvestigateCut:
+    agents_allowed: bool = True
+
+
+@dataclass(frozen=True)
 class Answer:
     text: str
     visible: bool
@@ -312,6 +317,7 @@ Command = (
     | DropQuestion
     | TryCutAgain
     | StopTrying
+    | InvestigateCut
     | Answer
     | Resolve
     | Reply
