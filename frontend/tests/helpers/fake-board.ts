@@ -309,6 +309,7 @@ export const PULL_REQUEST: PullRequest = {
   merge_base: 'ba5e000',
   created_at: null,
   commits: null,
+  changed_files: null,
   additions: 0,
   deletions: 0,
   body: '',

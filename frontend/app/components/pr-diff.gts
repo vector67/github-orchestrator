@@ -3,11 +3,18 @@ import { cached, tracked } from '@glimmer/tracking';
 import { fn, get } from '@ember/helper';
 import { on } from '@ember/modifier';
 import { service } from '@ember/service';
+import { waitForPromise } from '@ember/test-waiters';
 import type Owner from '@ember/owner';
 import DiffRows from 'frontend/components/diff-rows';
 import { copyPath } from 'frontend/data/address';
 import type { Diff, DiffSide, FileChange } from 'frontend/data/api';
-import { fileOf, type DiffRow, type Expand } from 'frontend/data/diff-rows';
+import {
+  drawingOf,
+  drawnThrough,
+  fileOf,
+  type DiffRow,
+  type Expand,
+} from 'frontend/data/diff-rows';
 import { inTreeOrder } from 'frontend/data/file-tree';
 import Reveals from 'frontend/data/reveals';
 import FileViews from 'frontend/data/file-views';
@@ -42,6 +49,8 @@ export interface PrDiffSignature {
     markers?: boolean;
     only?: string;
     views?: FileViews;
+    upTo?: string | null;
+    whole?: boolean;
   };
   Blocks: { commenting: [Selection | null] };
 }
@@ -92,6 +101,11 @@ export default class PrDiff extends Component<PrDiffSignature> {
 
   private readonly ownViews = new FileViews();
   @tracked private dragging: Selection | null = null;
+  @tracked private drawnUpTo: number | null = null;
+  private readonly rowsOf = new WeakMap<
+    FileChange,
+    { revealed: string; rows: DiffRow[] }
+  >();
   private pressed: Pressed | null = null;
   private readonly reveals: Reveals;
 
@@ -105,13 +119,68 @@ export default class PrDiff extends Component<PrDiffSignature> {
   }
 
   @cached
-  get files(): Shown[] {
-    const { head, files } = this.args.diff;
+  private get ordered(): FileChange[] {
+    const { files } = this.args.diff;
     const only = this.args.only;
-    const drawn = only ? files.filter((one) => one.path === only) : files;
-    return inTreeOrder(drawn).map((change) => ({
+    return inTreeOrder(only ? files.filter((one) => one.path === only) : files);
+  }
+
+  private get firstDrawn(): number {
+    const ordered = this.ordered;
+    if (this.args.whole) return ordered.length;
+    const upTo = this.args.upTo;
+    const through = upTo
+      ? ordered.findIndex((one) => one.path === upTo) + 1
+      : 0;
+    return drawnThrough(ordered, through);
+  }
+
+  private get drawn(): number {
+    return Math.min(
+      Math.max(this.drawnUpTo ?? 0, this.firstDrawn),
+      this.ordered.length,
+    );
+  }
+
+  get drawing(): string | null {
+    return drawingOf(this.drawn, this.ordered.length);
+  }
+
+  drawMore = (_: HTMLElement, drawn: unknown) => {
+    const ordered = this.ordered;
+    if (typeof drawn !== 'number' || drawn >= ordered.length) return;
+    let stop = () => {};
+    void waitForPromise(
+      new Promise<void>((done) => {
+        const timer = setTimeout(() => {
+          this.drawnUpTo = drawnThrough(ordered, drawn);
+          done();
+        });
+        stop = () => {
+          clearTimeout(timer);
+          done();
+        };
+      }),
+    );
+    return () => stop();
+  };
+
+  private rowsFor(head: string, change: FileChange): DiffRow[] {
+    const shown = this.reveals.of(head, change.path);
+    const revealed = JSON.stringify(shown);
+    const known = this.rowsOf.get(change);
+    if (known?.revealed === revealed) return known.rows;
+    const rows = fileOf(change, shown).rows;
+    this.rowsOf.set(change, { revealed, rows });
+    return rows;
+  }
+
+  @cached
+  get files(): Shown[] {
+    const { head } = this.args.diff;
+    return this.ordered.slice(0, this.drawn).map((change) => ({
       change,
-      rows: fileOf(change, this.reveals.of(head, change.path)).rows,
+      rows: this.rowsFor(head, change),
       folded: this.views.folded(change.path),
       held: this.views.isLoaded(change.path) ? null : heldBecause(change),
       outdated: this.args.outdated?.[change.path] ?? [],
@@ -258,6 +327,7 @@ export default class PrDiff extends Component<PrDiffSignature> {
       data-dragging={{if this.dragging "1"}}
       data-test-pr-diff
       {{didChange this.listen}}
+      {{didChange this.drawMore this.drawn}}
       ...attributes
     >
       {{#each this.files key="change.path" as |shown|}}
@@ -353,6 +423,9 @@ export default class PrDiff extends Component<PrDiffSignature> {
             {{/if}}{{/unless}}
         </section>
       {{/each}}
+      {{#if this.drawing}}
+        <p class="diff-placeholder" data-test-drawing>{{this.drawing}}</p>
+      {{/if}}
     </div>
   </template>
 }

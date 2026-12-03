@@ -36,6 +36,7 @@ class PrFacts:
     account: str
     created_at: str | None
     commits: int | None
+    changed_files: int | None
     additions: int
     deletions: int
 

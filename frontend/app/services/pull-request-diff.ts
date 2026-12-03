@@ -9,6 +9,7 @@ import {
   type DrawnInline,
 } from 'frontend/data/anchors';
 import type { Pressing, Pressings } from 'frontend/data/decisions';
+import { loadingOf } from 'frontend/data/diff-rows';
 import FileViews from 'frontend/data/file-views';
 import { inlineOf, type Inlined } from 'frontend/data/inline';
 import { ordered, type Picked, type Timeline } from 'frontend/data/timeline';
@@ -348,6 +349,10 @@ export default class PullRequestDiffService extends Service {
     if (range) return this.store.diff(range);
     if (this.stepper === undefined && !this.pr.stepless) return undefined;
     return this.diff;
+  }
+
+  get loading(): string {
+    return loadingOf(this.threads.pullRequest?.changed_files ?? null);
   }
 
   get shownFailed(): boolean {

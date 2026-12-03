@@ -305,6 +305,9 @@ class PullRequest(BaseModel):
         description="When the pull request was opened. Null where GitHub did not say.")
     commits: int | None = Field(
         description="How many commits the branch holds. Null where GitHub did not say.")
+    changed_files: int | None = Field(
+        description="How many files the pull request changes. Null where GitHub did not "
+                    "say.")
     additions: int = Field(description="Lines the pull request adds.")
     deletions: int = Field(description="Lines the pull request removes.")
     body: str = Field(

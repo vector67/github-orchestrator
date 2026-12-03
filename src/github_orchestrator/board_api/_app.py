@@ -323,6 +323,7 @@ def _pull_request(board: Board) -> PullRequest:
         merge_base=_merge_base(board, facts.base_branch, facts.head_sha),
         created_at=facts.created_at,
         commits=facts.commits,
+        changed_files=facts.changed_files,
         additions=facts.additions,
         deletions=facts.deletions,
         body=description.body,

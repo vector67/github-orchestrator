@@ -251,6 +251,7 @@ export interface PrEntity {
   merge_base: string | null;
   created_at: string | null;
   commits: number | null;
+  changed_files: number | null;
   additions: number;
   deletions: number;
   body: string | null;
@@ -2075,6 +2076,7 @@ export default class StoreService extends Service {
       merge_base: pull.merge_base,
       created_at: pull.created_at,
       commits: pull.commits,
+      changed_files: pull.changed_files,
       additions: pull.additions,
       deletions: pull.deletions,
       body: pull.body,
@@ -2595,6 +2597,7 @@ export default class StoreService extends Service {
       merge_base: null,
       created_at: null,
       commits: null,
+      changed_files: null,
       additions: 0,
       deletions: 0,
       body: null,
