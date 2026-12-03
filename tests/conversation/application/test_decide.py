@@ -414,6 +414,134 @@ def test_a_declined_fix_whose_session_is_refused_is_still_declined(settings):
     assert s.stored().fix.decision_error == REFUSAL
 
 
+GIT_SAID = "fatal: cannot lock ref 'refs/heads/orchestrator/thread/7/PRRT_101'"
+
+
+def _states_at_each_cut(s: Scene) -> list[str]:
+    seen: list[str] = []
+    s.here.working_copies.on_cut = lambda: seen.append(s.stored().fix.state)
+    return seen
+
+
+def _asking(s: Scene) -> None:
+    start_run(s.here, s.threads, finishes=False)
+    with s.threads.editing(KEY) as editable:
+        editable.ask("Which name?", "two callers disagree")
+    drain(s.threads)
+    assert s.stored().fix.is_asking
+
+
+def test_a_session_whose_cut_fails_is_never_recorded_and_waits_on_the_cut_with_its_steer(settings):
+    s = proposed(settings)
+    seen = _states_at_each_cut(s)
+    s.here.working_copies.refuse_workspace(KEY, GIT_SAID)
+
+    asked = s.ask("start_session", steer="not what I meant", pointed=[("f", 1, "x")])
+    drain(s.threads)
+
+    assert seen == ["proposed"] * 3
+    stored = s.stored()
+    failure = stored.fix.cut_failure
+    assert (stored.fix.state, stored.standing) == ("cut_failed", ConversationState.READY)
+    assert failure.session is not None
+    assert (failure.session.back_to, failure.session.steer, failure.session.answers) == (
+        "proposed", "not what I meant", False)
+    assert failure.session.brief.note == "not what I meant"
+    assert (failure.failure, failure.back_to, failure.run) == (GIT_SAID, "proposed", None)
+    refused = s.operation(asked)
+    assert (refused.state, refused.reason_code, refused.reason) == (
+        OperationState.REFUSED, ReasonCode.CUT_FAILED, GIT_SAID)
+    assert s.sessions() == [] and s.here.agent_runs.sessions == []
+
+
+def test_a_session_whose_cut_failed_leaves_no_intent_and_nothing_for_check_session(settings):
+    s = proposed(settings)
+    s.here.working_copies.refuse_workspace(KEY, GIT_SAID)
+    s.ask("start_session", steer="again")
+    drain(s.threads)
+    failed = s.stored()
+
+    drain(s.threads)
+
+    assert s.stored().operations == failed.operations
+    assert isinstance(s.answer("session_gone"), Denied)
+    assert s.stored().fix == failed.fix
+
+
+def test_an_answer_in_a_session_whose_cut_fails_waits_on_the_cut_with_the_answer(settings):
+    s = scene(settings)
+    _asking(s)
+    seen = _states_at_each_cut(s)
+    s.here.working_copies.refuse_workspace(KEY, GIT_SAID)
+
+    s.ask("answer", "the enum one", visible=True)
+    drain(s.threads)
+
+    assert seen == ["asking"] * 3
+    failure = s.stored().fix.cut_failure
+    assert failure.session is not None
+    assert (failure.session.back_to, failure.session.answers, failure.session.steer) == (
+        "asking", True, "the enum one")
+    assert s.here.agent_runs.sessions == []
+
+
+def test_a_session_whose_cut_fails_twice_opens_on_the_third_attempt(settings):
+    s = proposed(settings)
+    s.here.working_copies.refuse_workspace(KEY, GIT_SAID, times=2)
+
+    s.ask("start_session", steer="not what I meant")
+    drain(s.threads)
+
+    assert s.stored().standing is ConversationState.IN_SESSION
+    assert [session.steer for session in s.here.agent_runs.sessions] == ["not what I meant"]
+
+
+def test_a_session_with_no_pr_worktree_is_refused_and_puts_the_fix_back(settings):
+    s = proposed(settings)
+    _without_the_pr_worktree(s)
+
+    asked = s.ask("start_session", steer="not what I meant")
+    drain(s.threads)
+
+    stored = s.stored()
+    assert stored.fix.is_proposed
+    assert stored.fix.cut_failure is None
+    assert "head branch of" in stored.fix.decision_error
+    assert s.operation(asked).state is OperationState.REFUSED
+    assert s.here.agent_runs.sessions == []
+
+
+def test_a_shell_whose_cut_fails_is_refused_with_gits_words_and_moves_nothing(settings):
+    s = proposed(settings)
+    before = s.stored().fix
+    s.here.working_copies.refuse_workspace(KEY, GIT_SAID)
+
+    asked = s.ask("open_shell")
+    drain(s.threads)
+
+    refused = s.operation(asked)
+    assert (refused.state, refused.reason) == (OperationState.REFUSED, GIT_SAID)
+    assert s.stored().fix == before
+    assert s.sessions() == []
+
+
+def test_a_rework_whose_cut_fails_waits_on_the_cut_with_its_run(settings):
+    s = proposed(settings)
+    s.here.working_copies.refuse_workspace(KEY, GIT_SAID)
+
+    asked = s.ask("rework", note="use the enum instead")
+    drain(s.threads)
+
+    stored = s.stored()
+    failure = stored.fix.cut_failure
+    assert stored.fix.state == "cut_failed"
+    assert failure.run is not None
+    assert (failure.run.kind, failure.run.brief.note) == (OperationKind.REWORK,
+                                                          "use the enum instead")
+    assert failure.back_to == "proposed"
+    assert s.operation(asked).reason_code is ReasonCode.CUT_FAILED
+
+
 def test_a_shell_opens_in_the_threads_own_worktree_while_claude_is_disabled(
         settings, monkeypatch):
     monkeypatch.setenv("SHELL", "/bin/zsh")

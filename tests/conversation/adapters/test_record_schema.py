@@ -110,6 +110,15 @@ WRONG_SHAPES = {
         '{"version": 2, "thread_key": "PRRT_kwDO", '
         '"rework_brief": {"pointed": [{"file": "a.py", "line": "four", '
         '"text": "x"}]}}',
+    "v2-a-cut-failure-is-a-word":
+        '{"version": 2, "thread_key": "PRRT_kwDO", "fix_state": "cut_failed", '
+        '"cut_failure": "it broke"}',
+    "v2-a-cut-failure-goes-back-nowhere":
+        '{"version": 2, "thread_key": "PRRT_kwDO", "fix_state": "cut_failed", '
+        '"cut_failure": {"failure": "x", "back_to": "elsewhere"}}',
+    "v2-a-cut-failures-run-is-no-kind-of-ours":
+        '{"version": 2, "thread_key": "PRRT_kwDO", "fix_state": "cut_failed", '
+        '"cut_failure": {"failure": "x", "back_to": "absent", "run": {"kind": "cherry-pick"}}}',
 }
 
 
@@ -292,3 +301,41 @@ def test_a_retry_reads_back_as_the_work_holding_the_run(here):
     holder = threads.get(KEY).run_holder
     assert holder.kind is OperationKind.RETRY
     assert holder.in_flight
+
+
+def test_a_record_written_before_a_cut_could_fail_has_no_cut_failure(tmp_path, here):
+    _write_document(tmp_path, json.dumps({
+        "version": 2, "thread_key": KEY, "conversation_state": "open", "fix_state": "proposed"}))
+
+    assert here.threads().get(KEY).fix.cut_failure is None
+
+
+CUT_FAILURE = {
+    "failure": "fatal: cannot lock ref", "path": "/data/thread-worktrees/acme/widgets/7/PRRT_kwDO",
+    "branch": "orchestrator/thread/7/PRRT_kwDO", "back_to": "proposed",
+    "run": {"kind": "rework", "onto": None, "conflict": None,
+            "brief": {"note": "use the enum", "pointed": [], "include": ["octocat"],
+                      "part": None},
+            "resumes": False, "overrules": None},
+    "session": {"back_to": "asking", "answers": True, "steer": "the enum one", "skipped": False,
+                "brief": None},
+    "retry_due": True,
+}
+
+
+def test_a_record_whose_cut_failed_reads_back_the_same_once_saved(tmp_path, here):
+    _write_document(tmp_path, json.dumps({
+        "version": 2, "thread_key": KEY, "conversation_state": "open",
+        "fix_state": "cut_failed", "cut_failure": CUT_FAILURE}))
+
+    saved = _unchanged_by_a_save(here)
+
+    failure = saved.fix.cut_failure
+    assert (saved.fix.state, failure.failure, failure.path, failure.branch, failure.back_to,
+            failure.retry_due) == ("cut_failed", CUT_FAILURE["failure"], CUT_FAILURE["path"],
+                                   CUT_FAILURE["branch"], "proposed", True)
+    assert (failure.run.kind, failure.run.brief.note, failure.run.brief.include) == (
+        OperationKind.REWORK, "use the enum", ("octocat",))
+    assert (failure.session.back_to, failure.session.answers, failure.session.steer) == (
+        "asking", True, "the enum one")
+    assert _on_disk(tmp_path)["cut_failure"] == CUT_FAILURE

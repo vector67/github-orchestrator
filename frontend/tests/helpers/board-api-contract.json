@@ -3445,6 +3445,16 @@
       }
      ]
     },
+    "cut_failure": {
+     "anyOf": [
+      {
+       "$ref": "#/components/schemas/CutFailure"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
     "etag": {
      "type": "string"
     },
@@ -3588,7 +3598,8 @@
     "unread",
     "record_state",
     "commit_check",
-    "question"
+    "question",
+    "cut_failure"
    ],
    "type": "object"
   },
@@ -3634,6 +3645,54 @@
     "not-mine",
     "deferred",
     "done"
+   ],
+   "type": "string"
+  },
+  "CutFailure": {
+   "properties": {
+    "branch": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "failure": {
+     "type": "string"
+    },
+    "path": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "retry_due": {
+     "type": "boolean"
+    },
+    "waiting": {
+     "$ref": "#/components/schemas/CutWaiting"
+    }
+   },
+   "required": [
+    "failure",
+    "path",
+    "branch",
+    "waiting",
+    "retry_due"
+   ],
+   "type": "object"
+  },
+  "CutWaiting": {
+   "enum": [
+    "run",
+    "session"
    ],
    "type": "string"
   },
@@ -4858,6 +4917,7 @@
     "fork-pull-request",
     "agent-settings-held",
     "agent-settings-moved",
+    "cut-failed",
     "no-gh-token",
     "repo-not-visible",
     "setup-refused",
@@ -8061,7 +8121,8 @@
     "anchor-not-in-diff",
     "superseded",
     "worktree-missing",
-    "not-taken"
+    "not-taken",
+    "cut-failed"
    ],
    "type": "string"
   },

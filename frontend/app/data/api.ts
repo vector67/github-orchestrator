@@ -251,6 +251,7 @@ export interface Conversation {
   record_state: RecordState;
   commit_check: CommitCheck | null;
   question: Question | null;
+  cut_failure: CutFailure | null;
 }
 
 export interface ConversationList {
@@ -260,6 +261,16 @@ export interface ConversationList {
 }
 
 export type ConversationState = 'draft' | 'enrolled' | 'queued' | 'working' | 'in-session' | 'rework' | 'landing' | 'ready' | 'waiting' | 'assumed-done' | 'not-mine' | 'deferred' | 'done';
+
+export interface CutFailure {
+  failure: string;
+  path: string | null;
+  branch: string | null;
+  waiting: CutWaiting;
+  retry_due: boolean;
+}
+
+export type CutWaiting = 'run' | 'session';
 
 export interface Dashboard {
   pr: DashboardPr;
@@ -467,7 +478,7 @@ export interface EmojiList {
   emojis: Emoji[];
 }
 
-export type ErrorCode = 'not-found' | 'operation-outstanding' | 'landing-stalled' | 'nothing-in-flight' | 'work-in-flight' | 'no-proposal' | 'proposal-exists' | 'nothing-committed' | 'already-closed' | 'parked' | 'not-parked' | 'still-a-draft' | 'not-a-draft' | 'already-enrolled' | 'confirm-again' | 'anchor-not-in-diff' | 'empty-brief' | 'malformed-request' | 'empty-body' | 'body-too-long' | 'comment-gone' | 'not-deletable' | 'bad-wake-condition' | 'precondition-failed' | 'unreadable-record' | 'range-inverted' | 'range-too-wide' | 'not-text' | 'no-such-commit' | 'no-such-path' | 'review-in-flight' | 'nothing-enrolled' | 'git-failed' | 'github-rejected' | 'agents-disabled' | 'internal-refusal' | 'foreign-origin' | 'watcher-starting' | 'watcher-failing' | 'not-watching' | 'waiting-to-migrate' | 'not-frozen' | 'no-clean-up-asked' | 'terminal-refused' | 'manager-down' | 'no-worktree' | 'worktree-frozen' | 'agent-running' | 'fork-pull-request' | 'agent-settings-held' | 'agent-settings-moved' | 'no-gh-token' | 'repo-not-visible' | 'setup-refused' | 'not-broken' | 'repo-not-watched' | 'harvest-extension-missing' | 'agent-working' | 'no-agent-working' | 'uncommitted-changes' | 'not-diverged' | 'fix-awaits-push' | 'branch-unknown' | 'worktree-missing' | 'no-origin-branch' | 'on-another-branch' | 'head-unreadable' | 'worktree-moved' | 'origin-adds-unknown' | 'untracked-in-the-way' | 'reset-refused' | 'server-error';
+export type ErrorCode = 'not-found' | 'operation-outstanding' | 'landing-stalled' | 'nothing-in-flight' | 'work-in-flight' | 'no-proposal' | 'proposal-exists' | 'nothing-committed' | 'already-closed' | 'parked' | 'not-parked' | 'still-a-draft' | 'not-a-draft' | 'already-enrolled' | 'confirm-again' | 'anchor-not-in-diff' | 'empty-brief' | 'malformed-request' | 'empty-body' | 'body-too-long' | 'comment-gone' | 'not-deletable' | 'bad-wake-condition' | 'precondition-failed' | 'unreadable-record' | 'range-inverted' | 'range-too-wide' | 'not-text' | 'no-such-commit' | 'no-such-path' | 'review-in-flight' | 'nothing-enrolled' | 'git-failed' | 'github-rejected' | 'agents-disabled' | 'internal-refusal' | 'foreign-origin' | 'watcher-starting' | 'watcher-failing' | 'not-watching' | 'waiting-to-migrate' | 'not-frozen' | 'no-clean-up-asked' | 'terminal-refused' | 'manager-down' | 'no-worktree' | 'worktree-frozen' | 'agent-running' | 'fork-pull-request' | 'agent-settings-held' | 'agent-settings-moved' | 'cut-failed' | 'no-gh-token' | 'repo-not-visible' | 'setup-refused' | 'not-broken' | 'repo-not-watched' | 'harvest-extension-missing' | 'agent-working' | 'no-agent-working' | 'uncommitted-changes' | 'not-diverged' | 'fix-awaits-push' | 'branch-unknown' | 'worktree-missing' | 'no-origin-branch' | 'on-another-branch' | 'head-unreadable' | 'worktree-moved' | 'origin-adds-unknown' | 'untracked-in-the-way' | 'reset-refused' | 'server-error';
 
 export interface ErrorDetail {
   status: number;
@@ -1008,7 +1019,7 @@ export interface ReadMarks {
   marks: ReadMark[];
 }
 
-export type ReasonCode = 'withdrawn' | 'agent-declined' | 'max-attempts' | 'agent-unavailable' | 'conflict' | 'nothing-committed' | 'push-failed' | 'reply-failed' | 'file-failed' | 'open-failed' | 'comment-gone' | 'github-rejected' | 'git-failed' | 'anchor-not-in-diff' | 'superseded' | 'worktree-missing' | 'not-taken';
+export type ReasonCode = 'withdrawn' | 'agent-declined' | 'max-attempts' | 'agent-unavailable' | 'conflict' | 'nothing-committed' | 'push-failed' | 'reply-failed' | 'file-failed' | 'open-failed' | 'comment-gone' | 'github-rejected' | 'git-failed' | 'anchor-not-in-diff' | 'superseded' | 'worktree-missing' | 'not-taken' | 'cut-failed';
 
 export interface ReconcileOperation {
   id: string;

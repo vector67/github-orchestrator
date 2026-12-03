@@ -17,12 +17,12 @@ from github_orchestrator.conversation._domain.commands import (
     Resolve,
 )
 from github_orchestrator.conversation._domain.conversation import (
-    QUEUED,
     THUMBS_UP,
     CommitCheck,
     CommitVerdict,
     Conversation,
     OperationKind,
+    SessionWaiting,
     ThreadVerdict,
 )
 from github_orchestrator.conversation._domain.effects import (
@@ -57,6 +57,7 @@ from github_orchestrator.conversation._domain.events import (
     ClosingFailed,
     ClosingReplyPosted,
     CommitChecked,
+    CutFailed,
     DraftMatched,
     DraftPosted,
     DraftPostFailed,
@@ -299,16 +300,32 @@ def _unpick_outcome(ports: Ports, conversation: Conversation) -> Change:
     return Unpicked() if error is None else UnpickFailed(error)
 
 
+def _session_waiting(effect: OpenSession) -> SessionWaiting:
+    return SessionWaiting(back_to=effect.back_to, answers=effect.answers,
+                          steer=effect.steer, skipped=effect.skipped, brief=effect.brief)
+
+
+def cut_outcome(ports: Ports, conversation: Conversation,
+                 following: Effect | None) -> Change:
+    cut = thread_workspace(ports, conversation).ensure()
+    if cut.workspace is not None:
+        return WorkspaceCut(base_sha=cut.workspace.base_sha)
+    match following:
+        case OpenLoginShell():
+            return ShellRefused(reason=cut.failure)
+        case OpenSession() if cut.awaits_pr_worktree:
+            return SessionRefused(reason=cut.failure, back_to=following.back_to)
+        case OpenSession():
+            return CutFailed(failure=cut.failure, path=cut.path, branch=cut.branch,
+                             session=_session_waiting(following))
+    if cut.awaits_pr_worktree:
+        return RunWaits(reason=cut.failure)
+    return CutFailed(failure=cut.failure, path=cut.path, branch=cut.branch)
+
+
 def _perform(ports: Ports, conversation: Conversation, effect: Effect,
              verb: Change | None) -> Change | None:
     match effect:
-        case CutWorkspace():
-            cut = thread_workspace(ports, conversation).ensure()
-            if cut.workspace is not None:
-                return WorkspaceCut(base_sha=cut.workspace.base_sha)
-            if conversation.fix.state == QUEUED:
-                return RunWaits(reason=cut.failure)
-            raise WorkspaceRefused(cut.failure)
         case OpenSession(answers=True):
             refused = ports.agents.answer_in_session(
                 thread_workspace(ports, conversation).path, conversation, effect.steer)
@@ -408,7 +425,15 @@ def _drive(ports: Ports, outcome: Accepted | Refused | Deferred,
         conversation = outcome.conversation
         asked_for = outcome.effects
         yielded = False
-        for effect in asked_for:
+        for index, effect in enumerate(asked_for):
+            if isinstance(effect, CutWorkspace):
+                cut = cut_outcome(ports, conversation, next(iter(asked_for[index + 1:]), None))
+                outcome = apply(conversation, cut, ports.clock.now())
+                if not isinstance(cut, WorkspaceCut) or not isinstance(outcome, Accepted):
+                    return _Pass(outcome, True, saved)
+                yielded = True
+                conversation = outcome.conversation
+                continue
             if conversation != saved:
                 ports.records.save(conversation)
                 saved = conversation

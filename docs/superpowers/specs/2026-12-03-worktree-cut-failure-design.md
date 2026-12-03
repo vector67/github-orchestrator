@@ -158,14 +158,15 @@ board the same way from a Codex run as from a Claude run.
 1. **`Cut` names its target and the missing PR worktree.** `Cut` gains `path`
    and `branch` (where the cut was aimed, filled on failure) and
    `awaits_pr_worktree: bool` (the PR worktree is not there yet, so nothing was
-   tried).
+   tried). **Done** (ed3c2729).
 2. **A fix state, `cut_failed`.** It maps to the contract state `ready`. A fix in
    it holds a `CutFailure` (new, `conversation/_domain/conversation.py`):
    `failure`, `path`, `branch`, `run: Run | None` (the queued run that waited),
    `session: SessionWaiting | None` (what the session was to be opened with:
    `back_to`, `answers`, `steer`, `skipped`, `brief`), `back_to` (where Stop
    trying returns), and `retry_due: bool` (an investigation repaired something
-   and the board cuts again on its next tick).
+   and the board cuts again on its next tick). **Done** (487b1853); `retry_due` is
+   written and read, and set from step 3 on.
 3. **`Fix.queued_from`.** The fix state a run was queued from, so Stop trying
    knows where a queued run stood before. `None` on a thread whose first run was
    queued when the record was made.
@@ -176,6 +177,7 @@ board the same way from a Codex run as from a Claude run.
    failed under. `ErrorCode.CUT_FAILED` (`cut-failed`) for a verb that needs a
    fix while the cut has failed, and `ErrorCode.NO_CUT_FAILURE`
    (`no-cut-failure`) for the three new verbs on a conversation with none.
+   `cut-failed`, both codes: **Done** (487b1853).
 
 Records on disk carry none of these. An absent `cut_failure` reads as none, an
 absent `queued_from` as `None`, an absent `repaired` as false. A record left
@@ -187,7 +189,7 @@ release, which has no answer for that fix state; releases are not downgraded.
 
 - **The retry.** `BoundWorkspace.ensure` tries `_ensure_workspace` up to three
   times and logs each failed attempt; a missing PR worktree answers at once with
-  `awaits_pr_worktree`.
+  `awaits_pr_worktree`. **Done** (ed3c2729).
 - **The runner.** `_drive` handles a `CutWorkspace` with the effect that
   follows it in the batch in view: a cut answers `WorkspaceCut`; a missing PR
   worktree answers `RunWaits` for a queued fix, `SessionRefused` before a
@@ -197,9 +199,9 @@ release, which has no answer for that fix state; releases are not downgraded.
   before a shell. Any answer but `WorkspaceCut` ends the batch. `_drive` does not
   save the record before performing a `CutWorkspace`, so `in_session` reaches
   disk only after the worktree is cut. `WorkspaceRefused` is no longer raised
-  for a cut.
+  for a cut. **Done** (487b1853).
 - **The scheduler.** `Runs._cut` answers `CutFailed` for a failed cut and
-  `RunWaits` only for a missing PR worktree. An `investigate-cut` run is started
+  `RunWaits` only for a missing PR worktree (**Done**, 487b1853). An `investigate-cut` run is started
   without a cut. Each tick, before scheduling, a conversation in `cut_failed`
   with `retry_due` gets the board's own `RetryCut`.
 - **The domain.** `CutFailed` is taken from `queued` or `in_session`; it moves
@@ -230,7 +232,7 @@ release, which has no answer for that fix state; releases are not downgraded.
   the PR checkout; `ReportCommands.investigated` and the CLI's
   `thread investigated` reach `EditableConversation.investigated(note, repaired)`.
 - **Contract.** `Conversation` gains `cut_failure` (`failure`, `path`,
-  `branch`, `waiting`: `run` or `session`, `retry_due`) and `investigation` (the
+  `branch`, `waiting`: `run` or `session`, `retry_due`; **Done** in step 1) and `investigation` (the
   newest `investigate-cut` operation: its id, state, note, `repaired`, reason
   and `settled_at`), both null where there is none. The operation union gains
   `InvestigateCutOperation` (`failure`, `note`, `repaired`) and envelope-only

@@ -141,7 +141,7 @@ class FakeWorkingCopies:
         self._push_refusal: str | None = None
         self._push_refusals_left: int | None = None
         self._push_error: Exception | None = None
-        self._refused_workspaces: dict[str, str] = {}
+        self._refused_workspaces: dict[str, tuple[str, int | None]] = {}
         self._drop_error: Exception | None = None
         self._removal_refusal: str | None = None
         self._read_error: Exception | None = None
@@ -160,8 +160,9 @@ class FakeWorkingCopies:
     def fail_pushes(self, error: Exception | None) -> None:
         self._push_error = error
 
-    def refuse_workspace(self, key: str, reason: str = "git worktree add failed") -> None:
-        self._refused_workspaces[key] = reason
+    def refuse_workspace(self, key: str, reason: str = "git worktree add failed", *,
+                         times: int | None = None) -> None:
+        self._refused_workspaces[key] = (reason, times)
 
     def fail_removals(self, reason: str | None) -> None:
         self._removal_refusal = reason
@@ -487,7 +488,10 @@ class FakeWorkingCopies:
         if self.on_cut is not None:
             self.on_cut()
         if key in self._refused_workspaces:
-            raise ThreadGitError(self._refused_workspaces[key])
+            reason, left = self._refused_workspaces[key]
+            if left is None or left > 0:
+                self._refused_workspaces[key] = (reason, None if left is None else left - 1)
+                raise ThreadGitError(reason)
         if base_sha and _key(self._thread_path(pr, key)) in self.checkouts:
             return base_sha
         base = self._head(worktree)

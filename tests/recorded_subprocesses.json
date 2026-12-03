@@ -18803,6 +18803,38 @@
      "returncode": 1,
      "stderr": "error: branch 'orchestrator/thread/7/PRRT_101-f' not found\n",
      "stdout": ""
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/prwork",
+      "branch",
+      "-D",
+      "orchestrator/thread/7/PRRT_101-f"
+     ],
+     "fs": {
+      "prwork/.git/refs/heads/orchestrator/thread/7/PRRT_101-f": null
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "Deleted branch orchestrator/thread/7/PRRT_101-f (was 856ffec).\n"
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/prwork",
+      "branch",
+      "-D",
+      "orchestrator/thread/7/PRRT_101-f"
+     ],
+     "fs": {
+      "prwork/.git/refs/heads/orchestrator/thread/7/PRRT_101-f": null
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "Deleted branch orchestrator/thread/7/PRRT_101-f (was 856ffec).\n"
     }
    ],
    "[[\"git\", \"-C\", \"<TMP>/prwork\", \"rev-parse\", \"HEAD\"], null, null]": [
@@ -18818,9 +18850,77 @@
      "returncode": 0,
      "stderr": "",
      "stdout": "856ffec8209ba4d59a882ebb8e11fded21b6222c\n"
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/prwork",
+      "rev-parse",
+      "HEAD"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "856ffec8209ba4d59a882ebb8e11fded21b6222c\n"
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/prwork",
+      "rev-parse",
+      "HEAD"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "856ffec8209ba4d59a882ebb8e11fded21b6222c\n"
     }
    ],
    "[[\"git\", \"-C\", \"<TMP>/prwork\", \"worktree\", \"add\", \"-b\", \"orchestrator/thread/7/PRRT_101-f\", \"<TMP>/thread-worktrees/acme/widgets/7/PRRT_101-f\", \"856ffec8209ba4d59a882ebb8e11fded21b6222c\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/prwork",
+      "worktree",
+      "add",
+      "-b",
+      "orchestrator/thread/7/PRRT_101-f",
+      "<TMP>/thread-worktrees/acme/widgets/7/PRRT_101-f",
+      "856ffec8209ba4d59a882ebb8e11fded21b6222c"
+     ],
+     "fs": {
+      "prwork/.git/refs/heads/orchestrator/thread/7/PRRT_101-f": {
+       "text": "856ffec8209ba4d59a882ebb8e11fded21b6222c\n"
+      }
+     },
+     "returncode": 128,
+     "stderr": "Preparing worktree (new branch 'orchestrator/thread/7/PRRT_101-f')\nfatal: could not create leading directories of '<TMP>/thread-worktrees/acme/widgets/7/PRRT_101-f/.git': Not a directory\n",
+     "stdout": ""
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/prwork",
+      "worktree",
+      "add",
+      "-b",
+      "orchestrator/thread/7/PRRT_101-f",
+      "<TMP>/thread-worktrees/acme/widgets/7/PRRT_101-f",
+      "856ffec8209ba4d59a882ebb8e11fded21b6222c"
+     ],
+     "fs": {
+      "prwork/.git/refs/heads/orchestrator/thread/7/PRRT_101-f": {
+       "text": "856ffec8209ba4d59a882ebb8e11fded21b6222c\n"
+      }
+     },
+     "returncode": 128,
+     "stderr": "Preparing worktree (new branch 'orchestrator/thread/7/PRRT_101-f')\nfatal: could not create leading directories of '<TMP>/thread-worktrees/acme/widgets/7/PRRT_101-f/.git': Not a directory\n",
+     "stdout": ""
+    },
     {
      "argv": [
       "git",
@@ -19144,6 +19244,38 @@
      "returncode": 0,
      "stderr": "",
      "stdout": "Deleted branch orchestrator/thread/7/PRRT_101-f (was 856ffec).\n"
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/prwork",
+      "branch",
+      "-D",
+      "orchestrator/thread/7/PRRT_101-f"
+     ],
+     "fs": {
+      "prwork/.git/refs/heads/orchestrator/thread/7/PRRT_101-f": null
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "Deleted branch orchestrator/thread/7/PRRT_101-f (was 856ffec).\n"
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/prwork",
+      "branch",
+      "-D",
+      "orchestrator/thread/7/PRRT_101-f"
+     ],
+     "fs": {
+      "prwork/.git/refs/heads/orchestrator/thread/7/PRRT_101-f": null
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "Deleted branch orchestrator/thread/7/PRRT_101-f (was 856ffec).\n"
     }
    ],
    "[[\"git\", \"-C\", \"<TMP>/prwork\", \"rev-parse\", \"--verify\", \"orchestrator/thread/7/PRRT_101-f\"], null, null]": [
@@ -19215,9 +19347,77 @@
      "returncode": 0,
      "stderr": "",
      "stdout": "856ffec8209ba4d59a882ebb8e11fded21b6222c\n"
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/prwork",
+      "rev-parse",
+      "HEAD"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "856ffec8209ba4d59a882ebb8e11fded21b6222c\n"
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/prwork",
+      "rev-parse",
+      "HEAD"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "856ffec8209ba4d59a882ebb8e11fded21b6222c\n"
     }
    ],
    "[[\"git\", \"-C\", \"<TMP>/prwork\", \"worktree\", \"add\", \"-b\", \"orchestrator/thread/7/PRRT_101-f\", \"<TMP>/thread-worktrees/acme/widgets/7/PRRT_101-f\", \"856ffec8209ba4d59a882ebb8e11fded21b6222c\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/prwork",
+      "worktree",
+      "add",
+      "-b",
+      "orchestrator/thread/7/PRRT_101-f",
+      "<TMP>/thread-worktrees/acme/widgets/7/PRRT_101-f",
+      "856ffec8209ba4d59a882ebb8e11fded21b6222c"
+     ],
+     "fs": {
+      "prwork/.git/refs/heads/orchestrator/thread/7/PRRT_101-f": {
+       "text": "856ffec8209ba4d59a882ebb8e11fded21b6222c\n"
+      }
+     },
+     "returncode": 128,
+     "stderr": "Preparing worktree (new branch 'orchestrator/thread/7/PRRT_101-f')\nfatal: could not create leading directories of '<TMP>/thread-worktrees/acme/widgets/7/PRRT_101-f/.git': Not a directory\n",
+     "stdout": ""
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/prwork",
+      "worktree",
+      "add",
+      "-b",
+      "orchestrator/thread/7/PRRT_101-f",
+      "<TMP>/thread-worktrees/acme/widgets/7/PRRT_101-f",
+      "856ffec8209ba4d59a882ebb8e11fded21b6222c"
+     ],
+     "fs": {
+      "prwork/.git/refs/heads/orchestrator/thread/7/PRRT_101-f": {
+       "text": "856ffec8209ba4d59a882ebb8e11fded21b6222c\n"
+      }
+     },
+     "returncode": 128,
+     "stderr": "Preparing worktree (new branch 'orchestrator/thread/7/PRRT_101-f')\nfatal: could not create leading directories of '<TMP>/thread-worktrees/acme/widgets/7/PRRT_101-f/.git': Not a directory\n",
+     "stdout": ""
+    },
     {
      "argv": [
       "git",
@@ -191134,6 +191334,38 @@
      "returncode": 0,
      "stderr": "",
      "stdout": "Deleted branch orchestrator/thread/7/PRRT_101-f (was 2d53e04).\n"
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/prwork",
+      "branch",
+      "-D",
+      "orchestrator/thread/7/PRRT_101-f"
+     ],
+     "fs": {
+      "prwork/.git/refs/heads/orchestrator/thread/7/PRRT_101-f": null
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "Deleted branch orchestrator/thread/7/PRRT_101-f (was 2d53e04).\n"
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/prwork",
+      "branch",
+      "-D",
+      "orchestrator/thread/7/PRRT_101-f"
+     ],
+     "fs": {
+      "prwork/.git/refs/heads/orchestrator/thread/7/PRRT_101-f": null
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "Deleted branch orchestrator/thread/7/PRRT_101-f (was 2d53e04).\n"
     }
    ],
    "[[\"git\", \"-C\", \"<TMP>/prwork\", \"rev-parse\", \"--verify\", \"orchestrator/thread/7/PRRT_101-f\"], null, null]": [
@@ -191205,9 +191437,77 @@
      "returncode": 0,
      "stderr": "",
      "stdout": "2d53e0429f477a026a7253afb784c12078e9fc03\n"
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/prwork",
+      "rev-parse",
+      "HEAD"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "2d53e0429f477a026a7253afb784c12078e9fc03\n"
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/prwork",
+      "rev-parse",
+      "HEAD"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "2d53e0429f477a026a7253afb784c12078e9fc03\n"
     }
    ],
    "[[\"git\", \"-C\", \"<TMP>/prwork\", \"worktree\", \"add\", \"-b\", \"orchestrator/thread/7/PRRT_101-f\", \"<TMP>/thread-worktrees/acme/widgets/7/PRRT_101-f\", \"2d53e0429f477a026a7253afb784c12078e9fc03\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/prwork",
+      "worktree",
+      "add",
+      "-b",
+      "orchestrator/thread/7/PRRT_101-f",
+      "<TMP>/thread-worktrees/acme/widgets/7/PRRT_101-f",
+      "2d53e0429f477a026a7253afb784c12078e9fc03"
+     ],
+     "fs": {
+      "prwork/.git/refs/heads/orchestrator/thread/7/PRRT_101-f": {
+       "text": "2d53e0429f477a026a7253afb784c12078e9fc03\n"
+      }
+     },
+     "returncode": 128,
+     "stderr": "Preparing worktree (new branch 'orchestrator/thread/7/PRRT_101-f')\nfatal: could not create leading directories of '<TMP>/thread-worktrees/acme/widgets/7/PRRT_101-f/.git': Not a directory\n",
+     "stdout": ""
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/prwork",
+      "worktree",
+      "add",
+      "-b",
+      "orchestrator/thread/7/PRRT_101-f",
+      "<TMP>/thread-worktrees/acme/widgets/7/PRRT_101-f",
+      "2d53e0429f477a026a7253afb784c12078e9fc03"
+     ],
+     "fs": {
+      "prwork/.git/refs/heads/orchestrator/thread/7/PRRT_101-f": {
+       "text": "2d53e0429f477a026a7253afb784c12078e9fc03\n"
+      }
+     },
+     "returncode": 128,
+     "stderr": "Preparing worktree (new branch 'orchestrator/thread/7/PRRT_101-f')\nfatal: could not create leading directories of '<TMP>/thread-worktrees/acme/widgets/7/PRRT_101-f/.git': Not a directory\n",
+     "stdout": ""
+    },
     {
      "argv": [
       "git",
@@ -199108,6 +199408,38 @@
      "returncode": 1,
      "stderr": "error: branch 'orchestrator/thread/7/PRRT_101-f' not found\n",
      "stdout": ""
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/prwork",
+      "branch",
+      "-D",
+      "orchestrator/thread/7/PRRT_101-f"
+     ],
+     "fs": {
+      "prwork/.git/refs/heads/orchestrator/thread/7/PRRT_101-f": null
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "Deleted branch orchestrator/thread/7/PRRT_101-f (was 2d53e04).\n"
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/prwork",
+      "branch",
+      "-D",
+      "orchestrator/thread/7/PRRT_101-f"
+     ],
+     "fs": {
+      "prwork/.git/refs/heads/orchestrator/thread/7/PRRT_101-f": null
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "Deleted branch orchestrator/thread/7/PRRT_101-f (was 2d53e04).\n"
     }
    ],
    "[[\"git\", \"-C\", \"<TMP>/prwork\", \"rev-parse\", \"HEAD\"], null, null]": [
@@ -199123,9 +199455,77 @@
      "returncode": 0,
      "stderr": "",
      "stdout": "2d53e0429f477a026a7253afb784c12078e9fc03\n"
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/prwork",
+      "rev-parse",
+      "HEAD"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "2d53e0429f477a026a7253afb784c12078e9fc03\n"
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/prwork",
+      "rev-parse",
+      "HEAD"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "2d53e0429f477a026a7253afb784c12078e9fc03\n"
     }
    ],
    "[[\"git\", \"-C\", \"<TMP>/prwork\", \"worktree\", \"add\", \"-b\", \"orchestrator/thread/7/PRRT_101-f\", \"<TMP>/thread-worktrees/acme/widgets/7/PRRT_101-f\", \"2d53e0429f477a026a7253afb784c12078e9fc03\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/prwork",
+      "worktree",
+      "add",
+      "-b",
+      "orchestrator/thread/7/PRRT_101-f",
+      "<TMP>/thread-worktrees/acme/widgets/7/PRRT_101-f",
+      "2d53e0429f477a026a7253afb784c12078e9fc03"
+     ],
+     "fs": {
+      "prwork/.git/refs/heads/orchestrator/thread/7/PRRT_101-f": {
+       "text": "2d53e0429f477a026a7253afb784c12078e9fc03\n"
+      }
+     },
+     "returncode": 128,
+     "stderr": "Preparing worktree (new branch 'orchestrator/thread/7/PRRT_101-f')\nfatal: could not create leading directories of '<TMP>/thread-worktrees/acme/widgets/7/PRRT_101-f/.git': Not a directory\n",
+     "stdout": ""
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/prwork",
+      "worktree",
+      "add",
+      "-b",
+      "orchestrator/thread/7/PRRT_101-f",
+      "<TMP>/thread-worktrees/acme/widgets/7/PRRT_101-f",
+      "2d53e0429f477a026a7253afb784c12078e9fc03"
+     ],
+     "fs": {
+      "prwork/.git/refs/heads/orchestrator/thread/7/PRRT_101-f": {
+       "text": "2d53e0429f477a026a7253afb784c12078e9fc03\n"
+      }
+     },
+     "returncode": 128,
+     "stderr": "Preparing worktree (new branch 'orchestrator/thread/7/PRRT_101-f')\nfatal: could not create leading directories of '<TMP>/thread-worktrees/acme/widgets/7/PRRT_101-f/.git': Not a directory\n",
+     "stdout": ""
+    },
     {
      "argv": [
       "git",

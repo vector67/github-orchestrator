@@ -48,4 +48,5 @@ class ErrorCode(StrEnum):
     GITHUB_REJECTED = "github-rejected"
     AGENTS_DISABLED = "agents-disabled"
     AGENT_SETTINGS_HELD = "agent-settings-held"
+    CUT_FAILED = "cut-failed"
     INTERNAL_REFUSAL = "internal-refusal"

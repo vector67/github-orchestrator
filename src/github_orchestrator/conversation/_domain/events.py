@@ -4,6 +4,7 @@ from github_orchestrator.conversation._domain.conversation import (
     Anchor,
     Comment,
     CommitCheck,
+    SessionWaiting,
     ThreadVerdict,
 )
 from github_orchestrator.domain import Sha
@@ -61,6 +62,14 @@ class RunStarted:
 @dataclass(frozen=True)
 class RunWaits:
     reason: str
+
+
+@dataclass(frozen=True)
+class CutFailed:
+    failure: str
+    path: str | None
+    branch: str | None
+    session: SessionWaiting | None = None
 
 
 @dataclass(frozen=True)
@@ -293,6 +302,7 @@ Event = (
     | ShellRefused
     | RunStarted
     | RunWaits
+    | CutFailed
     | RunExited
     | RunTimedOut
     | RunLost

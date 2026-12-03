@@ -1,3 +1,4 @@
+import logging
 from collections.abc import Sequence
 from contextlib import AbstractContextManager
 from dataclasses import dataclass, replace
@@ -24,6 +25,10 @@ from github_orchestrator.working_copies.interface import (
     Stack,
     ThreadGitError,
 )
+
+CUT_ATTEMPTS = 3
+
+log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -162,16 +167,24 @@ class BoundWorkspace:
     def ensure(self) -> Cut:
         located = self.git._pr_worktree(self.pr)
         if located.path is None:
-            return Cut(None, located.missing)
-        try:
-            base_sha = self.git._ensure_workspace(located.path, self.pr, self.key,
-                                                  _text(self.base_sha))
-        except ThreadGitError as exc:
-            return Cut(None, str(exc))
-        cut = Sha.parse(base_sha)
-        if cut is None:
-            return Cut(None, f"the thread was cut at {base_sha!r}, which is no commit hash")
-        return Cut(replace(self, base_sha=cut))
+            return Cut(None, located.missing, awaits_pr_worktree=True)
+        path, branch = self.git._thread_path(self.pr, self.key), thread_branch(self.pr, self.key)
+        failure = ""
+        for attempt in range(1, CUT_ATTEMPTS + 1):
+            try:
+                base_sha = self.git._ensure_workspace(located.path, self.pr, self.key,
+                                                      _text(self.base_sha))
+            except ThreadGitError as exc:
+                failure = str(exc)
+                log.warning("cut %s of %s for %s at %s failed: %s", attempt, CUT_ATTEMPTS,
+                            self.pr, path, failure)
+                continue
+            cut = Sha.parse(base_sha)
+            if cut is None:
+                return Cut(None, f"the thread was cut at {base_sha!r}, which is no commit hash",
+                           path, branch)
+            return Cut(replace(self, base_sha=cut), path=path, branch=branch)
+        return Cut(None, failure, path, branch)
 
     def pick(self, thread_sha: Sha | None, message: str = "") -> Picked:
         located = self.git._pr_worktree(self.pr)

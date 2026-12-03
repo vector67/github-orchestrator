@@ -8,7 +8,7 @@ from github_orchestrator.domain import AGENT_CHANGES_FILE, Sha
 from github_orchestrator.github import PullRequestState
 from github_orchestrator.working_copies import CleanUp, Diverged
 from tests.builders import a_pr
-from tests.disk_layout import thread_branch
+from tests.disk_layout import thread_branch, thread_worktree
 from tests.working_copies.support import (
     BRANCH,
     PR,
@@ -643,6 +643,51 @@ def test_a_thread_nobody_adopted_names_no_worktree(pr_checkout):
     held = pr_checkout.workspace(KEY, None)
 
     assert (held.path, held.head_sha()) == (None, None)
+
+
+def _counting_cuts(fake: FakeWorld) -> list[int]:
+    tried: list[int] = []
+    fake.copies.on_cut = lambda: tried.append(len(tried) + 1)
+    return tried
+
+
+def test_a_cut_refused_twice_is_cut_on_the_third_attempt(tmp_path):
+    fake = FakeWorld(tmp_path)
+    fake.copies.pr_worktree(fake.repo_dir, THE_PR, None, None)
+    tried = _counting_cuts(fake)
+    fake.copies.refuse_workspace(KEY, "fatal: could not lock", times=2)
+
+    cut = fake.copies.checkout(THE_PR).workspace(KEY, None).ensure()
+
+    assert cut.workspace is not None
+    assert tried == [1, 2, 3]
+
+
+def test_a_cut_refused_three_times_answers_the_third_failure_with_where_it_was_aimed(tmp_path):
+    fake = FakeWorld(tmp_path)
+    fake.copies.pr_worktree(fake.repo_dir, THE_PR, None, None)
+    tried = _counting_cuts(fake)
+    fake.copies.refuse_workspace(KEY, "fatal: could not lock")
+
+    cut = fake.copies.checkout(THE_PR).workspace(KEY, None).ensure()
+
+    assert (cut.workspace, cut.failure, cut.awaits_pr_worktree) == (
+        None, "fatal: could not lock", False)
+    assert cut.path == str(thread_worktree(fake.copies.thread_worktrees_dir, THE_PR, KEY))
+    assert cut.branch == thread_branch(THE_PR, KEY)
+    assert tried == [1, 2, 3]
+
+
+def test_a_cut_with_no_pr_worktree_answers_at_once_and_tries_nothing(tmp_path):
+    fake = FakeWorld(tmp_path)
+    tried = _counting_cuts(fake)
+    checkout = fake.copies.checkout(THE_PR)
+
+    cut = checkout.workspace(KEY, None).ensure()
+
+    assert (cut.workspace, cut.failure, cut.awaits_pr_worktree) == (
+        None, checkout.no_worktree(), True)
+    assert tried == []
 
 
 def test_a_dropped_workspace_is_gone(world, pr_worktree, cut):

@@ -170,6 +170,9 @@ class Changes:
 class Cut:
     workspace: "ThreadWorkspace | None"
     failure: str = ""
+    path: str | None = None
+    branch: str | None = None
+    awaits_pr_worktree: bool = False
 
 
 class ThreadWorkspace(Protocol):

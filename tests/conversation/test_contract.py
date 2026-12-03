@@ -405,6 +405,28 @@ def test_a_thread_opened_by_hand_answers_its_workspace(stage):
     assert threads.get(KEY).body == BODY
 
 
+def test_a_thread_opened_by_hand_whose_cut_is_refused_twice_answers_its_workspace(stage):
+    threads = _pr(stage)
+    on_github(stage.github, KEY, said(101, BODY))
+    stage.working_copies.refuse_workspace(KEY, "fatal: could not lock", times=2)
+
+    workspace = threads.open_thread(KEY, kind="review", path="f", line=1,
+                                    comment_id=101, author="reviewer", body=BODY)
+
+    assert workspace == stage.working_copies.thread_checkout(THE_PR, KEY)
+
+
+def test_a_thread_opened_by_hand_whose_cut_is_refused_three_times_is_denied_with_gits_words(stage):
+    threads = _pr(stage)
+    on_github(stage.github, KEY, said(101, BODY))
+    stage.working_copies.refuse_workspace(KEY, "fatal: could not lock", times=3)
+
+    denied = threads.open_thread(KEY, kind="review", path="f", line=1,
+                                 comment_id=101, author="reviewer", body=BODY)
+
+    assert denied == Denied(ErrorCode.GIT_FAILED, "fatal: could not lock")
+
+
 def test_an_approved_fix_lands_and_its_reply_is_posted(stage):
     threads = _commented(stage)
     propose(stage, threads, KEY)

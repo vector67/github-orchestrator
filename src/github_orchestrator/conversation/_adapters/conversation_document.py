@@ -19,6 +19,7 @@ from github_orchestrator.conversation._domain.conversation import (
     CommitVerdict,
     ConfidenceLevel,
     Conversation,
+    CutFailure,
     Fix,
     HumanDirection,
     Operation,
@@ -30,6 +31,7 @@ from github_orchestrator.conversation._domain.conversation import (
     Reaction,
     ReasonCode,
     Run,
+    SessionWaiting,
     Step,
     ThreadVerdict,
 )
@@ -188,6 +190,56 @@ def _question(document: Document | None) -> Question | None:
                     options=tuple(document["options"]), head=_sha(document.get("head")))
 
 
+def _waiting_run_document(run: Run | None) -> Document | None:
+    if run is None:
+        return None
+    return {"kind": run.kind.value, "onto": _hex(run.onto), "conflict": run.conflict,
+            "brief": _brief_document(run.brief), "resumes": run.resumes,
+            "overrules": run.overrules}
+
+
+def _waiting_run(document: Document | None) -> Run | None:
+    if document is None:
+        return None
+    return Run(kind=OperationKind(document["kind"]), onto=_sha(document["onto"]),
+               conflict=document["conflict"], brief=_brief(document["brief"]),
+               resumes=document["resumes"], overrules=document["overrules"])
+
+
+def _waiting_session_document(session: SessionWaiting | None) -> Document | None:
+    if session is None:
+        return None
+    return {"back_to": session.back_to, "answers": session.answers, "steer": session.steer,
+            "skipped": session.skipped, "brief": _brief_document(session.brief)}
+
+
+def _waiting_session(document: Document | None) -> SessionWaiting | None:
+    if document is None:
+        return None
+    return SessionWaiting(back_to=document["back_to"], answers=document["answers"],
+                          steer=document["steer"], skipped=document["skipped"],
+                          brief=_brief(document["brief"]))
+
+
+def _cut_failure_document(failure: CutFailure | None) -> Document | None:
+    if failure is None:
+        return None
+    return {"failure": failure.failure, "path": failure.path, "branch": failure.branch,
+            "back_to": failure.back_to, "run": _waiting_run_document(failure.run),
+            "session": _waiting_session_document(failure.session),
+            "retry_due": failure.retry_due}
+
+
+def _cut_failure(document: Document | None) -> CutFailure | None:
+    if document is None:
+        return None
+    return CutFailure(failure=document["failure"], path=document["path"],
+                      branch=document["branch"], back_to=document["back_to"],
+                      run=_waiting_run(document["run"]),
+                      session=_waiting_session(document["session"]),
+                      retry_due=document["retry_due"])
+
+
 def encode(conversation: Conversation) -> Document:
     _writable(conversation)
     fix = conversation.fix
@@ -278,6 +330,7 @@ def encode(conversation: Conversation) -> Document:
         "session_from": fix.session_from,
         "question": _question_document(fix.question),
         "last_words": fix.last_words,
+        "cut_failure": _cut_failure_document(fix.cut_failure),
         "verdict": conversation.verdict,
         "verdict_for": conversation.verdict_for,
         "verdict_asked_for": conversation.verdict_asked_for,
@@ -464,6 +517,7 @@ def _decoded(document: Document) -> Conversation:
             session_from=document["session_from"],
             question=_question(document["question"]),
             last_words=document["last_words"],
+            cut_failure=_cut_failure(document["cut_failure"]),
         ),
         verdict=None if document["verdict"] is None else ThreadVerdict(document["verdict"]),
         verdict_for=document["verdict_for"],

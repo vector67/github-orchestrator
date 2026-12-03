@@ -356,19 +356,39 @@ def test_each_run_starts_as_soon_as_its_own_workspace_is_cut(settings):
     assert started_at_each_cut == [0, 1]
 
 
-def test_a_fix_whose_workspace_will_not_cut_waits_queued_and_the_rest_start(settings):
+def test_a_fix_whose_workspace_will_not_cut_stands_in_your_move_and_the_rest_start(settings):
     working_copies = FakeWorkingCopies()
-    working_copies.refuse_workspace("PRRT_1")
+    working_copies.refuse_workspace("PRRT_1", "fatal: could not lock")
     agent_runs = _agent_runs().script(KEEPS_GOING)
     here, threads = _ready_world(settings, "PRRT_1", "PRRT_2", agent_runs=agent_runs,
                                  working_copies=working_copies)
 
     threads.tick(FakeNotifications(), on_hold=False)
 
-    waiting = _read(threads, "PRRT_1")
-    assert waiting.standing is ConversationState.QUEUED
-    assert waiting.fix.attempts == 0
+    failed = _read(threads, "PRRT_1")
+    assert failed.standing is ConversationState.READY
+    assert failed.fix.cut_failure is not None
+    assert failed.fix.cut_failure.run == failed.fix.run
+    assert failed.fix.attempts == 0
+    [waited] = failed.operations
+    assert (waited.state, waited.reason_code, waited.reason) == (
+        OperationState.REFUSED, ReasonCode.CUT_FAILED, "fatal: could not lock")
     assert _started_in(agent_runs) == [_checkout(here, "PRRT_2")]
+
+
+def test_a_fix_whose_cut_failed_is_cut_no_more_on_the_next_tick(settings):
+    working_copies = FakeWorkingCopies()
+    working_copies.refuse_workspace(KEY)
+    here, threads = _ready_world(settings, agent_runs=_agent_runs(),
+                                 working_copies=working_copies)
+    threads.tick(FakeNotifications(), on_hold=False)
+    tried: list[int] = []
+    here.working_copies.on_cut = lambda: tried.append(1)
+
+    threads.tick(FakeNotifications(), on_hold=False)
+
+    assert tried == []
+    assert here.agent_runs.started == []
 
 
 def test_nothing_is_spawned_while_claude_is_disabled(settings):

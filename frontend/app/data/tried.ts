@@ -117,6 +117,9 @@ const SAID: Record<Code, Said> = {
   'agent-settings-moved':
     'A push changed the files agents load since you saw them, so nothing ' +
     'was answered. Read them again before you answer.',
+  'cut-failed':
+    "This thread's worktree could not be cut, so its fix waits on it; try " +
+    'cutting the worktree again, investigate, or stop trying first.',
   'no-gh-token':
     'gh holds no token for that login; run gh auth login in a terminal, ' +
     'then try again.',
@@ -196,6 +199,7 @@ const REASONS: Record<ReasonCode, Said> = {
   superseded: 'a newer request took its place',
   'worktree-missing': "no worktree holds the pull request's branch",
   'not-taken': 'the board did not take it, so it never ran',
+  'cut-failed': beside('the worktree could not be cut'),
 };
 
 export function reasonOf(one: {

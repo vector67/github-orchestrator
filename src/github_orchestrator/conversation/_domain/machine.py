@@ -52,6 +52,7 @@ from github_orchestrator.conversation._domain.conversation import (
     ASKING,
     ASSUMED_DONE,
     CONFIRMED,
+    CUT_FAILED,
     DECLINED,
     DEFERRED,
     DISCARDED,
@@ -88,6 +89,7 @@ from github_orchestrator.conversation._domain.diff import (
     KIND_REVIEW,
 )
 from github_orchestrator.conversation._domain.events import (
+    CutFailed,
     GistWritten,
     Posted,
     Rebase,
@@ -170,6 +172,7 @@ _CODE_OF_FIX = {
     FAILED: ErrorCode.NO_PROPOSAL,
     ABSENT: ErrorCode.NO_PROPOSAL,
     LANDED: ErrorCode.ALREADY_CLOSED,
+    CUT_FAILED: ErrorCode.CUT_FAILED,
 }
 
 
@@ -341,6 +344,14 @@ def _queued_for_a_run(conversation: Conversation,
     if fix.state != QUEUED:
         return Refused(conversation, ErrorCode.NOTHING_IN_FLIGHT,
                        f"the fix is {fix.state}, not queued")
+    return None
+
+
+def _waiting_on_a_cut(conversation: Conversation, event: CutFailed) -> Refused | None:
+    fix = conversation.fix
+    if fix.state not in (QUEUED, IN_SESSION):
+        return Refused(conversation, ErrorCode.NOTHING_IN_FLIGHT,
+                       f"nothing waits on a cut for {_a(fix.state)} fix")
     return None
 
 
@@ -628,6 +639,13 @@ def _a_split_turned_down_before_any_part_ran(conversation: Conversation,
                             "accept the rest")
 
 
+def _no_failed_cut(conversation: Conversation, command: Approve) -> Refused | None:
+    if conversation.fix.state != CUT_FAILED:
+        return None
+    return _refuse_decision(conversation, ErrorCode.CUT_FAILED,
+                            "the thread's worktree could not be cut, so there is no fix to land")
+
+
 def _a_fix_to_land(conversation: Conversation, command: Approve) -> Refused | None:
     fix = conversation.fix
     if fix.state != LANDING and not _may_land(conversation) and not joins(conversation, command):
@@ -729,7 +747,7 @@ def _wanting_a_first_run(conversation: Conversation, step: First) -> Refused | N
     if conversation.state not in (OPEN, REMOVED):
         return Refused(conversation, _state_code(conversation),
                        f"{_a(conversation.state)} conversation wants no run")
-    if fix.state in IN_FLIGHT:
+    if fix.state in (*IN_FLIGHT, CUT_FAILED):
         return Refused(conversation, _fix_code(conversation),
                        f"{_a(fix.state)} fix wants no second run")
     return None
@@ -940,7 +958,7 @@ def _a_fix_to_turn_down(conversation: Conversation, command: Reject) -> Refused 
         return _refuse_decision(
             conversation, ErrorCode.WORK_IN_FLIGHT,
             f"{_a(fix.state)} fix is still in flight; stop it first")
-    if fix.state not in (*IDLE_FIX, ASKING):
+    if fix.state not in (*IDLE_FIX, ASKING, CUT_FAILED):
         return _refuse_decision(
             conversation, ErrorCode.NO_PROPOSAL,
             f"{_a(fix.state)} fix left nothing to turn down")
@@ -1108,12 +1126,14 @@ RULES: dict[type, tuple[Rule, ...]] = {
     SessionGone: (_a_session_open,),
     RunStarted: (_queued_for_a_run,),
     RunWaits: (_queued_for_a_run,),
+    CutFailed: (_waiting_on_a_cut,),
     RunExited: (_running_only,),
     RunTimedOut: (_running_only,),
     RunRefused: (_running_only,),
     RunLost: (_running_only,),
     Land: (_landing, _ready_to_pick_while_landing),
-    Approve: (_not_parked_to_land, _no_landing_under_way, _a_part_to_accept, _rebase_gate,
+    Approve: (_not_parked_to_land, _no_landing_under_way, _no_failed_cut, _a_part_to_accept,
+              _rebase_gate,
               _filing, _a_commit_to_land, _a_fix_to_land, _a_ticket_to_file, _a_reply_to_post,
               _resolvable, _yours_to_delete, _ready_to_pick),
     First: (_wanting_a_first_run,),
