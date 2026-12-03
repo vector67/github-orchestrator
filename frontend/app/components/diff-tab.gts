@@ -13,7 +13,7 @@ import FileTree from 'frontend/components/file-tree';
 import PrDiff from 'frontend/components/pr-diff';
 import Waiting from 'frontend/components/waiting';
 import { NOT_AT_HEAD } from 'frontend/data/anchors';
-import { DIFF_FAILED, DIFF_LOADING } from 'frontend/data/diff-rows';
+import { DIFF_LOADING } from 'frontend/data/diff-rows';
 import { treeOf, type TreeRow } from 'frontend/data/file-tree';
 import type { Inline } from 'frontend/data/inline';
 import {
@@ -499,7 +499,10 @@ export default class DiffTab extends Component<DiffTabSignature> {
               />
             {{/if}}
           {{else if this.pullRequestDiff.shownFailed}}
-            <p class="land-error" data-test-diff-failed>{{DIFF_FAILED}}</p>
+            <p
+              class="land-error"
+              data-test-diff-failed
+            >{{this.pullRequestDiff.failedWhy}}</p>
           {{else}}
             <p
               class="diff-placeholder"

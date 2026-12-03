@@ -81,6 +81,7 @@ class FakeCommit:
 class FakeCheckout:
     branch: str | None
     detached: str | None = None
+    rebasing: str | None = None
     main: bool = False
     edits: dict[str, str] = field(default_factory=dict)
 
@@ -209,6 +210,11 @@ class FakeWorkingCopies:
     def check_out(self, worktree: Path | str, branch: str) -> None:
         self.branches.setdefault(branch, self.origin.get(branch, ""))
         self.checkouts[_key(worktree)].branch = branch
+
+    def stop_mid_rebase(self, worktree: Path | str) -> None:
+        checkout = self.checkouts[_key(worktree)]
+        checkout.detached = self._head(worktree)
+        checkout.rebasing, checkout.branch = checkout.branch, None
 
     def publish(self, branch: str, onto: str, files: Mapping[str, str | None],
                 message: str) -> str:
@@ -459,7 +465,11 @@ class FakeWorkingCopies:
             return Located(self.placed[pr])
         branch = self.github.head_branch(pr)
         holder = self._holder(branch) if branch else None
-        return Located(holder) if holder is not None else not_found(pr, branch, "")
+        if holder is not None:
+            return Located(holder)
+        rebasing = any(branch and checkout.rebasing == branch
+                       for checkout in self.checkouts.values())
+        return not_found(pr, branch, rebasing=rebasing)
 
     @contextmanager
     def _serialized(self, pr: Pr) -> Iterator[None]:

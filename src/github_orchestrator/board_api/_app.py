@@ -130,6 +130,7 @@ from github_orchestrator.board_api._errors import (
     RESET_REFUSED,
     TOO_LONG,
     UNREADABLE_RECORD,
+    WORKTREE_MISSING,
     Refusal,
     RefusingApp,
     add_refusal_handlers,
@@ -337,10 +338,16 @@ def _merge_base(board: Board, base_branch: str | None, head_sha: str | None) -> 
     return None if base is None else str(base)
 
 
+def _refuse_without_worktree(board: Board) -> None:
+    missing = board.git.no_worktree()
+    if missing is not None:
+        raise Refusal(409, ErrorCode.WORKTREE_MISSING, missing)
+
+
 @reads.get("/pull-request/diff", response_model=Diff, tags=["pull request"],
            operation_id="readPullRequestDiff",
            summary="The pull request's diff, from the merge base to its head, as hunks.",
-           responses={**etag.TAGGED, 500: PR_DIFF_FAILED})
+           responses={**etag.TAGGED, 409: WORKTREE_MISSING, 500: PR_DIFF_FAILED})
 def read_pull_request_diff(request: Request, board: Serving,
                            source: DiffSource = DiffSource.ORIGIN) -> Response:
     """What GitHub's "Files changed" shows: `git diff <merge base> <head>`,
@@ -349,13 +356,13 @@ def read_pull_request_diff(request: Request, board: Serving,
     worktree has checked out, pushed or not. The same `Diff` shape the
     `/diffs` answers.
     """
+    _refuse_without_worktree(board)
     facts = board.conversations.facts()
     diff = board.git.revisions.head_diff(facts.base_branch, local=source is DiffSource.LOCAL)
     if diff is None:
         raise Refusal(500, ErrorCode.GIT_FAILED,
-                      board.git.no_worktree()
-                      or f"git could not diff the pull request's {source} head against its "
-                         f"merge base with {facts.base_branch or 'the default branch'}")
+                      f"git could not diff the pull request's {source} head against its "
+                      f"merge base with {facts.base_branch or 'the default branch'}")
     return etag.answered(request, diff_of(
         str(diff.base), str(diff.head), diff.files,
         lambda path: board.git.revisions.line_count(diff.head, path)))
@@ -1059,12 +1066,14 @@ MAX_GIT_LINES = 2000
 
 
 @writes.post("/pull-request:fetch", status_code=204, tags=["pull request"],
-             operation_id="fetchPullRequest", responses={500: FETCH_FAILED},
+             operation_id="fetchPullRequest",
+             responses={409: WORKTREE_MISSING, 500: FETCH_FAILED},
              summary="Fetch the pull request's branch and its base from origin.")
 def fetch_pull_request(board: Serving) -> Response:
     """The diff tab asks for this when it opens, then reads the origin diff
     again, so it shows what was pushed since the last fetch.
     """
+    _refuse_without_worktree(board)
     failed = board.git.fetch(board.conversations.facts().base_branch)
     if failed is not None:
         raise Refusal(500, ErrorCode.GIT_FAILED, failed)

@@ -63,6 +63,11 @@ RESET_REFUSED = {"description": "The worktree was left as it was: its manager "
 FETCH_FAILED = {"description": "git could not fetch the pull request's branch.",
                 "model": Errors}
 
+WORKTREE_MISSING = {"description": "No worktree holds the pull request's branch, "
+                                   "so there is nowhere to fetch it into. `detail` "
+                                   "says why, such as a rebase under way.",
+                    "model": Errors}
+
 NOT_TEXT = {"description": "The file is not text, so it cannot be returned "
                            "as lines. `is_binary` on a diff says the same "
                            "thing in the other direction.",

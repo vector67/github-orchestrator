@@ -19,7 +19,7 @@ export interface End {
 
 export const DIFF_LOADING = 'Loading the diff…';
 
-export const DIFF_FAILED = 'the pull request’s diff will not render';
+export const DIFF_FAILED = 'The pull request’s diff will not render';
 
 const EXPAND_STEP = 16;
 

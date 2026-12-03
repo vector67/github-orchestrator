@@ -119,6 +119,7 @@ import {
   reasonOf,
   saidOf,
   tried,
+  whyOf,
   type Tried,
 } from 'frontend/data/tried';
 import { SharedStreams, type StreamState } from 'frontend/data/stream';
@@ -506,6 +507,7 @@ export default class StoreService extends Service {
   @tracked private prSummaries: Record<string, PrSummaryEntity> = {};
   @tracked private lost: Record<string, boolean> = {};
   @tracked private diffs: Record<string, Diff> = {};
+  @tracked private prDiffsRefused: Record<string, string> = {};
   @tracked private anchored: Record<string, DiffAnchors> = {};
   @tracked private lines: Record<string, FileLines> = {};
   @tracked private managers: Record<string, Manager> = {};
@@ -842,6 +844,10 @@ export default class StoreService extends Service {
 
   diff(commits: DiffRange): Diff | undefined {
     return this.diffs[commitsOf(commits)];
+  }
+
+  prDiffRefused(path: string): string | null {
+    return this.prDiffsRefused[path] ?? null;
   }
 
   anchors(range: DiffRange, onto: Commits): DiffAnchors | undefined {
@@ -1301,6 +1307,11 @@ export default class StoreService extends Service {
     return this.once(path, async () => {
       try {
         const answer = await read<Diff>(path, this.tags[path]);
+        if (path in this.prDiffsRefused) {
+          this.prDiffsRefused = Object.fromEntries(
+            Object.entries(this.prDiffsRefused).filter(([at]) => at !== path),
+          );
+        }
         if (!answer.changed) return 'unchanged';
         this.tags[path] = answer.tag;
         this.takeDiff(answer.body);
@@ -1312,6 +1323,10 @@ export default class StoreService extends Service {
         return known ? 'updated' : 'answered';
       } catch (trouble) {
         void reportError(`read ${path}`, trouble);
+        this.prDiffsRefused = {
+          ...this.prDiffsRefused,
+          [path]: whyOf(trouble),
+        };
         return known ? 'unchanged' : 'failed';
       }
     });

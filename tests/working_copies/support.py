@@ -201,6 +201,12 @@ class GitWorld:
         git(seed, "push", "-q", "origin", BRANCH)
         return pushed
 
+    def stop_mid_rebase(self, worktree: Path | str) -> None:
+        self.advance_main({"g": "main's own g\n"}, "main adds g too")
+        git(Path(worktree), "fetch", "-q", "origin", "main")
+        subprocess.run(["git", "-C", str(worktree), "rebase", "origin/main"],
+                       capture_output=True)
+
     def merge_main(self, worktree: Path | str, files: dict[str, str], message: str) -> str:
         git(Path(worktree), "fetch", "-q", "origin", "main")
         git(Path(worktree), "merge", "-q", "--no-ff", "--no-commit", "origin/main")
@@ -272,6 +278,9 @@ class FakeWorld:
 
     def push_to_branch(self, files: dict[str, str], message: str) -> str:
         return self.fake.publish(BRANCH, self.fake.origin[BRANCH], files, message)
+
+    def stop_mid_rebase(self, worktree: Path | str) -> None:
+        self.fake.stop_mid_rebase(worktree)
 
     def merge_main(self, worktree: Path | str, files: dict[str, str], message: str) -> str:
         self.fake.fetched["main"] = self.fake.origin["main"]

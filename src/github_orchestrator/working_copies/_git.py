@@ -267,8 +267,9 @@ class GitWorkingCopies:
         clone = self._clones[pr.repo].path
         found = _worktree.worktree_for_branch(clone, branch) if branch else None
         if found is None:
-            missing = not_found(pr, branch, f"of {clone} ")
-            log.warning("%s", missing.missing)
+            rebasing = _worktree.rebasing_worktree(clone, branch) if branch else None
+            missing = not_found(pr, branch, rebasing=rebasing is not None)
+            log.warning("%s (in %s)", missing.missing, rebasing or clone)
             return missing
         self._pr_worktrees[pr] = found
         return Located(str(found))
