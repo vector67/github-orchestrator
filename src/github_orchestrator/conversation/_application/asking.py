@@ -31,6 +31,8 @@ from github_orchestrator.conversation._domain.commands import (
     Rework,
     StartSession,
     Stop,
+    StopTrying,
+    TryCutAgain,
     Unpark,
     WithdrawFromReview,
     WriteFix,
@@ -78,6 +80,8 @@ KIND_OF_DECISION = {
     "fix": OperationKind.FIRST,
     "stop": OperationKind.STOP,
     "drop-question": OperationKind.DROP_QUESTION,
+    "try-cut-again": OperationKind.TRY_CUT_AGAIN,
+    "stop-trying": OperationKind.STOP_TRYING,
     "answer": OperationKind.ANSWER,
     "reject": OperationKind.REJECT,
     "not_fixed": OperationKind.REPLY,
@@ -179,6 +183,10 @@ def _intent_of(command: Command) -> Intent:
             return Intent(decision="stop")
         case DropQuestion():
             return Intent(decision="drop-question")
+        case TryCutAgain():
+            return Intent(decision="try-cut-again")
+        case StopTrying():
+            return Intent(decision="stop-trying")
         case Answer():
             return Intent(decision="answer", payload=command.text,
                           modifier="visible" if command.visible else "")
@@ -203,7 +211,7 @@ def _intent_of(command: Command) -> Intent:
     raise NotImplementedError(type(command).__name__)
 
 
-_STARTS_AN_AGENT = (Rework, StartSession, Answer, Retry, WriteFix)
+_STARTS_AN_AGENT = (Rework, StartSession, Answer, Retry, WriteFix, TryCutAgain)
 
 
 def _allowed(command: Command, config: ThreadsConfig) -> Command:
@@ -211,7 +219,7 @@ def _allowed(command: Command, config: ThreadsConfig) -> Command:
         return replace(command, reworks_allowed=config.agents_enabled)
     if isinstance(command, StartSession):
         return replace(command, sessions_allowed=config.agents_enabled)
-    if isinstance(command, Answer):
+    if isinstance(command, Answer | TryCutAgain):
         return replace(command, agents_allowed=config.agents_enabled)
     if isinstance(command, Approve):
         return replace(command, account=config.gh_account,

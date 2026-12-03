@@ -25,6 +25,8 @@ from github_orchestrator.conversation._domain.commands import (
     Rework,
     StartSession,
     Stop,
+    StopTrying,
+    TryCutAgain,
     Unpark,
     WithdrawFromReview,
     WriteFix,
@@ -219,6 +221,10 @@ def _command(ports: Ports, intent: Intent) -> Command | _Refusal:
             return Stop()
         case "drop-question":
             return DropQuestion()
+        case "try-cut-again":
+            return TryCutAgain(agents_allowed=ports.config.agents_enabled)
+        case "stop-trying":
+            return StopTrying()
         case "answer":
             return Answer(text=payload, visible=intent.modifier == "visible",
                           agents_allowed=ports.config.agents_enabled)

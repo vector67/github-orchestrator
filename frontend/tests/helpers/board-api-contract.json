@@ -135,6 +135,8 @@
        "send-review": "#/components/schemas/ReviewOperation",
        "start-session": "#/components/schemas/SessionOperation",
        "stop": "#/components/schemas/StopOperation",
+       "stop-trying": "#/components/schemas/StopTryingOperation",
+       "try-cut-again": "#/components/schemas/TryCutAgainOperation",
        "unpark": "#/components/schemas/UnparkOperation",
        "withdraw-from-review": "#/components/schemas/DraftOperation"
       },
@@ -182,6 +184,12 @@
       },
       {
        "$ref": "#/components/schemas/DropQuestionOperation"
+      },
+      {
+       "$ref": "#/components/schemas/TryCutAgainOperation"
+      },
+      {
+       "$ref": "#/components/schemas/StopTryingOperation"
       },
       {
        "$ref": "#/components/schemas/AnswerOperation"
@@ -1253,6 +1261,8 @@
        "send-review": "#/components/schemas/ReviewOperation",
        "start-session": "#/components/schemas/SessionOperation",
        "stop": "#/components/schemas/StopOperation",
+       "stop-trying": "#/components/schemas/StopTryingOperation",
+       "try-cut-again": "#/components/schemas/TryCutAgainOperation",
        "unpark": "#/components/schemas/UnparkOperation",
        "withdraw-from-review": "#/components/schemas/DraftOperation"
       },
@@ -1300,6 +1310,12 @@
       },
       {
        "$ref": "#/components/schemas/DropQuestionOperation"
+      },
+      {
+       "$ref": "#/components/schemas/TryCutAgainOperation"
+      },
+      {
+       "$ref": "#/components/schemas/StopTryingOperation"
       },
       {
        "$ref": "#/components/schemas/AnswerOperation"
@@ -1359,6 +1375,8 @@
        "send-review": "#/components/schemas/ReviewOperation",
        "start-session": "#/components/schemas/SessionOperation",
        "stop": "#/components/schemas/StopOperation",
+       "stop-trying": "#/components/schemas/StopTryingOperation",
+       "try-cut-again": "#/components/schemas/TryCutAgainOperation",
        "unpark": "#/components/schemas/UnparkOperation",
        "withdraw-from-review": "#/components/schemas/DraftOperation"
       },
@@ -1406,6 +1424,12 @@
       },
       {
        "$ref": "#/components/schemas/DropQuestionOperation"
+      },
+      {
+       "$ref": "#/components/schemas/TryCutAgainOperation"
+      },
+      {
+       "$ref": "#/components/schemas/StopTryingOperation"
       },
       {
        "$ref": "#/components/schemas/AnswerOperation"
@@ -1464,6 +1488,8 @@
        "send-review": "#/components/schemas/ReviewOperation",
        "start-session": "#/components/schemas/SessionOperation",
        "stop": "#/components/schemas/StopOperation",
+       "stop-trying": "#/components/schemas/StopTryingOperation",
+       "try-cut-again": "#/components/schemas/TryCutAgainOperation",
        "unpark": "#/components/schemas/UnparkOperation",
        "withdraw-from-review": "#/components/schemas/DraftOperation"
       },
@@ -1511,6 +1537,12 @@
       },
       {
        "$ref": "#/components/schemas/DropQuestionOperation"
+      },
+      {
+       "$ref": "#/components/schemas/TryCutAgainOperation"
+      },
+      {
+       "$ref": "#/components/schemas/StopTryingOperation"
       },
       {
        "$ref": "#/components/schemas/AnswerOperation"
@@ -1572,6 +1604,8 @@
        "send-review": "#/components/schemas/ReviewOperation",
        "start-session": "#/components/schemas/SessionOperation",
        "stop": "#/components/schemas/StopOperation",
+       "stop-trying": "#/components/schemas/StopTryingOperation",
+       "try-cut-again": "#/components/schemas/TryCutAgainOperation",
        "unpark": "#/components/schemas/UnparkOperation",
        "withdraw-from-review": "#/components/schemas/DraftOperation"
       },
@@ -1619,6 +1653,12 @@
       },
       {
        "$ref": "#/components/schemas/DropQuestionOperation"
+      },
+      {
+       "$ref": "#/components/schemas/TryCutAgainOperation"
+      },
+      {
+       "$ref": "#/components/schemas/StopTryingOperation"
       },
       {
        "$ref": "#/components/schemas/AnswerOperation"
@@ -4918,6 +4958,7 @@
     "agent-settings-held",
     "agent-settings-moved",
     "cut-failed",
+    "no-cut-failure",
     "no-gh-token",
     "repo-not-visible",
     "setup-refused",
@@ -6322,6 +6363,8 @@
     "approve",
     "stop",
     "drop-question",
+    "try-cut-again",
+    "stop-trying",
     "answer",
     "resolve",
     "reject",
@@ -6373,6 +6416,8 @@
       "send-review": "#/components/schemas/ReviewOperation",
       "start-session": "#/components/schemas/SessionOperation",
       "stop": "#/components/schemas/StopOperation",
+      "stop-trying": "#/components/schemas/StopTryingOperation",
+      "try-cut-again": "#/components/schemas/TryCutAgainOperation",
       "unpark": "#/components/schemas/UnparkOperation",
       "withdraw-from-review": "#/components/schemas/DraftOperation"
      },
@@ -6420,6 +6465,12 @@
      },
      {
       "$ref": "#/components/schemas/DropQuestionOperation"
+     },
+     {
+      "$ref": "#/components/schemas/TryCutAgainOperation"
+     },
+     {
+      "$ref": "#/components/schemas/StopTryingOperation"
      },
      {
       "$ref": "#/components/schemas/AnswerOperation"
@@ -6614,6 +6665,8 @@
        "send-review": "#/components/schemas/ReviewOperation",
        "start-session": "#/components/schemas/SessionOperation",
        "stop": "#/components/schemas/StopOperation",
+       "stop-trying": "#/components/schemas/StopTryingOperation",
+       "try-cut-again": "#/components/schemas/TryCutAgainOperation",
        "unpark": "#/components/schemas/UnparkOperation",
        "withdraw-from-review": "#/components/schemas/DraftOperation"
       },
@@ -6661,6 +6714,12 @@
       },
       {
        "$ref": "#/components/schemas/DropQuestionOperation"
+      },
+      {
+       "$ref": "#/components/schemas/TryCutAgainOperation"
+      },
+      {
+       "$ref": "#/components/schemas/StopTryingOperation"
       },
       {
        "$ref": "#/components/schemas/AnswerOperation"
@@ -9658,6 +9717,83 @@
    ],
    "type": "object"
   },
+  "StopTryingOperation": {
+   "properties": {
+    "conversation": {
+     "anyOf": [
+      {
+       "maxLength": 128,
+       "pattern": "^[A-Za-z0-9_-]+$",
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "id": {
+     "type": "string"
+    },
+    "kind": {
+     "const": "stop-trying",
+     "type": "string"
+    },
+    "reason": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "reason_code": {
+     "anyOf": [
+      {
+       "$ref": "#/components/schemas/ReasonCode"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "requested_at": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "settled_at": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "state": {
+     "$ref": "#/components/schemas/OperationState"
+    }
+   },
+   "required": [
+    "id",
+    "conversation",
+    "kind",
+    "state",
+    "reason",
+    "reason_code",
+    "requested_at",
+    "settled_at"
+   ],
+   "type": "object"
+  },
   "TerminalRequest": {
    "properties": {
     "keys": {
@@ -9839,6 +9975,83 @@
    },
    "required": [
     "due"
+   ],
+   "type": "object"
+  },
+  "TryCutAgainOperation": {
+   "properties": {
+    "conversation": {
+     "anyOf": [
+      {
+       "maxLength": 128,
+       "pattern": "^[A-Za-z0-9_-]+$",
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "id": {
+     "type": "string"
+    },
+    "kind": {
+     "const": "try-cut-again",
+     "type": "string"
+    },
+    "reason": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "reason_code": {
+     "anyOf": [
+      {
+       "$ref": "#/components/schemas/ReasonCode"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "requested_at": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "settled_at": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "state": {
+     "$ref": "#/components/schemas/OperationState"
+    }
+   },
+   "required": [
+    "id",
+    "conversation",
+    "kind",
+    "state",
+    "reason",
+    "reason_code",
+    "requested_at",
+    "settled_at"
    ],
    "type": "object"
   },

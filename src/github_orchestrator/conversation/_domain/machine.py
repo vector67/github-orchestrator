@@ -40,6 +40,8 @@ from github_orchestrator.conversation._domain.commands import (
     StartSession,
     StepDone,
     Stop,
+    StopTrying,
+    TryCutAgain,
     Unpark,
     WithdrawFromReview,
     WriteFix,
@@ -646,6 +648,29 @@ def _no_failed_cut(conversation: Conversation, command: Approve) -> Refused | No
                             "the thread's worktree could not be cut, so there is no fix to land")
 
 
+def _a_failed_cut(conversation: Conversation, command: TryCutAgain | StopTrying) -> Refused | None:
+    fix = conversation.fix
+    if fix.state == CUT_FAILED and fix.cut_failure is not None:
+        return None
+    if fix.state in (QUEUED, RUNNING, IN_SESSION, LANDING):
+        return _refuse_decision(conversation, ErrorCode.OPERATION_OUTSTANDING,
+                                f"{_a(fix.state)} fix is still in flight; the worktree is "
+                                f"cut or being tried")
+    return _refuse_decision(conversation, ErrorCode.NO_CUT_FAILURE,
+                            f"{_a(fix.state)} fix waits on no worktree that failed to cut")
+
+
+def _agents_enabled_for_a_waiting_session(conversation: Conversation,
+                                          command: TryCutAgain) -> Refused | None:
+    failure = conversation.fix.cut_failure
+    if command.agents_allowed or failure is None or failure.session is None:
+        return None
+    return _refuse_decision(
+        conversation, ErrorCode.AGENTS_DISABLED,
+        "Agents are disabled (agents_enabled=false) — the session that waits on the "
+        "worktree was not opened.")
+
+
 def _a_fix_to_land(conversation: Conversation, command: Approve) -> Refused | None:
     fix = conversation.fix
     if fix.state != LANDING and not _may_land(conversation) and not joins(conversation, command):
@@ -1147,6 +1172,9 @@ RULES: dict[type, tuple[Rule, ...]] = {
     WriteFix: (_open_to_a_fix, _a_fix_in((ABSENT,), "has a fix already")),
     Stop: (_not_closed_to_stop, _in_flight_to_stop, _not_pushed_to_stop),
     DropQuestion: (_open_to("drops nothing"), _a_fix_in((ASKING,), "asks nothing to drop")),
+    TryCutAgain: (_open_to("cuts no worktree"), _a_failed_cut,
+                  _agents_enabled_for_a_waiting_session),
+    StopTrying: (_a_failed_cut,),
     Answer: (_agents_enabled_for_an_answer, _open_to("answers nothing"),
              _a_fix_in((ASKING,), "asks nothing to answer"), _an_answer),
     Resolve: (_still_open_to_resolve, _the_operators_to_resolve,

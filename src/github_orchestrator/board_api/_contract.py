@@ -114,6 +114,9 @@ class ErrorCode(StrEnum):
     retry, start session or answer, asked while the thread's worktree could
     not be cut: the conversation's `cut_failure` says why.
 
+    NO_CUT_FAILURE is trying the cut again or stopping trying on a thread that
+    waits on no failed cut.
+
     FORK_PULL_REQUEST is a git push asked of a pull request whose head lives
     in another repository; its worktree reads the pull request's head from
     origin and is never pushed there, so the push belongs in the fork. It also
@@ -222,6 +225,7 @@ class ErrorCode(StrEnum):
     AGENT_SETTINGS_HELD = "agent-settings-held"
     AGENT_SETTINGS_MOVED = "agent-settings-moved"
     CUT_FAILED = "cut-failed"
+    NO_CUT_FAILURE = "no-cut-failure"
     NO_GH_TOKEN = "no-gh-token"
     REPO_NOT_VISIBLE = "repo-not-visible"
     SETUP_REFUSED = "setup-refused"
@@ -1147,6 +1151,23 @@ class DropQuestionOperation(OperationEnvelope):
     kind: Literal[OperationKind.DROP_QUESTION]
 
 
+class TryCutAgainOperation(OperationEnvelope):
+    """Cutting the thread's worktree again for the run or session that waited
+    on a failed cut. It stands for the resumed run or session until that
+    settles, and settles `refused` with `cut-failed` when the cut fails
+    again."""
+
+    kind: Literal[OperationKind.TRY_CUT_AGAIN]
+
+
+class StopTryingOperation(OperationEnvelope):
+    """Dropping the run or session that waited on a failed cut. The thread goes
+    back to where it stood before; nothing is posted and no worktree is
+    touched."""
+
+    kind: Literal[OperationKind.STOP_TRYING]
+
+
 class AnswerOperation(OperationEnvelope):
     """The operator's answer to an agent's question, carrying the agent's own
     conversation on with it: in an interactive session the operator watches
@@ -1249,7 +1270,7 @@ Operation = Annotated[
     | ReconcileOperation
     | EditPartOperation | StopOperation
     | CloseOperation | DeferOperation | UnparkOperation | ShellOperation | PlaceOperation
-    | DropQuestionOperation | AnswerOperation
+    | DropQuestionOperation | TryCutAgainOperation | StopTryingOperation | AnswerOperation
     | ReplyOperation
     | DraftOperation | ReviewOperation | PostedOperation,
     Field(discriminator="kind",

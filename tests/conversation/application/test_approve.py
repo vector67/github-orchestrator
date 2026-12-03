@@ -390,6 +390,28 @@ def _filing_exits_without_a_word(s: Scene) -> None:
     pass
 
 
+def test_stop_trying_a_filing_whose_worktree_would_not_cut_withdraws_the_landing(settings):
+    s = _a_ticket_proposed(settings)
+    s.here.working_copies.refuse_workspace(KEY, "fatal: cannot lock ref")
+    s.approve(reply=TICKET_REPLY, **EDITED)
+    drain(s.threads)
+    assert s.stored().fix.state == "cut_failed"
+
+    with s.threads.editing(KEY) as editable:
+        stopped = editable.stop_trying()
+    assert not isinstance(stopped, Denied), stopped
+    drain(s.threads)
+
+    stored = s.stored()
+    assert (stored.fix.state, stored.fix.reason, stored.fix.cut_failure) == (
+        "proposed", "stopped before it finished", None)
+    assert stored.proposal is not None and stored.proposal.kind == "ticket"
+    assert not stored.fix.filed
+    assert stored.latest_approval.state is OperationState.REFUSED
+    assert _filings(s) == []
+    assert s.answers() == ()
+
+
 @pytest.mark.parametrize("ends, reason", [
     (_filing_reports_failure, "Jira refused the project key"),
     (_filing_exits_without_a_word, "the filing run ended without reporting a filed ticket"),

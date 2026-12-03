@@ -194,6 +194,8 @@ const DETAILS: {
   'edit-part': { reply: null },
   stop: { stopped: null },
   'drop-question': {},
+  'try-cut-again': {},
+  'stop-trying': {},
   answer: { ...RUN, answer: '', attempts: 0, attempts_allowed: 3 },
   unpark: {},
   confirm: {},

@@ -49,4 +49,5 @@ class ErrorCode(StrEnum):
     AGENTS_DISABLED = "agents-disabled"
     AGENT_SETTINGS_HELD = "agent-settings-held"
     CUT_FAILED = "cut-failed"
+    NO_CUT_FAILURE = "no-cut-failure"
     INTERNAL_REFUSAL = "internal-refusal"

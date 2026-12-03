@@ -39,6 +39,8 @@ from github_orchestrator.conversation._domain.commands import (
     StartSession,
     StepDone,
     Stop,
+    StopTrying,
+    TryCutAgain,
     Unpark,
     WithdrawFromReview,
     WriteFix,
@@ -66,6 +68,7 @@ from github_orchestrator.conversation._domain.conversation import (
     IN_SESSION,
     LANDED,
     LANDING,
+    LANDING_RUNS,
     MAX_ATTEMPTS,
     NOT_MINE,
     OPEN,
@@ -681,16 +684,52 @@ def _run_started(conversation: Conversation, command: RunStarted) -> Accepted:
     return Accepted(started, (StartRun(kind=fix.run.kind, onto=fix.run.onto),))
 
 
+QUEUED_BACK_TO_ITSELF = (PROPOSED, ASKING, DECLINED, FAILED, ABSENT)
+
+
+def _where_the_run_stood(fix: Fix) -> str:
+    if fix.run.kind in LANDING_RUNS or fix.queued_from == LANDING:
+        return LANDING
+    if fix.queued_from in QUEUED_BACK_TO_ITSELF:
+        return fix.queued_from
+    return PROPOSED if fix.commits else ABSENT
+
+
 def _cut_failed(conversation: Conversation, event: CutFailed, at: str | None) -> Accepted:
     fix = conversation.fix
     waiting = event.session
-    back_to = (waiting.back_to if waiting is not None
-               else PROPOSED if fix.commits else ABSENT)
+    back_to = waiting.back_to if waiting is not None else _where_the_run_stood(fix)
     failure = CutFailure(failure=event.failure, path=event.path, branch=event.branch,
                          back_to=back_to, run=None if waiting else fix.run,
                          session=waiting)
     return Accepted(with_fix(_decidable(conversation, at), state=CUT_FAILED,
                              cut_failure=failure, waits_on=None))
+
+
+def _try_cut_again(conversation: Conversation, failure: CutFailure) -> Accepted:
+    waiting = failure.session
+    cleared = with_fix(conversation, cut_failure=None, decision_error=None)
+    if waiting is None:
+        return Accepted(with_fix(cleared, state=QUEUED, run=failure.run or Run(), attempts=0,
+                                 started_at=None),
+                        (CutWorkspace(),))
+    return Accepted(
+        with_fix(cleared, state=IN_SESSION, session_from=waiting.back_to),
+        (CutWorkspace(), OpenSession(back_to=waiting.back_to, answers=waiting.answers,
+                                     steer=waiting.steer, skipped=waiting.skipped,
+                                     brief=waiting.brief)))
+
+
+def _stop_trying(conversation: Conversation, failure: CutFailure) -> Accepted:
+    fix = conversation.fix
+    cleared = with_fix(conversation, cut_failure=None, session_from=None, decision_error=None)
+    if failure.back_to == LANDING and fix.picked:
+        return _landing_withdrawn(cleared, f"{WITHDRAWN}, but {str(fix.landed_sha)[:12]} is "
+                                           f"still on the PR branch, unpushed; take it off by "
+                                           f"hand before approving again")
+    if failure.back_to == LANDING:
+        return _landing_withdrawn(cleared)
+    return Accepted(with_fix(cleared, state=failure.back_to))
 
 
 def _run_waits(conversation: Conversation, command: RunWaits) -> Accepted:
@@ -1452,6 +1491,12 @@ def _remembered(before: Conversation, after: Conversation, command: Change) -> C
     return after
 
 
+def _queued_from(before: Conversation, after: Conversation) -> Conversation:
+    if after.fix.state != QUEUED or before.fix.state in (QUEUED, RUNNING, CUT_FAILED):
+        return after
+    return with_fix(after, queued_from=before.fix.state)
+
+
 def _moved(before: Conversation, after: Conversation) -> bool:
     try:
         return before.standing != after.standing
@@ -1475,9 +1520,10 @@ def apply(conversation: Conversation, command: Change, at: str | None = None,
             asked, at))
     if isinstance(outcome, Deferred):
         return replace(outcome, conversation=history.deferred(
-            conversation, outcome.conversation, command, asked, at))
+            conversation, _queued_from(conversation, outcome.conversation), command, asked, at))
     followed = _read_and_asked(_followed_up(outcome), at)
-    settled = _remembered(conversation, followed.conversation, command)
+    settled = _queued_from(conversation,
+                           _remembered(conversation, followed.conversation, command))
     if isinstance(command, CLEARS_THE_REOPENED_MARK):
         settled = replace(settled, reopened=False)
     if at is not None and _moved(conversation, settled):
@@ -1631,6 +1677,10 @@ def _dispatch(conversation: Conversation, command: Change,
             return _stop(conversation)
         case DropQuestion():
             return _drop_question(conversation, at)
+        case TryCutAgain() if conversation.fix.cut_failure is not None:
+            return _try_cut_again(conversation, conversation.fix.cut_failure)
+        case StopTrying() if conversation.fix.cut_failure is not None:
+            return _stop_trying(conversation, conversation.fix.cut_failure)
         case Answer():
             return _carry_on_with_the_answer(conversation, command)
         case Resolve():
