@@ -56,6 +56,7 @@ from github_orchestrator.conversation._domain.conversation import (
     ASKING,
     ASSUMED_DONE,
     CONFIRMED,
+    CUT_FAILED,
     DECLINED,
     DEFERRED,
     DISCARDED,
@@ -89,6 +90,7 @@ from github_orchestrator.conversation._domain.conversation import (
     ConfidenceLevel,
     Conversation,
     ConversationState,
+    CutFailure,
     Fix,
     Operation,
     OperationKind,
@@ -139,6 +141,7 @@ from github_orchestrator.conversation._domain.events import (
     ClosingReplyPosted,
     CommitCheckDue,
     CommitChecked,
+    CutFailed,
     DraftMatched,
     DraftPosted,
     DraftPostFailed,
@@ -676,6 +679,18 @@ def _run_started(conversation: Conversation, command: RunStarted) -> Accepted:
     started = with_fix(conversation, state=RUNNING, started_at=command.at,
                         attempts=fix.attempts + 1, last_words=None, waits_on=None)
     return Accepted(started, (StartRun(kind=fix.run.kind, onto=fix.run.onto),))
+
+
+def _cut_failed(conversation: Conversation, event: CutFailed, at: str | None) -> Accepted:
+    fix = conversation.fix
+    waiting = event.session
+    back_to = (waiting.back_to if waiting is not None
+               else PROPOSED if fix.commits else ABSENT)
+    failure = CutFailure(failure=event.failure, path=event.path, branch=event.branch,
+                         back_to=back_to, run=None if waiting else fix.run,
+                         session=waiting)
+    return Accepted(with_fix(_decidable(conversation, at), state=CUT_FAILED,
+                             cut_failure=failure, waits_on=None))
 
 
 def _run_waits(conversation: Conversation, command: RunWaits) -> Accepted:
@@ -1550,6 +1565,8 @@ def _dispatch(conversation: Conversation, command: Change,
             return _run_started(conversation, command)
         case RunWaits():
             return _run_waits(conversation, command)
+        case CutFailed():
+            return _cut_failed(conversation, command, at)
         case RunExited():
             return _run_exited(conversation, command)
         case RunTimedOut():

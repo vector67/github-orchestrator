@@ -98,6 +98,7 @@ class ReasonCode(StrEnum):
     SUPERSEDED = "superseded"
     WORKTREE_MISSING = "worktree-missing"
     NOT_TAKEN = "not-taken"
+    CUT_FAILED = "cut-failed"
 
 
 class Classification(StrEnum):
@@ -231,6 +232,7 @@ IN_SESSION = "in_session"
 LANDING = "landing"
 LANDED = "landed"
 ABSENT = "absent"
+CUT_FAILED = "cut_failed"
 
 WITHDRAWN = "stopped before it finished"
 SESSION_GONE = "the session ended without reporting back"
@@ -372,6 +374,26 @@ class Run:
 
 
 @dataclass(frozen=True)
+class SessionWaiting:
+    back_to: str
+    answers: bool = False
+    steer: str | None = None
+    skipped: bool = False
+    brief: Brief | None = None
+
+
+@dataclass(frozen=True)
+class CutFailure:
+    failure: str
+    path: str | None
+    branch: str | None
+    back_to: str
+    run: Run | None = None
+    session: SessionWaiting | None = None
+    retry_due: bool = False
+
+
+@dataclass(frozen=True)
 class Fix:
     state: str = QUEUED
     run: Run = field(default_factory=Run)
@@ -408,6 +430,7 @@ class Fix:
     session_from: str | None = None
     question: Question | None = None
     last_words: str | None = None
+    cut_failure: CutFailure | None = None
 
     @property
     def is_proposed(self) -> bool:
@@ -789,6 +812,7 @@ _STATE_OF_FIX = {
     ASKING: ConversationState.READY,
     DECLINED: ConversationState.READY,
     FAILED: ConversationState.READY,
+    CUT_FAILED: ConversationState.READY,
 }
 
 _STATE_OF_RUN = {

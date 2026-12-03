@@ -11,6 +11,7 @@ from github_orchestrator.conversation._domain.conversation import (
     ASKING,
     ASSUMED_DONE,
     CONFIRMED,
+    CUT_FAILED,
     DECLINED,
     DEFERRED,
     DISCARDED,
@@ -64,7 +65,7 @@ VERDICTS = frozenset(ThreadVerdict)
 COMMIT_VERDICTS = frozenset(CommitVerdict)
 
 FIX_STATES = frozenset({QUEUED, RUNNING, DECLINED, FAILED, PROPOSED, ASKING,
-                        IN_SESSION, LANDING, LANDED, ABSENT})
+                        IN_SESSION, LANDING, LANDED, ABSENT, CUT_FAILED})
 
 OPERATION_KINDS = frozenset(OperationKind) - {OperationKind.SEND_REVIEW}
 
@@ -384,6 +385,47 @@ def _commit_check(document: Document) -> Document | None:
             "since_comment": bool(check.get("since_comment"))}
 
 
+def _waiting_run(run: Any) -> Document:
+    if not isinstance(run, dict):
+        raise ValueError(f"a failed cut's run is a {type(run).__name__}, not a run this board wrote")
+    kind = run.get("kind")
+    if kind not in FIX_RUNS:
+        raise ValueError(f"a failed cut's run is {kind!r}, which is no kind of run this board asks for")
+    return {"kind": str(kind), "onto": _sha(run, "onto"), "conflict": run.get("conflict"),
+            "brief": _brief(run, "brief"), "resumes": bool(run.get("resumes")),
+            "overrules": run.get("overrules")}
+
+
+def _waiting_session(session: Any) -> Document:
+    if not isinstance(session, dict):
+        raise ValueError(f"a failed cut's session is a {type(session).__name__}, not a session "
+                         f"this board wrote")
+    back_to = session.get("back_to")
+    if back_to not in FIX_STATES:
+        raise ValueError(f"a failed cut's session goes back to {back_to!r}, which is no fix state")
+    return {"back_to": str(back_to), "answers": bool(session.get("answers")),
+            "steer": session.get("steer"), "skipped": bool(session.get("skipped")),
+            "brief": _brief(session, "brief")}
+
+
+def _cut_failure(document: Document) -> Document | None:
+    failure = document.get("cut_failure")
+    if failure is None:
+        return None
+    if not isinstance(failure, dict):
+        raise ValueError(f"cut_failure is a {type(failure).__name__}, not a failed cut this "
+                         f"board wrote")
+    back_to = failure.get("back_to")
+    if back_to not in FIX_STATES:
+        raise ValueError(f"a failed cut goes back to {back_to!r}, which is no fix state")
+    run, session = failure.get("run"), failure.get("session")
+    return {"failure": str(failure.get("failure") or ""), "path": failure.get("path"),
+            "branch": failure.get("branch"), "back_to": str(back_to),
+            "run": None if run is None else _waiting_run(run),
+            "session": None if session is None else _waiting_session(session),
+            "retry_due": bool(failure.get("retry_due"))}
+
+
 def _confidence(document: Document) -> str | None:
     written = document.get("confidence")
     return str(written) if written in CONFIDENCE_LEVELS else None
@@ -543,6 +585,7 @@ def _migrated(version: int, document: Document) -> Document:
         "session_from": document.get("session_from"),
         "question": document.get("question"),
         "last_words": document.get("last_words"),
+        "cut_failure": _cut_failure(document),
         "verdict": _verdict(document),
         "verdict_for": document.get("verdict_for"),
         "verdict_asked_for": document.get("verdict_asked_for"),

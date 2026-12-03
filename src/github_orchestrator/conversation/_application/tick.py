@@ -19,6 +19,7 @@ from github_orchestrator.conversation._domain.conversation import (
     Conversation,
 )
 from github_orchestrator.conversation._domain.events import (
+    CutFailed,
     Rebase,
     RunExited,
     RunLost,
@@ -192,12 +193,19 @@ class Runs:
             if conversation is None:
                 return False
             cut = thread_workspace(ports, conversation).ensure()
-            if cut.workspace is None:
-                log.warning("thread runs %s: could not cut a worktree for %s, "
+            if cut.workspace is None and cut.awaits_pr_worktree:
+                log.warning("thread runs %s: no PR worktree to cut %s from, "
                             "so its run waits: %s", pr, key, cut.failure)
                 if conversation.fix.waits_on != cut.failure:
                     update.conversation = run(ports, conversation,
                                               RunWaits(reason=cut.failure)).conversation
+                return False
+            if cut.workspace is None:
+                log.warning("thread runs %s: could not cut a worktree for %s: %s",
+                            pr, key, cut.failure)
+                update.conversation = run(ports, conversation,
+                                          CutFailed(failure=cut.failure, path=cut.path,
+                                                    branch=cut.branch)).conversation
                 return False
             outcome = run(ports, conversation,
                           WorkspaceCut(base_sha=cut.workspace.base_sha))

@@ -30,6 +30,7 @@ from github_orchestrator.conversation._domain.commands import (
 from github_orchestrator.conversation._domain.conversation import (
     ABSENT,
     ASKING,
+    CUT_FAILED,
     DECLINED,
     DEFERRED,
     FAILED,
@@ -222,6 +223,8 @@ def _fix_outcome(operation: Operation, conversation: Conversation) -> tuple[
         return OperationState.APPLIED, None, None
     if fix.state == DECLINED:
         return OperationState.REFUSED, fix.reason, ReasonCode.AGENT_DECLINED
+    if fix.state == CUT_FAILED and fix.cut_failure is not None:
+        return OperationState.REFUSED, fix.cut_failure.failure, ReasonCode.CUT_FAILED
     if fix.state == FAILED:
         return OperationState.REFUSED, fix.reason, (ReasonCode.WITHDRAWN
                                      if fix.reason == WITHDRAWN

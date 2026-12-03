@@ -110,6 +110,10 @@ class ErrorCode(StrEnum):
     after the page showed them. The answer is not kept; the page shows the
     files as they are now to answer again.
 
+    CUT_FAILED is a verb that needs the thread's fix, such as approve, rework,
+    retry, start session or answer, asked while the thread's worktree could
+    not be cut: the conversation's `cut_failure` says why.
+
     FORK_PULL_REQUEST is a git push asked of a pull request whose head lives
     in another repository; its worktree reads the pull request's head from
     origin and is never pushed there, so the push belongs in the fork. It also
@@ -217,6 +221,7 @@ class ErrorCode(StrEnum):
     FORK_PULL_REQUEST = "fork-pull-request"
     AGENT_SETTINGS_HELD = "agent-settings-held"
     AGENT_SETTINGS_MOVED = "agent-settings-moved"
+    CUT_FAILED = "cut-failed"
     NO_GH_TOKEN = "no-gh-token"
     REPO_NOT_VISIBLE = "repo-not-visible"
     SETUP_REFUSED = "setup-refused"

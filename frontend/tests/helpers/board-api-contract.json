@@ -4852,6 +4852,7 @@
     "fork-pull-request",
     "agent-settings-held",
     "agent-settings-moved",
+    "cut-failed",
     "no-gh-token",
     "repo-not-visible",
     "setup-refused",
@@ -8055,7 +8056,8 @@
     "anchor-not-in-diff",
     "superseded",
     "worktree-missing",
-    "not-taken"
+    "not-taken",
+    "cut-failed"
    ],
    "type": "string"
   },
