@@ -160,6 +160,17 @@ def _cut_failure_of(conversation: Conversation) -> contract.CutFailure | None:
                                retry_due=failure.retry_due)
 
 
+def _investigation_of(conversation: Conversation) -> contract.Investigation | None:
+    investigation = next((operation for operation in reversed(conversation.operations)
+                          if operation.kind == OperationKind.INVESTIGATE_CUT), None)
+    if investigation is None:
+        return None
+    return contract.Investigation(
+        id=investigation.id, state=investigation.state,
+        note=investigation.text or None, repaired=investigation.repaired,
+        reason=investigation.reason, settled_at=investigation.settled_at)
+
+
 def conversation_of(conversation: Conversation, account: str) -> contract.Conversation:
     """One record as the contract's conversation, with its own etag.
 
@@ -200,6 +211,7 @@ def conversation_of(conversation: Conversation, account: str) -> contract.Conver
         commit_check=_commit_check_of(conversation),
         question=_question_of(conversation),
         cut_failure=_cut_failure_of(conversation),
+        investigation=_investigation_of(conversation),
     )
     return drawn.model_copy(update={"etag": etag_of(
         drawn.model_dump_json(exclude={"updated_at"}).encode())})
@@ -302,10 +314,8 @@ def _operation_of(threads: ConversationManager, conversation: Conversation,
         case OperationKind.STOP_TRYING as stopped:
             return contract.StopTryingOperation(**envelope, kind=stopped)
         case OperationKind.INVESTIGATE_CUT as investigating:
-            failure = conversation.fix.cut_failure
             return contract.InvestigateCutOperation(
-                **envelope, kind=investigating,
-                failure=None if failure is None else failure.failure,
+                **envelope, kind=investigating, failure=operation.failure,
                 note=operation.text or None, repaired=operation.repaired)
         case OperationKind.OPEN_SHELL as shell:
             return contract.ShellOperation(**envelope, kind=shell)

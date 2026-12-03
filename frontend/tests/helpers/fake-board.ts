@@ -113,6 +113,7 @@ export function thread(over: Partial<Conversation> = {}): Conversation {
     commit_check: null,
     question: null,
     cut_failure: null,
+    investigation: null,
     ...over,
   };
 }

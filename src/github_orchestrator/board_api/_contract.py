@@ -820,6 +820,22 @@ class CutFailure(BaseModel):
                     "again on its next pass.")
 
 
+class Investigation(BaseModel):
+    """The newest agent run sent to find out why the thread's worktree
+    would not cut, and what it reported."""
+
+    id: str = Field(description="The `investigate-cut` operation's id.")
+    state: OperationState
+    note: str | None = Field(
+        description="What the run found and did, in its own words. Null until it reports.")
+    repaired: bool = Field(
+        description="The run changed something it expects the cut to get past.")
+    reason: str | None = Field(
+        description="Why it ended without a note: it ended without reporting back, timed "
+                    "out, failed, could not be started, or was stopped. Null otherwise.")
+    settled_at: str | None
+
+
 class Conversation(BaseModel):
     """One comment thread, or one draft. Stored facts, plus its state, plus
     its comments and operations as summaries so a card can be drawn and read
@@ -901,6 +917,9 @@ class Conversation(BaseModel):
         description="Why the thread's own worktree could not be cut, three "
                     "attempts in a row, and what waits on it. Null on every "
                     "thread whose cut has not failed.")
+    investigation: Investigation | None = Field(
+        description="The newest investigation of a failed cut. Null on every thread "
+                    "nobody has investigated.")
 
 
 class ConversationList(BaseModel):
@@ -1175,8 +1194,8 @@ class InvestigateCutOperation(OperationEnvelope):
 
     kind: Literal[OperationKind.INVESTIGATE_CUT]
     failure: str | None = Field(
-        description="Git's words from the failed cut the conversation stands in. Null once "
-                    "nothing waits on a failed cut.")
+        description="Git's words from the failed cut the run was sent to look at. Null on "
+                    "an investigation recorded before the board kept them.")
     note: str | None = Field(
         description="What the run found and did, in its own words. Null until it reports.")
     repaired: bool = Field(

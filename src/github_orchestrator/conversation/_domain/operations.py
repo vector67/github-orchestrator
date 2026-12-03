@@ -544,15 +544,12 @@ def _settle_the_reconcile(operations: list[Operation], command: Change, after: C
 
 INVESTIGATION_UNREPORTED = "the investigation ended without reporting back"
 
-INVESTIGATION_STOPPED = "stopped before it finished"
-
-
 def _why_the_investigation_ended(command: Change) -> tuple[str, ReasonCode | None]:
     match command:
         case Fail() | RunTimedOut() | RunRefused():
             return command.reason, None
         case Stop():
-            return INVESTIGATION_STOPPED, ReasonCode.WITHDRAWN
+            return WITHDRAWN, ReasonCode.WITHDRAWN
     return INVESTIGATION_UNREPORTED, None
 
 

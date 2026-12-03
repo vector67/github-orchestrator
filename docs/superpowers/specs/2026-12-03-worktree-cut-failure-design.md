@@ -174,7 +174,9 @@ board the same way from a Codex run as from a Claude run.
    (the verb and the run kind). `Operation` gains `repaired: bool` for the
    investigation's report; its note is the operation's `text`. `try-cut-again`
    and `stop-trying`: **Done** (93c112fc). `investigate-cut` and `repaired`:
-   **Done** (c502d613).
+   **Done** (c502d613). The operation also keeps git's words from the failure
+   it was sent to look at (`failure`), so a later failure does not rewrite an
+   earlier investigation: **Done** (de279569).
 5. **Codes.** `ReasonCode.CUT_FAILED` (`cut-failed`) on the operation the cut
    failed under. `ErrorCode.CUT_FAILED` (`cut-failed`) for a verb that needs a
    fix while the cut has failed, and `ErrorCode.NO_CUT_FAILURE`
@@ -205,8 +207,8 @@ release, which has no answer for that fix state; releases are not downgraded.
   for a cut. **Done** (487b1853).
 - **The scheduler.** `Runs._cut` answers `CutFailed` for a failed cut and
   `RunWaits` only for a missing PR worktree (**Done**, 487b1853). An `investigate-cut` run is started
-  without a cut. Each tick, before scheduling, a conversation in `cut_failed`
-  with `retry_due` gets the board's own `RetryCut`.
+  without a cut (**Done**, de279569). Each tick, before scheduling, a conversation in `cut_failed`
+  with `retry_due` gets the board's own `RetryCut` (**Done**, 4a5f2fde).
 - **The domain.** `CutFailed` is taken from `queued` or `in_session`; it moves
   the fix to `cut_failed` with the `CutFailure`. `TryCutAgain` (verb) and
   `RetryCut` (the board's own, after a repair) restore what waited: `queued` with
@@ -216,25 +218,27 @@ release, which has no answer for that fix state; releases are not downgraded.
   the `CutFailure`. `ReportInvestigated(note, repaired)` returns the fix to
   `cut_failed`, setting `retry_due` when repaired (**Done**, c502d613). A Fail, RunExited,
   RunTimedOut, RunRefused or Stop on an `investigate-cut` run returns it to
-  `cut_failed`. `queued_from` is stamped once in `apply`, beside `_remembered`,
+  `cut_failed`. `InvestigateCut` and the endings: **Done** (de279569); `RetryCut`:
+  **Done** (4a5f2fde). `queued_from` is stamped once in `apply`, beside `_remembered`,
   whenever a fix moves into `queued` from a state other than `queued`, `running`
   or `cut_failed`. `TryCutAgain`, `StopTrying` and the `queued_from` stamp:
   **Done** (93c112fc).
 - **History.** The outstanding fix operation settles `refused` / `cut-failed`
   on `CutFailed`. `try-cut-again` is a fix operation, like `retry`: it stands for
   the resumed run or session until that settles. `RetryCut` opens one as the
-  board's own. The `investigate-cut` operation settles `applied` with the note
+  board's own (**Done**, 4a5f2fde). The `investigate-cut` operation settles `applied` with the note
   and `repaired` on a report, and `refused` with the reason otherwise, the way
   `_settle_the_reconcile` settles a reconcile. `try-cut-again` as a fix
   operation: **Done** (93c112fc). `investigate-cut` settling `applied` on a
-  report: **Done** (c502d613).
+  report: **Done** (c502d613); settling `refused` otherwise: **Done** (de279569).
 - **Verbs.** `try-cut-again`, `stop-trying` and `investigate-cut` follow every
   other verb: `EditableConversation` methods, an `Intent` decision, the drain's
   `_command`, and `POST /conversations/{key}/operations:try-cut-again`,
   `:stop-trying` and `:investigate-cut` (202, or 409 with `no-cut-failure`,
   `operation-outstanding` while an investigation runs, or `agents-disabled`).
   `try-cut-again` and `stop-trying`: **Done** (93c112fc, routes in step 2's
-  last commit).
+  last commit). `investigate-cut`: **Done** (de279569, route in step 4's last
+  commit).
 - **The agent side.** `ThreadFix` gains `cut_failure`, `thread_worktree` and
   `thread_branch`; `ThreadWork.investigate_cut` runs `investigate_cut_prompt` in
   the PR checkout; `ReportCommands.investigated` and the CLI's
@@ -246,8 +250,9 @@ release, which has no answer for that fix state; releases are not downgraded.
   and `settled_at`), both null where there is none. The operation union gains
   `InvestigateCutOperation` (`failure`, `note`, `repaired`) and envelope-only
   `TryCutAgainOperation` and `StopTryingOperation` (**Done**, 93c112fc;
-  `InvestigateCutOperation` **Done**, c502d613). `make contract` regenerates
-  the front end's copy.
+  `InvestigateCutOperation` **Done**, c502d613; `investigation` and the
+  operation's own `failure` **Done** in step 4's last commit). `make contract`
+  regenerates the front end's copy.
 
 ## Front end
 

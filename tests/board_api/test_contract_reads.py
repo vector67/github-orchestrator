@@ -216,6 +216,7 @@ def test_the_collection_answers_a_threads_stored_facts():
         "commit_check": None,
         "question": None,
         "cut_failure": None,
+        "investigation": None,
     }
     assert thread["etag"].startswith('"')
 

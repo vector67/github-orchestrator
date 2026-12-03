@@ -252,6 +252,7 @@ export interface Conversation {
   commit_check: CommitCheck | null;
   question: Question | null;
   cut_failure: CutFailure | null;
+  investigation: Investigation | null;
 }
 
 export interface ConversationList {
@@ -664,6 +665,15 @@ export interface InvestigateCutOperation {
   failure: string | null;
   note: string | null;
   repaired: boolean;
+}
+
+export interface Investigation {
+  id: string;
+  state: OperationState;
+  note: string | null;
+  repaired: boolean;
+  reason: string | null;
+  settled_at: string | null;
 }
 
 export interface LandingSteps {

@@ -1745,6 +1745,26 @@ def stop_trying(key: ThreadKey, board: Serving, if_match: IfMatch) -> Response:
                    lambda editable: editable.stop_trying())
 
 
+@writes.post("/conversations/{key}/operations:investigate-cut", status_code=202,
+             response_model=Outcome, operation_id="investigateCut",
+             summary="Send an agent to find out why the thread's worktree will not cut.",
+             responses={**ACCEPTED, 409: {
+                 "description": "The thread waits on no failed cut (`no-cut-failure`), an "
+                                "investigation or other work is still under way "
+                                "(`operation-outstanding`), or agents are disabled "
+                                "(`agents-disabled`).",
+                 "model": Errors}})
+def investigate_cut(key: ThreadKey, board: Serving, if_match: IfMatch) -> Response:
+    """Starts an agent run in the PR's own checkout, briefed with the failed
+    cut. It may repair what it finds and reports back with a note, which the
+    conversation's `investigation` carries; when it repaired something, the
+    board cuts again by itself on its next pass. The conversation stays in
+    the error while it runs and after it ends.
+    """
+    return _queued(board, _thread(board, key), if_match,
+                   lambda editable: editable.investigate_cut())
+
+
 @writes.post("/conversations/{key}/operations:answer", status_code=202,
              response_model=Outcome, operation_id="answerQuestion",
              summary="Answer the agent's question and let it carry on.",

@@ -1,7 +1,6 @@
-import json
-
 import pytest
 
+from github_orchestrator.agent_runs.fake import Outcome
 from tests.board_api.support import KEY, THE_PR, client_of, heard_on, proposed
 from tests.board_api.test_contract_writes import asked, board_of, drained, settled_by
 from tests.disk_layout import thread_branch
@@ -89,27 +88,88 @@ def test_a_verb_on_a_failed_cut_where_there_is_none_is_refused_no_cut_failure(ve
 FOUND = "a stale ref lock no git process held; removed it"
 
 
-def _investigated(board, *, repaired):
-    records = board.stage.thread_records.of(THE_PR)
-    document = json.loads(records.load("json", KEY))
-    document.update(fix_state="running", run_kind="investigate-cut")
-    document["operations"].append(
-        {"id": f"{KEY}.9", "kind": "investigate-cut", "state": "running"})
-    records.save("json", KEY, json.dumps(document).encode())
-    with board.threads.editing(KEY) as editable:
-        editable.investigated(FOUND, repaired=repaired)
+def _investigating(board):
+    board.stage.agent_runs.script(Outcome(finishes=False))
+    answer = asked(client_of(board), "investigate-cut")
+    assert answer.status_code == 202, answer.json()
+    assert drained(board).fix.state == "running"
+    return answer.json()["operation"]["id"]
 
 
-def test_a_reported_investigation_carries_the_failure_its_note_and_whether_it_repaired():
+def _cut_failed_board():
     board = _refusing_cuts()
     heard_on(board, KEY)
     drained(board)
+    return board
 
-    _investigated(board, repaired=True)
 
-    investigation = client_of(board).get(f"/api/conversations/{KEY}/operations/{KEY}.9").json()
+def test_investigate_is_taken_and_starts_an_investigation():
+    board = _cut_failed_board()
+
+    investigating = _investigating(board)
+
+    read = client_of(board).get(f"/api/conversations/{KEY}").json()
+    assert read["state"] == "working"
+    assert read["investigation"] == {
+        "id": investigating, "state": "running", "note": None, "repaired": False,
+        "reason": None, "settled_at": None}
+
+
+@pytest.mark.parametrize("verb", ["investigate-cut", "try-cut-again", "stop-trying"])
+def test_a_verb_on_a_failed_cut_is_refused_while_the_investigation_runs(verb):
+    board = _cut_failed_board()
+    _investigating(board)
+
+    answer = asked(client_of(board), verb)
+
+    assert answer.status_code == 409
+    assert answer.json()["errors"][0]["code"] == "operation-outstanding"
+
+
+def test_investigate_where_no_cut_failed_is_refused_no_cut_failure():
+    board = board_of()
+    heard_on(board, KEY)
+    proposed(board)
+
+    answer = asked(client_of(board), "investigate-cut")
+
+    assert answer.status_code == 409
+    assert answer.json()["errors"][0]["code"] == "no-cut-failure"
+
+
+def test_a_reported_investigation_carries_the_failure_its_note_and_whether_it_repaired():
+    board = _cut_failed_board()
+    investigating = _investigating(board)
+
+    with board.threads.editing(KEY) as editable:
+        editable.investigated(FOUND, repaired=True)
+
+    investigation = client_of(board).get(
+        f"/api/conversations/{KEY}/operations/{investigating}").json()
     assert (investigation["kind"], investigation["state"], investigation["failure"],
             investigation["note"], investigation["repaired"]) == (
         "investigate-cut", "applied", GIT_SAID, FOUND, True)
     read = client_of(board).get(f"/api/conversations/{KEY}").json()
     assert read["cut_failure"]["retry_due"] is True
+    assert (read["investigation"]["note"], read["investigation"]["repaired"],
+            read["investigation"]["state"]) == (FOUND, True, "applied")
+
+
+def test_an_investigation_stopped_before_it_reported_says_so_on_the_conversation():
+    board = _cut_failed_board()
+    _investigating(board)
+
+    settled_by(board, "stop")
+
+    read = client_of(board).get(f"/api/conversations/{KEY}").json()
+    assert read["state"] == "ready"
+    assert (read["investigation"]["state"], read["investigation"]["note"],
+            read["investigation"]["reason"]) == ("refused", None, "stopped before it finished")
+
+
+def test_a_conversation_never_investigated_has_no_investigation():
+    board = _cut_failed_board()
+
+    read = client_of(board).get(f"/api/conversations/{KEY}").json()
+
+    assert read["investigation"] is None

@@ -486,6 +486,28 @@
     }
    }
   },
+  "/api/conversations/{key}/operations:investigate-cut": {
+   "post": {
+    "202": {
+     "$ref": "#/components/schemas/Outcome"
+    },
+    "400": {
+     "$ref": "#/components/schemas/Errors"
+    },
+    "404": {
+     "$ref": "#/components/schemas/Errors"
+    },
+    "409": {
+     "$ref": "#/components/schemas/Errors"
+    },
+    "412": {
+     "$ref": "#/components/schemas/Errors"
+    },
+    "500": {
+     "$ref": "#/components/schemas/Errors"
+    }
+   }
+  },
   "/api/conversations/{key}/operations:mark-done": {
    "post": {
     "202": {
@@ -3605,6 +3627,16 @@
       }
      ]
     },
+    "investigation": {
+     "anyOf": [
+      {
+       "$ref": "#/components/schemas/Investigation"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
     "key": {
      "maxLength": 128,
      "pattern": "^[A-Za-z0-9_-]+$",
@@ -3703,7 +3735,8 @@
     "record_state",
     "commit_check",
     "question",
-    "cut_failure"
+    "cut_failure",
+    "investigation"
    ],
    "type": "object"
   },
@@ -6010,6 +6043,58 @@
     "failure",
     "note",
     "repaired"
+   ],
+   "type": "object"
+  },
+  "Investigation": {
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "note": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "reason": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "repaired": {
+     "type": "boolean"
+    },
+    "settled_at": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "state": {
+     "$ref": "#/components/schemas/OperationState"
+    }
+   },
+   "required": [
+    "id",
+    "state",
+    "note",
+    "repaired",
+    "reason",
+    "settled_at"
    ],
    "type": "object"
   },
