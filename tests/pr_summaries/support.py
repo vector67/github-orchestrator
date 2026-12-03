@@ -76,6 +76,13 @@ class Lane:
     def called(self) -> Path:
         return self.folder.with_suffix(".call.json")
 
+    @property
+    def attempted(self) -> Path:
+        return self.folder.with_suffix(".attempts")
+
+    def attempts(self) -> int:
+        return len(self.attempted.read_text().splitlines())
+
     def call(self) -> dict[str, object]:
         called: dict[str, object] = json.loads(self.called.read_text())
         return called

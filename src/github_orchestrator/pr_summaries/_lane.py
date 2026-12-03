@@ -33,6 +33,9 @@ WORKING_FILES = "Working files: "
 WITNESSES = ("primer", "requested", "claimed", "implementation", "tests", "why", "alignment", "critic", "verdict")
 GLANCE_SECONDS = 1.0
 LOST = "github-orchestrator lost the run: it ended without an exit status.\n"
+NEEDS_GITHUB_API = 3
+ATTEMPTS = 2
+IN_THE_LOG = " The details are in the orchestrator's log.\n"
 RECORDING_THE_EXIT = """
 import json, os, signal, subprocess, sys
 timeout = float(sys.argv[2])
@@ -128,6 +131,18 @@ def _exit_status(outputs: Path) -> tuple[bool, int | None]:
     except (OSError, ValueError):
         return False, None
     return True, status if isinstance(status, int) else None
+
+
+def _failure(ended: bool, exit_status: int | None) -> str | None:
+    if not ended:
+        return "The summary run was lost before it finished."
+    if exit_status is None:
+        return "The summary plugin could not be started."
+    if exit_status < 0:
+        return "The summary run was stopped before it finished."
+    if exit_status in (0, NEEDS_GITHUB_API):
+        return None
+    return "The summary plugin failed."
 
 
 def _in_flight(run: _Run) -> bytes:
@@ -284,7 +299,11 @@ class LocalSummaryLane:
         folder = working_folder(self._dir, run.pr)
         outputs = run_outputs(folder)
         ended, exit_status = _exit_status(outputs)
-        stderr = _read(outputs / "stderr") + ("" if ended else LOST)
+        printed = _read(outputs / "stderr") + ("" if ended else LOST)
+        failure = _failure(ended, exit_status)
+        if failure is not None:
+            log.warning("Summary of %s failed: %s\n%s", run.pr, failure, printed)
+        stderr = printed if failure is None else printed + failure + IN_THE_LOG
         previous = self._summaries.load(run.pr) or Summary()
         report = (replace(previous, head_sha=run.head,
                           markdown=_markdown(_read(outputs / "stdout")),
@@ -302,8 +321,13 @@ class LocalSummaryLane:
         outputs = run_outputs(folder)
         outputs.mkdir(parents=True)
         argv = self._plugin.argv(self._url_of(pr), folder, outputs, use_github_api=use_github_api)
-        with open(outputs / "stdout", "w") as stdout, open(outputs / "stderr", "w") as stderr:
-            process = subprocess.Popen(
-                argv, cwd=self._clones[pr.repo], stdout=stdout, stderr=stderr,
-                start_new_session=True, pass_fds=(slot,))
-        process.wait()
+        for _ in range(ATTEMPTS):
+            shutil.rmtree(folder, ignore_errors=True)
+            (outputs / "exit_status").unlink(missing_ok=True)
+            with open(outputs / "stdout", "w") as stdout, open(outputs / "stderr", "a") as stderr:
+                process = subprocess.Popen(
+                    argv, cwd=self._clones[pr.repo], stdout=stdout, stderr=stderr,
+                    start_new_session=True, pass_fds=(slot,))
+            process.wait()
+            if _failure(*_exit_status(outputs)) is None:
+                return

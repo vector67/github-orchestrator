@@ -23,6 +23,15 @@ for entry in "$out"/* "$out"/.[!.]*; do
     fi
 done
 
+echo attempt >> "$out.attempts"
+if [ "$behaviour" = crash-once ]; then
+    if [ "$(wc -l < "$out.attempts")" -eq 1 ]; then
+        behaviour=crash
+    else
+        behaviour=clean
+    fi
+fi
+
 witnesses="claimed implementation tests why"
 case "$behaviour" in
     clean) folders="$witnesses primer alignment" ;;

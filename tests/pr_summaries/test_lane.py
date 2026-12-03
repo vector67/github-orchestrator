@@ -126,9 +126,54 @@ def test_a_run_that_fails_otherwise_keeps_the_earlier_summary_and_stores_its_exi
     lane.lane.poll()
 
     stored = lane.summaries.load(THE_PR)
-    assert (stored.exit_status, stored.stderr) == (1, "GhFailed: gh pr view failed\n")
+    assert stored.exit_status == 1
     assert (stored.head_sha, stored.markdown, stored.mismatches) == ("old", "# Earlier\n", 1)
     assert lane.summaries.due(set()) == []
+
+
+def test_a_failed_run_is_tried_again_and_the_second_runs_report_is_stored(tmp_path):
+    lane = Lane(tmp_path, "crash-once")
+    lane.summaries.want(THE_PR)
+
+    lane.lane.poll()
+
+    stored = lane.summaries.load(THE_PR)
+    assert (stored.exit_status, stored.markdown) == (0, "# Summary\n\nIt does what it says.\n")
+    assert lane.attempts() == 2
+
+
+def test_a_run_that_fails_twice_keeps_what_both_runs_printed_and_ends_with_a_generic_message(tmp_path):
+    lane = Lane(tmp_path, "crash")
+    lane.summaries.want(THE_PR)
+
+    lane.lane.poll()
+
+    lines = lane.summaries.load(THE_PR).stderr.splitlines()
+    assert lines.count("GhFailed: gh pr view failed") == 2
+    assert lines[-1] == "The summary plugin failed. The details are in the orchestrator's log."
+    assert lane.attempts() == 2
+
+
+def test_a_run_that_fails_twice_is_logged_with_what_the_plugin_printed(tmp_path, caplog):
+    lane = Lane(tmp_path, "crash")
+    lane.summaries.want(THE_PR)
+
+    lane.lane.poll()
+
+    failures = [record for record in caplog.records if record.levelname == "WARNING"
+                and "GhFailed: gh pr view failed" in record.getMessage()]
+    assert len(failures) == 1
+    assert "acme/widgets#7" in failures[0].getMessage()
+
+
+def test_a_run_that_needs_the_github_api_is_not_tried_again(tmp_path):
+    lane = Lane(tmp_path, "needs-api")
+    lane.summaries.want(THE_PR)
+
+    lane.lane.poll()
+
+    assert lane.attempts() == 1
+    assert "about 31 API calls" in lane.summaries.load(THE_PR).stderr.splitlines()[-1]
 
 
 def test_a_run_past_its_time_is_killed_and_stored_as_failed(tmp_path):
@@ -140,6 +185,8 @@ def test_a_run_past_its_time_is_killed_and_stored_as_failed(tmp_path):
     stored = lane.summaries.load(THE_PR)
     assert stored.exit_status != 0
     assert "stopped the run after" in stored.stderr
+    assert stored.stderr.splitlines()[-1] == (
+        "The summary run was stopped before it finished. The details are in the orchestrator's log.")
     assert stored.markdown == "# Earlier\n"
     assert lane.summaries.due(set()) == []
 
@@ -172,6 +219,8 @@ def test_a_plugin_that_cannot_be_started_is_stored_as_failed(tmp_path):
     stored = lane.summaries.load(THE_PR)
     assert stored.exit_status is None
     assert "no-such-uv" in stored.stderr
+    assert stored.stderr.splitlines()[-1] == (
+        "The summary plugin could not be started. The details are in the orchestrator's log.")
     assert stored.finished is not None
     assert lane.summaries.due(set()) == []
 
@@ -427,7 +476,7 @@ def test_a_run_that_ends_after_its_pr_was_torn_down_leaves_nothing_behind(tmp_pa
 
     held.finish()
 
-    assert [left for left in lane.folder.parent.iterdir() if left != lane.called] == []
+    assert [left for left in lane.folder.parent.iterdir() if left not in (lane.called, lane.attempted)] == []
 
 
 def test_a_run_shows_as_in_flight_from_the_moment_it_takes_the_slot(tmp_path):
@@ -529,7 +578,10 @@ def test_a_run_whose_server_died_and_whose_witness_failed_keeps_the_earlier_summ
     _until_it_stops_running(lane)
 
     stored = lane.summaries.load(THE_PR)
-    assert (stored.exit_status, stored.stderr) == (1, "Witnesses failed: why: timed out\n")
+    assert stored.exit_status == 1
+    assert stored.stderr.splitlines() == [
+        "Witnesses failed: why: timed out",
+        "The summary plugin failed. The details are in the orchestrator's log."]
     assert (stored.head_sha, stored.markdown, stored.mismatches) == ("old", "# Earlier\n", 1)
     assert lane.summaries.due(set()) == []
 
@@ -558,6 +610,8 @@ def test_a_run_that_died_with_no_server_waiting_is_stored_as_lost_and_left_due(t
     stored = lane.summaries.load(THE_PR)
     assert stored.exit_status is None
     assert "ended without an exit status" in stored.stderr
+    assert stored.stderr.splitlines()[-1] == (
+        "The summary run was lost before it finished. The details are in the orchestrator's log.")
     assert (stored.head_sha, stored.markdown) == ("old", "# Earlier\n")
     assert lane.summaries.due(set()) == [THE_PR]
 
