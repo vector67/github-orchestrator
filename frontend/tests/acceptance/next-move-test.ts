@@ -314,7 +314,7 @@ module('Acceptance | next move', function (hooks) {
 
     assert.deepEqual(
       [shown.move, shown.group, shown.muted],
-      ['mark-ready-for-review', 'parked', true],
+      ['mark-ready-for-review', 'drafts', true],
     );
   });
 
@@ -323,11 +323,11 @@ module('Acceptance | next move', function (hooks) {
 
     assert.deepEqual(
       [shown.move, shown.group, shown.muted],
-      ['mark-ready-for-review', 'parked', true],
+      ['mark-ready-for-review', 'drafts', true],
     );
   });
 
-  test('a draft with nothing to decide is parked with the rest of the list muted', async function (assert) {
+  test('a draft with nothing to decide sits in Drafts with the rest of the list muted', async function (assert) {
     const undrafted = await onTheDashboard({ facts: CI_FAILING });
     const drafted = await seen({
       facts: {
@@ -339,7 +339,7 @@ module('Acceptance | next move', function (hooks) {
 
     assert.deepEqual(
       [drafted.move, drafted.group, drafted.muted],
-      [undrafted.move, 'parked', true],
+      [undrafted.move, 'drafts', true],
     );
     assert.false(undrafted.muted);
   });
@@ -356,13 +356,13 @@ module('Acceptance | next move', function (hooks) {
     );
   });
 
-  test('a draft with only bot fixes to decide stays parked', async function (assert) {
+  test('a draft with only bot fixes to decide stays in Drafts', async function (assert) {
     assert.deepEqual(
       await moveAndGroup({
         facts: { ...CI_FAILING, draft: true },
         threads: [row('PRRT_1', 'ready', 'open', 'bot')],
       }),
-      ['bot-comments', 'parked'],
+      ['bot-comments', 'drafts'],
     );
   });
 

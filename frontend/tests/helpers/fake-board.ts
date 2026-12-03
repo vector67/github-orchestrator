@@ -581,6 +581,7 @@ export interface HeldOver extends Partial<Omit<HeldPullRequest, 'dashboard'>> {
 
 export const WALL_GROUPS: WallGroup[] = [
   'needs-you',
+  'drafts',
   'agent-working',
   'waiting-on-others',
   'parked',

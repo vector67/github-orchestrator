@@ -1369,7 +1369,7 @@ export interface UnpushedCommit {
   subject: string;
 }
 
-export type WallGroup = 'needs-you' | 'agent-working' | 'waiting-on-others' | 'parked';
+export type WallGroup = 'needs-you' | 'drafts' | 'agent-working' | 'waiting-on-others' | 'parked';
 
 export interface WatchedSession {
   repo: string;
