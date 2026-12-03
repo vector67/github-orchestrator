@@ -4,7 +4,7 @@ import { service } from '@ember/service';
 import { on } from '@ember/modifier';
 import { waitForPromise } from '@ember/test-waiters';
 import { pulses } from 'frontend/motion';
-import { elapsedOf, exitWordOf, relativeOf } from 'frontend/data/dashboard';
+import { elapsedOf, relativeOf } from 'frontend/data/dashboard';
 import type { Pressing } from 'frontend/data/decisions';
 import { summaryOf } from 'frontend/data/markdown';
 import diagrams from 'frontend/modifiers/diagrams';
@@ -209,9 +209,7 @@ export default class SummaryTab extends Component {
                 }}</button>
             {{/if}}
           {{else if (eq this.tab.state "failed")}}
-            <span>{{exitWordOf this.tab.exitStatus}}
-              ·
-              {{this.tab.reason}}</span>
+            <span>{{this.tab.reason}}</span>
             <span class="strip-end" data-test-summary-end>
               {{#if this.tab.queued}}
                 <span data-test-summary-queued>{{QUEUED}}</span>

@@ -1631,7 +1631,6 @@ export interface SummaryTab {
   witnesses: WitnessProgress[];
   witnessesDone: number;
   witnessCount: number;
-  exitStatus: number | null;
   reason: string | null;
   calls: number | null;
   markdown: string | null;
@@ -1712,7 +1711,6 @@ function summaryTabBuilt(
     witnesses: summary.witnesses,
     witnessesDone: summary.witnesses.filter((one) => one.done).length,
     witnessCount: summary.agents ?? 0,
-    exitStatus: summary.exit_status,
     reason: reasonOf(state, summary.stderr),
     calls: calls === undefined ? null : Number(calls),
     markdown: summary.markdown,
