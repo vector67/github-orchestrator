@@ -16,6 +16,7 @@ class Settings:
     data_dir: Path
     config_path: Path
     config: OrchestratorConfig
+    accounts_dir: Path
     problem: ConfigError | None = None
 
     @property
