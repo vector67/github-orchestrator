@@ -76,7 +76,7 @@ class DashboardSource:
             replace(drawn, unpushed_commits=unpushed,
                     diverged=bool(unpushed) and self._behind(worktree, pr),
                     reset_to_origin=kept_reset(self._shelves.of(pr)),
-                    base=self._base(pr)),
+                    base=None if drawn.hidden else self._base(pr)),
             manager=self._told.held().managers.get(pr))
 
     def drawn(self, config: ManagerConfig, threads: ConversationManager, *,

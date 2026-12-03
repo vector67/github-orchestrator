@@ -4,10 +4,10 @@ import subprocess
 from pathlib import Path
 
 from github_orchestrator.domain import Pr, fork_pr_number
-from github_orchestrator.github import PullRequests
 from github_orchestrator.notifications import Worktrees
 from github_orchestrator.working_copies._diff import is_branch_name
 from github_orchestrator.working_copies._layout import pull_request_worktrees
+from github_orchestrator.working_copies.interface import HeadBranches
 
 log = logging.getLogger(__name__)
 
@@ -150,7 +150,7 @@ def create_worktree(repo_dir: Path, branch: str, base_branch: str | None,
 
 
 def create_pr_worktree(repo_dir: Path, pr: Pr, base_branch: str | None, *,
-                       github: PullRequests, notifications: Worktrees,
+                       github: HeadBranches, notifications: Worktrees,
                        new_worktree_command: str) -> Path:
     branch = github.head_branch(pr)
     if branch is None:

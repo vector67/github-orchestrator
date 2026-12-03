@@ -254,6 +254,51 @@ def test_a_pr_whose_worktree_clean_up_is_asked_names_the_files_it_would_delete(s
     assert unmanaged == managed
 
 
+class _LookedUpCopies(FakeWorkingCopies):
+    def __init__(self):
+        super().__init__()
+        self.looked_up = []
+
+    def _pr_worktree(self, pr):
+        self.looked_up.append(pr)
+        return super()._pr_worktree(pr)
+
+
+def _conflicting_with_main(tmp_path):
+    copies = _LookedUpCopies()
+    pushed = copies.add_repo(tmp_path / "repo", {"a": "0"}, "init")
+    copies.add_worktree(tmp_path, BRANCH)
+    copies.branches[BRANCH] = copies.origin[BRANCH] = pushed
+    copies.publish("main", pushed, {"a": "1"}, "main moves")
+    return copies
+
+
+def _read_without_a_manager(settings, tmp_path, copies):
+    manager = manager_over(settings, None, worktree=tmp_path, is_author=True,
+                           pr_processes=FakePrProcesses(), working_copies=copies).run()
+    copies.looked_up.clear()
+    return manager.container.get(Dashboards).dashboard(THE_PR)
+
+
+def test_a_pr_behind_its_base_with_no_manager_says_how_far_behind_it_is(settings, tmp_path):
+    seed(settings, polled_pr(mergeable_state="dirty", base_branch="main"))
+    copies = _conflicting_with_main(tmp_path)
+
+    dashboard = _read_without_a_manager(settings, tmp_path, copies)
+
+    assert dashboard.base is not None and dashboard.base.behind_by == 1
+
+
+def test_a_dismissed_pr_the_wall_hides_has_its_worktree_left_unlooked_for(settings, tmp_path):
+    seed(settings, polled_pr(mergeable_state="dirty", base_branch="main", draft=True))
+    disk_dismissals(settings.data_dir).dismiss_until_ready_for_review(THE_PR)
+    copies = _conflicting_with_main(tmp_path)
+
+    dashboard = _read_without_a_manager(settings, tmp_path, copies)
+
+    assert (dashboard.hidden, dashboard.base, copies.looked_up) == (True, None, [])
+
+
 def test_a_pr_no_poll_has_described_says_so_and_carries_no_poll_stamp(settings, tmp_path):
     _, unmanaged = _both(settings, tmp_path, is_author=None)
 

@@ -603,6 +603,18 @@ class WorkingCopiesWiring(Wiring):
     clean_up_dir: Path
 
 
+class SavedHeadBranches:
+    def __init__(self, change_detection: ChangeDetection, pull_requests: PullRequests) -> None:
+        self._change_detection = change_detection
+        self._pull_requests = pull_requests
+
+    def head_branch(self, pr: Pr) -> str | None:
+        facts = self._change_detection.facts(pr)
+        if facts is not None and facts.branch:
+            return facts.branch
+        return self._pull_requests.head_branch(pr)
+
+
 @wires(WorkingCopiesWiring)
 class WorkingCopiesProvider(Provider):
     scope = Scope.APP
@@ -610,8 +622,9 @@ class WorkingCopiesProvider(Provider):
 
     @provide
     def working_copies(self, wiring: WorkingCopiesWiring, pull_requests: PullRequests,
+                       change_detection: ChangeDetection,
                        worktrees: Worktrees) -> WorkingCopies:
-        return GitWorkingCopies(pull_requests, worktrees,
+        return GitWorkingCopies(SavedHeadBranches(change_detection, pull_requests), worktrees,
                                 wiring.mismatched_dir, wiring.worktree_conflicts_dir,
                                 wiring.thread_worktrees_dir, wiring.clones,
                                 grace_seconds=wiring.grace_seconds,

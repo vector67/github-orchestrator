@@ -10,7 +10,6 @@ from datetime import datetime
 from pathlib import Path
 
 from github_orchestrator.domain import Clone, Pr, Repo, Sha
-from github_orchestrator.github import PullRequests
 from github_orchestrator.notifications import Worktrees
 from github_orchestrator.working_copies import (
     _git_status,
@@ -42,6 +41,7 @@ from github_orchestrator.working_copies.interface import (
     BaseStanding,
     CleanUp,
     FileDiff,
+    HeadBranches,
     Picked,
     PrCommit,
     PrDiff,
@@ -63,7 +63,7 @@ def _modified_at(worktree: Path, found: subprocess.CompletedProcess[str]) -> flo
 
 
 class GitWorkingCopies:
-    def __init__(self, github: PullRequests, notifications: Worktrees,
+    def __init__(self, github: HeadBranches, notifications: Worktrees,
                  mismatched_dir: Path, worktree_conflicts_dir: Path,
                  thread_worktrees_dir: Path, clones: Mapping[Repo, Clone], *, grace_seconds: int,
                  run_idle_seconds: int, agent_config_dir: Path,

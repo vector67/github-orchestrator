@@ -8,11 +8,15 @@ from github_orchestrator.github import PullRequestState
 from github_orchestrator.github.fake import FakeGitHub
 from github_orchestrator.notifications.fake import FakeNotifications
 from github_orchestrator.settings.fake import Settings
-from github_orchestrator.wiring import WorkingCopiesWiring, wire
+from github_orchestrator.wiring import (
+    WorkingCopiesWiring,
+    change_detection_wiring,
+    wire,
+)
 from github_orchestrator.working_copies import PrCheckout, WorkingCopies
 from github_orchestrator.working_copies.fake import FakeWorkingCopies
 from tests.builders import a_pr
-from tests.conftest import fake_github, fake_notifications, settle_progress
+from tests.conftest import clocks_of, fake_github, fake_notifications, settle_progress
 
 __all__ = ["settle_progress"]
 
@@ -32,6 +36,8 @@ def real_working_copies(settings: Settings, github: FakeGitHub | None = None,
     working_copies: WorkingCopies = wire(
         fake_github(github or FakeGitHub()),
         fake_notifications(notifications or FakeNotifications()),
+        change_detection_wiring(settings),
+        clocks_of(),
         WorkingCopiesWiring(
             mismatched_dir=settings.mismatched_dir,
             worktree_conflicts_dir=settings.worktree_conflicts_dir,

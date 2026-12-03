@@ -258,6 +258,10 @@ class PrCheckout(Protocol):
     def revisions(self) -> Revisions: ...
 
 
+class HeadBranches(Protocol):
+    def head_branch(self, pr: Pr) -> str | None: ...
+
+
 class WorkingCopies(Protocol):
     def forget_pr(self, repo_dir: Path, pr: Pr, branch: str | None) -> bool: ...
 
