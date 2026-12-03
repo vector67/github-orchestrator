@@ -83,6 +83,15 @@ interface Shown {
   outdated: string[];
 }
 
+function sameShown(one: Shown, other: Shown): boolean {
+  return (
+    one.rows === other.rows &&
+    one.folded === other.folded &&
+    one.held === other.held &&
+    one.outdated.join('\n') === other.outdated.join('\n')
+  );
+}
+
 function outdatedLabel(keys: string[]): string {
   return `${keys.length} outdated`;
 }
@@ -106,6 +115,7 @@ export default class PrDiff extends Component<PrDiffSignature> {
     FileChange,
     { revealed: string; rows: DiffRow[] }
   >();
+  private readonly shownOf = new WeakMap<FileChange, Shown>();
   private pressed: Pressed | null = null;
   private readonly reveals: Reveals;
 
@@ -175,16 +185,26 @@ export default class PrDiff extends Component<PrDiffSignature> {
     return rows;
   }
 
-  @cached
-  get files(): Shown[] {
-    const { head } = this.args.diff;
-    return this.ordered.slice(0, this.drawn).map((change) => ({
+  private shownFor(head: string, change: FileChange): Shown {
+    const fresh: Shown = {
       change,
       rows: this.rowsFor(head, change),
       folded: this.views.folded(change.path),
       held: this.views.isLoaded(change.path) ? null : heldBecause(change),
       outdated: this.args.outdated?.[change.path] ?? [],
-    }));
+    };
+    const known = this.shownOf.get(change);
+    if (known && sameShown(known, fresh)) return known;
+    this.shownOf.set(change, fresh);
+    return fresh;
+  }
+
+  @cached
+  get files(): Shown[] {
+    const { head } = this.args.diff;
+    return this.ordered
+      .slice(0, this.drawn)
+      .map((change) => this.shownFor(head, change));
   }
 
   reveal = (path: string, expand: Expand) => {
