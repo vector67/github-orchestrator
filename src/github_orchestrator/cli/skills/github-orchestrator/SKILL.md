@@ -79,7 +79,7 @@ Every log but `launchd.log` stamps each line in ISO 8601 with its UTC offset. Wh
 `github-orchestrator help` lists the public commands (`status`, `logs`, `runs`, `restart`, `config`, `doctor`, …). Two groups worth knowing:
 
 - **Debugging:** `queue <N>` (pending events) and `undismiss --repo <owner/name> <N>`.
-- **`thread`:** the commands an orchestrator-dispatched agent reports through (`open`, `plan`, `step`, `ready`, `reply`, `ask`, `fail`, `base`, `split`, …), plus `list` and `show` for reading. Each takes `--repo <owner/name> --pr <N>`.
+- **`thread`:** the commands an orchestrator-dispatched agent reports through (`open`, `plan`, `step`, `ready`, `reply`, `ask`, `fail`, `base`, `split`, `investigated`, …), plus `list` and `show` for reading. Each takes `--repo <owner/name> --pr <N>`.
 
 Reading thread state:
 

@@ -4,6 +4,7 @@ import type {
   CommitVerdict,
   Conversation,
   Commits,
+  CutWaiting,
   DiffSide,
   DraftOperation,
   Operation,
@@ -33,7 +34,10 @@ import {
   awaitsYou,
   busy,
   confirmed,
+  COULD_NOT_CUT,
   heldARun,
+  INVESTIGATING,
+  investigating,
   local,
   newestOf,
   outstanding,
@@ -83,6 +87,20 @@ export interface LandingFailure {
   machine: string;
   standing: string;
   unsent: string;
+}
+
+export interface CutFailureView {
+  headline: string;
+  waiting: string;
+  machine: string;
+  path: string | null;
+  branch: string | null;
+}
+
+export interface InvestigationView {
+  kicker: string;
+  note: string;
+  repair: string | null;
 }
 
 export interface WorktreeOf {
@@ -241,6 +259,8 @@ export interface Panel {
   proposed_ticket: Ticket | null;
   summary: string;
   failure: LandingFailure | null;
+  cut_failure: CutFailureView | null;
+  investigation: InvestigationView | null;
   plan: PlanStep[];
   confidence: string | null;
   confidence_note: string;
@@ -422,6 +442,13 @@ const FAILURES: Partial<
     standing: 'Nothing was posted to GitHub. The comment has no reply.',
   },
 };
+
+const CUT_WAITING: Record<CutWaiting, string> = {
+  run: 'The fix run is waiting on it.',
+  session: 'Your session is waiting on it.',
+};
+
+const REPAIRED = 'The agent repaired something and the board is cutting again.';
 
 const VERDICTS: Partial<Record<Phase, string>> = {
   declined: 'skipped: ',
@@ -835,6 +862,7 @@ function fixLabelOf(
   const reopenedRun =
     conversation.reopened && (phase === 'queued' || phase === 'working');
   const phrases = proposal ? KIND_PHRASES[proposal.kind] : {};
+  if (investigating(conversation)) return INVESTIGATING;
   const phrase = reopenedRun
     ? 'Agent re-running with the reply'
     : (phrases[phase] ?? FIX_PHRASES[phase]);
@@ -864,6 +892,7 @@ function bannerOf(
   proposal: Proposal | undefined,
 ): FixBanner | null {
   const phase = phaseOf(conversation);
+  if (investigating(conversation)) return null;
   if (phase === 'landed' && proposal?.split) return null;
   if (phase === 'landed' && withoutCode(proposal)) {
     const filed = newest(operations, ['approve'])?.ticket_key;
@@ -981,7 +1010,12 @@ function workNotes(
     run?.kind === 'start-session' || run?.kind === 'try-cut-again'
       ? undefined
       : run;
-  if (run?.state === 'refused' && run.reason && phase !== 'assumed-done') {
+  if (
+    run?.state === 'refused' &&
+    run.reason &&
+    phase !== 'assumed-done' &&
+    phase !== 'cut failed'
+  ) {
     const attempt =
       phase === 'failed' && fix?.attempts && fix.attempts_allowed
         ? `attempt ${fix.attempts} of ${fix.attempts_allowed} failed: `
@@ -1033,6 +1067,42 @@ function reconcileNotes(operations: Operation[]): Note[] {
     ];
   }
   return [];
+}
+
+function cutFailureOf(conversation: Conversation): CutFailureView | null {
+  const failed = conversation.cut_failure;
+  if (!failed) return null;
+  return {
+    headline: COULD_NOT_CUT,
+    waiting: CUT_WAITING[failed.waiting],
+    machine: failed.failure.trim(),
+    path: failed.path,
+    branch: failed.branch,
+  };
+}
+
+function investigationShown(conversation: Conversation): boolean {
+  const investigation = conversation.investigation;
+  if (!investigation || unsettled(investigation)) return false;
+  const newest = newestOf(conversation, [...RUN_KINDS, 'investigate-cut']);
+  return newest?.id === investigation.id || newest?.kind === 'try-cut-again';
+}
+
+function investigationOf(conversation: Conversation): InvestigationView | null {
+  const investigation = conversation.investigation;
+  if (!investigation || !investigationShown(conversation)) return null;
+  if (investigation.state !== 'applied') {
+    return {
+      kicker: 'The investigation ended without a note',
+      note: investigation.reason ?? '',
+      repair: null,
+    };
+  }
+  return {
+    kicker: 'What the investigation found',
+    note: investigation.note ?? '',
+    repair: conversation.cut_failure?.retry_due ? REPAIRED : null,
+  };
 }
 
 function foldOf(
@@ -1439,6 +1509,8 @@ const NO_FIX = {
   proposed_ticket: null,
   summary: '',
   failure: null,
+  cut_failure: null,
+  investigation: null,
   plan: [],
   confidence: null,
   confidence_note: '',
@@ -1640,6 +1712,8 @@ export function panelOf(
     proposed_ticket: proposal?.ticket ?? null,
     summary: proposal?.summary || proposal?.agent_note || '',
     failure: failure ? failureOf(phase, failure, settled, replying) : null,
+    cut_failure: cutFailureOf(shown),
+    investigation: investigationOf(shown),
     plan,
     confidence: proposal?.confidence ?? null,
     confidence_note: proposal?.confidence_note ?? '',
@@ -1655,7 +1729,9 @@ export function panelOf(
     ],
     fold: folds?.fold ?? foldOf(shown, proposal, settled, files),
     last_fold: folds?.last_fold ?? null,
-    fold_placeholder: FOLD_PLACEHOLDERS[phase] ?? '',
+    fold_placeholder: investigating(shown)
+      ? ''
+      : (FOLD_PLACEHOLDERS[phase] ?? ''),
     question: questionOf(shown, plan, context),
     stopped: phase === 'proposed' ? (proposal?.last_words ?? null) : null,
     accept: decides('approve')

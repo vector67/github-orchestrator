@@ -215,6 +215,50 @@ const PanelView: TOC<PanelSignature> = <template>
               @pressed={{@panel.footer.pressed}}
             />
           {{/if}}
+          {{#if @panel.cut_failure}}
+            <section class="panel-failure" data-test-cut-failure>
+              <p
+                class="land-headline"
+                data-test-cut-failure-headline
+              >{{@panel.cut_failure.headline}}</p>
+              <p
+                class="land-standing"
+                data-test-cut-failure-waiting
+              >{{@panel.cut_failure.waiting}}</p>
+              <details class="land-output" open>
+                <summary>What git said</summary>
+                <pre
+                  class="land-error"
+                  data-test-cut-failure-output
+                >{{@panel.cut_failure.machine}}</pre>
+              </details>
+              {{#if @panel.cut_failure.path}}
+                <p class="land-standing" data-test-cut-failure-path>Path
+                  <code>{{@panel.cut_failure.path}}</code></p>
+              {{/if}}
+              {{#if @panel.cut_failure.branch}}
+                <p class="land-standing" data-test-cut-failure-branch>Branch
+                  <code>{{@panel.cut_failure.branch}}</code></p>
+              {{/if}}
+            </section>
+          {{/if}}
+          {{#if @panel.investigation}}
+            <section class="agent-line" data-test-investigation>
+              <p
+                class="kicker"
+                data-test-investigation-kicker
+              >{{@panel.investigation.kicker}}</p>
+              <div class="agent-reason" data-test-investigation-note>
+                <CommentBody @body={{@panel.investigation.note}} />
+              </div>
+              {{#if @panel.investigation.repair}}
+                <p
+                  class="note"
+                  data-test-investigation-repair
+                >{{@panel.investigation.repair}}</p>
+              {{/if}}
+            </section>
+          {{/if}}
           {{#if @panel.banner}}
             <aside
               class="fix-banner {{@panel.banner.tone}}"

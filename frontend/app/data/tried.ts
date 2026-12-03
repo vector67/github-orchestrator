@@ -144,11 +144,11 @@ const SAID: Record<Code, Said> = {
     'A push changed the files agents load since you saw them, so nothing ' +
     'was answered. Read them again before you answer.',
   'cut-failed':
-    "This thread's worktree could not be cut, so its fix waits on it; try " +
-    'cutting the worktree again, investigate, or stop trying first.',
+    'This thread’s worktree could not be cut, and its fix waits on it. Try ' +
+    'cutting the worktree again, Investigate, or Stop trying first.',
   'no-cut-failure':
-    'This thread waits on no worktree that failed to cut, so there is nothing ' +
-    'to try again or stop trying.',
+    'This thread waits on no worktree that failed to cut, so there is ' +
+    'nothing to try again, investigate or stop trying.',
   'no-gh-token':
     'gh holds no token for that login; run gh auth login in a terminal, ' +
     'then try again.',

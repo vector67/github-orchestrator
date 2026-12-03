@@ -66,6 +66,9 @@ export const SHORTCUTS: ShortcutGroup[] = [
       decides('ask', 'Ask the agent to draft a reply to a mention'),
       decides('open-shell', "Open a shell in the comment's own worktree"),
       decides('retry', 'Try again'),
+      decides('try-cut-again', 'Try cutting the worktree again'),
+      decides('investigate-cut', 'Investigate why a worktree would not cut'),
+      decides('stop-trying', 'Stop trying to cut a worktree'),
       decides('stop', 'Stop'),
       decides(
         'start-session',

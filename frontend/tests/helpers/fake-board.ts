@@ -3,6 +3,7 @@ import type {
   AskedReviewer,
   RerequestReviewRequest,
   IgnoreCiRequest,
+  Investigation,
   AuthorKind,
   CiCheck,
   Comment,
@@ -135,6 +136,20 @@ export function summary(
     attempts_allowed: null,
     lands: null,
     ticket_key: null,
+    ...over,
+  };
+}
+
+export function investigation(
+  over: Partial<Investigation> = {},
+): Investigation {
+  return {
+    id: 'PRRT_a.1',
+    state: 'applied',
+    note: null,
+    repaired: false,
+    reason: null,
+    settled_at: null,
     ...over,
   };
 }

@@ -1,5 +1,6 @@
 import type {
   Conversation,
+  CutWaiting,
   DashboardSystem,
   NoticeCode,
   PrFacts,
@@ -176,6 +177,18 @@ function resolveRequest(gathered: Gathered): Request {
   };
 }
 
+const LEFT_ALONE = 'Nothing is posted to GitHub and no worktree is touched.';
+
+const STOPS_TRYING: Record<CutWaiting, string> = {
+  run:
+    'The fix run is dropped, and the thread goes back to where it stood ' +
+    'before the run was asked for: its proposal, or no fix with Write a fix ' +
+    `offered. ${LEFT_ALONE}`,
+  session:
+    'Your session is not opened, and the thread goes back to where it stood ' +
+    `before you asked for the session. ${LEFT_ALONE}`,
+};
+
 function reworkToast(pointed: number): string {
   const counted =
     pointed === 0
@@ -339,6 +352,47 @@ const ENTRIES = {
     square: 'ready',
     opensTerminal: true,
     ring: true,
+  },
+  'try-cut-again': {
+    key: 'r',
+    label: 'Try cutting the worktree again',
+    weight: 'primary',
+    title:
+      'cuts the thread’s worktree again, up to three tries, and carries on ' +
+      'with the run or session that waited on it — nothing reaches the PR branch',
+    asks: null,
+    doing: 'cutting the worktree again',
+    square: 'rework',
+  },
+  'investigate-cut': {
+    key: 'I',
+    label: 'Investigate',
+    weight: 'secondary',
+    title:
+      'puts an agent in the pull request’s checkout to find out why the ' +
+      'worktree will not cut and repair what it safely can — it pushes ' +
+      'nothing and leaves the PR branch as it is',
+    asks: null,
+    doing: 'starting an investigation',
+    square: 'rework',
+  },
+  'stop-trying': {
+    key: 'X',
+    label: 'Stop trying',
+    weight: 'destructive',
+    title:
+      'drops the run or session that waited on the worktree and puts the ' +
+      'thread back where it stood before it — nothing is posted to GitHub',
+    asks: {
+      question: 'Stop trying to cut the worktree?',
+      note: STOPS_TRYING.run,
+      reply: false,
+    },
+    dialogFor: (conversation) => ({
+      note: STOPS_TRYING[conversation.cut_failure?.waiting ?? 'run'],
+    }),
+    doing: 'dropping what waited on the worktree',
+    square: 'ready',
   },
   fix: {
     key: 'i',
@@ -1371,7 +1425,14 @@ const AUTHOR_OFFERS: Record<Phase, Decision[]> = {
   'landing failed': LANDING_AGAIN,
   'reply failed': LANDING_AGAIN,
   'filing failed': LANDING_AGAIN,
-  'cut failed': ['defer', 'resolve', 'mark-done'],
+  'cut failed': [
+    'try-cut-again',
+    'investigate-cut',
+    'defer',
+    'resolve',
+    'mark-done',
+    'stop-trying',
+  ],
   declined: ['rework', 'resolve', 'mark-done', 'defer'],
   failed: GAVE_UP,
   stopped: GAVE_UP,
@@ -1489,6 +1550,8 @@ type Starter = Kind | 'rebase-on-main';
 const STARTS_A_RUN: Starter[] = [
   'fix',
   'retry',
+  'try-cut-again',
+  'investigate-cut',
   'rework',
   'start-session',
   'answer-in-session',
@@ -1512,7 +1575,13 @@ const OPENS_A_DIALOG: Kind[] = [
   'release',
 ];
 
-const RED_ARE_YOU_SURE: Kind[] = ['stop', 'drop', 'close', 'take-over'];
+const RED_ARE_YOU_SURE: Kind[] = [
+  'stop',
+  'drop',
+  'stop-trying',
+  'close',
+  'take-over',
+];
 
 export function runsAgent(kind: Starter): boolean {
   return STARTS_A_RUN.includes(kind);
@@ -1682,6 +1751,8 @@ const NEED_A_LIVE_PR: Decision[] = [
   'fix',
   'ask',
   'retry',
+  'try-cut-again',
+  'investigate-cut',
   'rework',
   'start-session',
   'answer-in-session',

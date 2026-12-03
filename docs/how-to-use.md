@@ -1250,39 +1250,40 @@ recently comes first, except in Ready for you: there a conversation you replied
 to sits at the top until you act on it, and the rest read by the moment their fix
 became yours to decide.
 
-| Word             | Meaning                                                                         |
-| ---------------- | ------------------------------------------------------------------------------- |
-| `draft`          | a comment you wrote here, not on GitHub yet                                     |
-| `enrolled`       | a draft in your review; it posts when you send the review                       |
-| `proposed`       | there is a fix to decide on                                                     |
-| `asking`         | an agent stopped to ask you something before it goes on                         |
-| `answered`       | someone answered; yours to reply to or resolve                                  |
-| `reopened`       | you replied, and it is yours again whatever the agent is doing                  |
-| `declined`       | the agent declined to write a fix, and said why                                 |
-| `failed`         | three attempts failed                                                           |
-| `stopped`        | you stopped the agent before it finished                                        |
-| `removed`        | the comment was deleted on GitHub before this row was finished                  |
-| `queued`         | waiting for an agent                                                            |
-| `working`        | an agent is running                                                             |
-| `rework`         | an agent is working from your rework note                                       |
-| `session`        | a session you steer is open in the Terminals tab                                |
-| `landing`        | accepted: the fix is on its way to the PR branch, then the reply                |
-| `filing`         | accepted: an agent is filing the ticket, and the reply follows once it is filed |
-| `rebasing`       | the fix conflicted on accept; an agent is rebasing it onto the PR head          |
-| `push failed`    | accepted, but pushing the fix to the PR branch failed                           |
-| `landing failed` | accepted, but the landing stopped before anything was pushed, and said why      |
-| `reply failed`   | pushed, but posting the reply on GitHub failed                                  |
-| `filing failed`  | accepted, but filing the ticket failed; nothing was posted to GitHub            |
-| `waiting`        | their move; parked until the other side answers                                 |
-| `assumed-done`   | an agent read it as settled; only you can move it to Done                       |
-| `not-mine`       | an agent read it as asking nothing of you                                       |
-| `deferred`       | parked until something wakes it                                                 |
-| `rejected`       | you turned it down                                                              |
-| `landed`         | on the PR branch                                                                |
-| `resolved`       | closed, and GitHub resolved the thread                                          |
-| `marked done`    | closed on the board alone; GitHub did not resolve the thread                    |
-| `confirmed`      | you confirmed it was settled; nothing was posted to GitHub                      |
-| `discarded`      | a draft thrown away with nothing posted                                         |
+| Word             | Meaning                                                                               |
+| ---------------- | ------------------------------------------------------------------------------------- |
+| `draft`          | a comment you wrote here, not on GitHub yet                                           |
+| `enrolled`       | a draft in your review; it posts when you send the review                             |
+| `proposed`       | there is a fix to decide on                                                           |
+| `asking`         | an agent stopped to ask you something before it goes on                               |
+| `answered`       | someone answered; yours to reply to or resolve                                        |
+| `reopened`       | you replied, and it is yours again whatever the agent is doing                        |
+| `declined`       | the agent declined to write a fix, and said why                                       |
+| `failed`         | three attempts failed                                                                 |
+| `stopped`        | you stopped the agent before it finished                                              |
+| `removed`        | the comment was deleted on GitHub before this row was finished                        |
+| `queued`         | waiting for an agent                                                                  |
+| `working`        | an agent is running                                                                   |
+| `rework`         | an agent is working from your rework note                                             |
+| `session`        | a session you steer is open in the Terminals tab                                      |
+| `landing`        | accepted: the fix is on its way to the PR branch, then the reply                      |
+| `filing`         | accepted: an agent is filing the ticket, and the reply follows once it is filed       |
+| `rebasing`       | the fix conflicted on accept; an agent is rebasing it onto the PR head                |
+| `push failed`    | accepted, but pushing the fix to the PR branch failed                                 |
+| `landing failed` | accepted, but the landing stopped before anything was pushed, and said why            |
+| `reply failed`   | pushed, but posting the reply on GitHub failed                                        |
+| `filing failed`  | accepted, but filing the ticket failed; nothing was posted to GitHub                  |
+| `cut failed`     | the thread’s worktree would not cut after three tries, so what needed it waits on you |
+| `waiting`        | their move; parked until the other side answers                                       |
+| `assumed-done`   | an agent read it as settled; only you can move it to Done                             |
+| `not-mine`       | an agent read it as asking nothing of you                                             |
+| `deferred`       | parked until something wakes it                                                       |
+| `rejected`       | you turned it down                                                                    |
+| `landed`         | on the PR branch                                                                      |
+| `resolved`       | closed, and GitHub resolved the thread                                                |
+| `marked done`    | closed on the board alone; GitHub did not resolve the thread                          |
+| `confirmed`      | you confirmed it was settled; nothing was posted to GitHub                            |
+| `discarded`      | a draft thrown away with nothing posted                                               |
 
 A closed card reads `resolved` only where GitHub resolved the thread; one closed
 on the board alone reads `marked done`. Everything in Done is struck through.
@@ -1330,6 +1331,25 @@ Terminals tab for you to answer there, **Defer**, and **Drop** (`⇧D`), which
 asks first and then deletes the question, any proposal before it and the
 agent's worktree, as if no agent had run. None of this posts to GitHub. A note
 beside the heading says when the PR has moved since the question.
+
+Every run and every session you steer works in the thread's own worktree, and
+the board cuts it three times in a row before it gives up. When all three fail,
+that thread, and only that thread, turns `cut failed`: its row reads **Could
+not cut a worktree** in Needs a look, with what waits on it, the fix run or
+your session. The panel shows the same heading, what git said on the third
+try, the path the worktree was to be cut at and its branch. A session is never
+recorded open when its worktree was not cut. The footer offers **Try cutting
+the worktree again** (`r`), which cuts again and carries on with the same run,
+or opens the session with the steer you gave it; **Investigate** (`⇧I`), which
+puts an agent in the PR's own checkout to find out why, with the row and panel
+reading **Investigating why the worktree could not be cut** and **Stop**
+halting it; and, last and red, **Stop trying** (`⇧X`), which asks first and
+puts the thread back where it stood before the run or session was asked for,
+with nothing posted and no worktree touched. The investigation may clear what
+it finds, such as a stale lock or a leftover branch, but never touches the PR
+branch or pushes. Its note shows under the error; where it repaired something,
+the panel says the board is cutting again, and it does so by itself on the
+next pass. Defer, Resolve and Mark done work as on any thread that needs you.
 
 When a comment asks for code already in the PR's diff to go elsewhere ("not
 part of this ticket", "move this to another PR"), the agent can propose a split
