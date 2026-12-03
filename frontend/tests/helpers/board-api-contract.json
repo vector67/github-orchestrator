@@ -7616,6 +7616,16 @@
       }
      ]
     },
+    "changed_files": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
     "commits": {
      "anyOf": [
       {
@@ -7705,6 +7715,7 @@
     "merge_base",
     "created_at",
     "commits",
+    "changed_files",
     "additions",
     "deletions",
     "body",

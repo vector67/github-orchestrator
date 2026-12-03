@@ -927,6 +927,7 @@ export interface PullRequest {
   merge_base: string | null;
   created_at: string | null;
   commits: number | null;
+  changed_files: number | null;
   additions: number;
   deletions: number;
   body: string;

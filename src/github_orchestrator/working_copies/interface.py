@@ -1,4 +1,4 @@
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
@@ -223,7 +223,7 @@ class Revisions(Protocol):
 
     def head_diff(self, base_branch: str | None, *, local: bool) -> PrDiff | None: ...
 
-    def line_count(self, sha: Sha, path: str) -> int | None: ...
+    def line_counts(self, sha: Sha, paths: Sequence[str]) -> dict[str, int | None]: ...
 
     def pr_commits(self, base_branch: str | None, head: Sha) -> PrCommits | None: ...
 

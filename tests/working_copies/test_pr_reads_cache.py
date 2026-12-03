@@ -60,12 +60,22 @@ def test_reading_the_diff_again_with_nothing_moved_runs_one_rev_parse(revisions,
 
 def test_the_line_counts_of_the_diff_just_read_run_no_git(revisions, spawned):
     diff = revisions.head_diff("main", local=False)
-    [revisions.line_count(diff.head, file.path) for file in diff.files]
+    revisions.line_counts(diff.head, [file.path for file in diff.files])
     spawned.clear()
 
-    counts = [revisions.line_count(diff.head, file.path) for file in diff.files]
+    counts = revisions.line_counts(diff.head, [file.path for file in diff.files])
 
-    assert (counts, spawned) == ([3], [])
+    assert (counts, spawned) == ({"g": 3}, [])
+
+
+def test_the_line_counts_of_every_file_of_a_range_run_one_cat_file(world, revisions, spawned):
+    pushed = Sha(world.push_to_branch({"h": "x\ny\n", "i j": "z"}, "more work"))
+    _fetched(world)
+    spawned.clear()
+
+    counts = revisions.line_counts(pushed, ["g", "h", "i j", "gone"])
+
+    assert (counts, spawned.count("cat-file")) == ({"g": 3, "h": 2, "i j": 1, "gone": None}, 1)
 
 
 def test_a_push_to_the_branch_diffs_it_again(world, revisions, spawned):

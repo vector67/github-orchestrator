@@ -86,6 +86,10 @@ class PullRequests:
         facts = self._facts()
         return facts.deletions if facts else 0
 
+    def changed_files(self) -> int | None:
+        facts = self._facts()
+        return facts.changed_files if facts else None
+
     def _facts(self) -> Facts | None:
         return self._change_detection.facts(self._pr)
 

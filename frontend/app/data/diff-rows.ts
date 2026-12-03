@@ -19,6 +19,30 @@ export interface End {
 
 export const DIFF_LOADING = 'Loading the diff…';
 
+const BIG_PULL_REQUEST = 100;
+
+const ROWS_PER_DRAW = 400;
+
+export function loadingOf(changedFiles: number | null): string {
+  if (changedFiles === null || changedFiles < BIG_PULL_REQUEST)
+    return DIFF_LOADING;
+  return `${DIFF_LOADING} This pull request changes ${changedFiles} files, so it may take a while.`;
+}
+
+export function drawingOf(drawn: number, total: number): string | null {
+  return drawn < total ? `Drawing the diff: ${drawn} of ${total} files…` : null;
+}
+
+export function drawnThrough(files: FileChange[], from: number): number {
+  let rows = 0;
+  let at = from;
+  while (at < files.length && rows < ROWS_PER_DRAW) {
+    rows += files[at]!.hunks.reduce((sum, hunk) => sum + hunk.lines.length, 0);
+    at += 1;
+  }
+  return at;
+}
+
 export const DIFF_FAILED = 'the pull request’s diff will not render';
 
 const EXPAND_STEP = 16;

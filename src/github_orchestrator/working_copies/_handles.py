@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from contextlib import AbstractContextManager
 from dataclasses import dataclass, replace
 from datetime import datetime
@@ -95,7 +96,8 @@ class Git(Protocol):
 
     def _head_diff(self, worktree: str, base_branch: str | None, local: bool) -> PrDiff | None: ...
 
-    def _line_count(self, worktree: str, sha: str, path: str) -> int | None: ...
+    def _line_counts(self, worktree: str, sha: str,
+                     paths: Sequence[str]) -> dict[str, int | None]: ...
 
     def _authored_at(self, worktree: str, sha: str) -> datetime | None: ...
 
@@ -264,9 +266,10 @@ class BoundRevisions:
         path = self._path()
         return None if path is None else self.git._head_diff(path, base_branch, local)
 
-    def line_count(self, sha: Sha, path: str) -> int | None:
+    def line_counts(self, sha: Sha, paths: Sequence[str]) -> dict[str, int | None]:
         worktree = self._path()
-        return None if worktree is None else self.git._line_count(worktree, str(sha), path)
+        return (dict.fromkeys(paths) if worktree is None
+                else self.git._line_counts(worktree, str(sha), paths))
 
     def pr_diff(self, base_branch: str | None, head: Sha) -> PrDiff | None:
         base = self.pr_base(base_branch, head)
