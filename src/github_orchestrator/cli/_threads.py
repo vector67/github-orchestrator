@@ -150,6 +150,15 @@ def thread_reconciled(args: argparse.Namespace, *,
                    "reconciled")
 
 
+def thread_investigated(args: argparse.Namespace, *,
+                        conversation_managers: ConversationManagerFactory,
+                        gist_model: str | None) -> None:
+    _report_or_die(args, conversation_managers,
+                   lambda conversation: conversation.investigated(args.note,
+                                                                  repaired=args.repaired),
+                   "investigated")
+
+
 def _paired_steps(args: argparse.Namespace) -> tuple[tuple[str, str | None], ...]:
     files = args.file or []
     if files and len(files) != len(args.step):
@@ -415,6 +424,7 @@ THREAD_COMMANDS = {
     "filed": thread_filed,
     "opened": thread_opened,
     "reconciled": thread_reconciled,
+    "investigated": thread_investigated,
     "ready": thread_ready,
     "ask": thread_ask,
     "base": thread_base,
@@ -801,6 +811,20 @@ def add_thread_parsers(sub: argparse._SubParsersAction[argparse.ArgumentParser])
     reconciled_parser.add_argument("--landed-sha",
                                    help="The sha the accepted fix ended up as, when it was "
                                         "already on the PR branch and you carried it over")
+
+    investigated_parser = _verb(
+        thread_sub, "investigated",
+        "The run that looked into why the thread's worktree would not cut has finished: "
+        "the board shows what it found.",
+        "Run it at the end of an investigate run. With --repaired the board tries the cut "
+        "again by itself; without it the thread stays in the error.")
+    _common(investigated_parser)
+    _thread_id(investigated_parser)
+    investigated_parser.add_argument("--note", required=True,
+                                     help="What you found and what you changed")
+    investigated_parser.add_argument("--repaired", action="store_true",
+                                     help="You changed something you expect the cut to get "
+                                          "past")
 
     ready_parser = _verb(
         thread_sub, "ready", "The subagent committed in its worktree: status=ready.",

@@ -341,6 +341,7 @@ def _operation(entry: Any) -> Document:
         "review": entry.get("review"),
         "github_node_id": entry.get("github_node_id"),
         "direction": str(entry.get("direction") or ""),
+        "repaired": bool(entry.get("repaired")),
     }
 
 

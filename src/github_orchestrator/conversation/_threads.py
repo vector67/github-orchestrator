@@ -84,6 +84,7 @@ from github_orchestrator.conversation._domain.commands import (
     Reply,
     ReportAsk,
     ReportFiled,
+    ReportInvestigated,
     ReportOpened,
     ReportReady,
     ReportReconciled,
@@ -533,6 +534,9 @@ class _Editable:
 
     def reconciled(self, note: str, landed_sha: Sha | None = None) -> Conversation | Denied:
         return self._answer(ReportReconciled(note=note, landed_sha=landed_sha))
+
+    def investigated(self, note: str, *, repaired: bool) -> Conversation | Denied:
+        return self._answer(ReportInvestigated(note=note, repaired=repaired))
 
     def _has_branch(self, branch: str) -> bool:
         conversation = None if self._held is None else self._held.conversation

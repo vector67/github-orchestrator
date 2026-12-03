@@ -25,6 +25,7 @@ from github_orchestrator.conversation._domain.commands import (
     ReportAsk,
     ReportDeclined,
     ReportFiled,
+    ReportInvestigated,
     ReportOpened,
     ReportReady,
     ReportReconciled,
@@ -1113,6 +1114,14 @@ def _report_reconciled(conversation: Conversation, command: ReportReconciled) ->
                              steps=fix.steps - {PICK}, landed_base=None, landed_sha=None))
 
 
+def _report_investigated(conversation: Conversation, command: ReportInvestigated,
+                         at: str | None) -> Accepted:
+    failure = conversation.fix.cut_failure
+    return Accepted(with_fix(
+        _decidable(conversation, at), state=CUT_FAILED, run=Run(), started_at=None,
+        cut_failure=None if failure is None else replace(failure, retry_due=command.repaired)))
+
+
 def _reconcile_ended(conversation: Conversation, reason: str,
                      effects: tuple[Any, ...] = ()) -> Accepted:
     fix = conversation.fix
@@ -1598,6 +1607,8 @@ def _dispatch(conversation: Conversation, command: Change,
             return _report_opened(conversation, command)
         case ReportReconciled():
             return _report_reconciled(conversation, command)
+        case ReportInvestigated():
+            return _report_investigated(conversation, command, at)
         case Fail() if conversation.fix.run.kind == OperationKind.RECONCILE:
             return _reconcile_ended(conversation, command.reason)
         case RunExited() if conversation.fix.run.kind == OperationKind.RECONCILE:

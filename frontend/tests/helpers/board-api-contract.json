@@ -120,6 +120,7 @@
        "enrol": "#/components/schemas/DraftOperation",
        "file": "#/components/schemas/FileOperation",
        "first": "#/components/schemas/FixOperation",
+       "investigate-cut": "#/components/schemas/InvestigateCutOperation",
        "open": "#/components/schemas/OpenOperation",
        "open-shell": "#/components/schemas/ShellOperation",
        "place": "#/components/schemas/PlaceOperation",
@@ -190,6 +191,9 @@
       },
       {
        "$ref": "#/components/schemas/StopTryingOperation"
+      },
+      {
+       "$ref": "#/components/schemas/InvestigateCutOperation"
       },
       {
        "$ref": "#/components/schemas/AnswerOperation"
@@ -1290,6 +1294,7 @@
        "enrol": "#/components/schemas/DraftOperation",
        "file": "#/components/schemas/FileOperation",
        "first": "#/components/schemas/FixOperation",
+       "investigate-cut": "#/components/schemas/InvestigateCutOperation",
        "open": "#/components/schemas/OpenOperation",
        "open-shell": "#/components/schemas/ShellOperation",
        "place": "#/components/schemas/PlaceOperation",
@@ -1360,6 +1365,9 @@
       },
       {
        "$ref": "#/components/schemas/StopTryingOperation"
+      },
+      {
+       "$ref": "#/components/schemas/InvestigateCutOperation"
       },
       {
        "$ref": "#/components/schemas/AnswerOperation"
@@ -1404,6 +1412,7 @@
        "enrol": "#/components/schemas/DraftOperation",
        "file": "#/components/schemas/FileOperation",
        "first": "#/components/schemas/FixOperation",
+       "investigate-cut": "#/components/schemas/InvestigateCutOperation",
        "open": "#/components/schemas/OpenOperation",
        "open-shell": "#/components/schemas/ShellOperation",
        "place": "#/components/schemas/PlaceOperation",
@@ -1474,6 +1483,9 @@
       },
       {
        "$ref": "#/components/schemas/StopTryingOperation"
+      },
+      {
+       "$ref": "#/components/schemas/InvestigateCutOperation"
       },
       {
        "$ref": "#/components/schemas/AnswerOperation"
@@ -1517,6 +1529,7 @@
        "enrol": "#/components/schemas/DraftOperation",
        "file": "#/components/schemas/FileOperation",
        "first": "#/components/schemas/FixOperation",
+       "investigate-cut": "#/components/schemas/InvestigateCutOperation",
        "open": "#/components/schemas/OpenOperation",
        "open-shell": "#/components/schemas/ShellOperation",
        "place": "#/components/schemas/PlaceOperation",
@@ -1587,6 +1600,9 @@
       },
       {
        "$ref": "#/components/schemas/StopTryingOperation"
+      },
+      {
+       "$ref": "#/components/schemas/InvestigateCutOperation"
       },
       {
        "$ref": "#/components/schemas/AnswerOperation"
@@ -1633,6 +1649,7 @@
        "enrol": "#/components/schemas/DraftOperation",
        "file": "#/components/schemas/FileOperation",
        "first": "#/components/schemas/FixOperation",
+       "investigate-cut": "#/components/schemas/InvestigateCutOperation",
        "open": "#/components/schemas/OpenOperation",
        "open-shell": "#/components/schemas/ShellOperation",
        "place": "#/components/schemas/PlaceOperation",
@@ -1703,6 +1720,9 @@
       },
       {
        "$ref": "#/components/schemas/StopTryingOperation"
+      },
+      {
+       "$ref": "#/components/schemas/InvestigateCutOperation"
       },
       {
        "$ref": "#/components/schemas/AnswerOperation"
@@ -5890,6 +5910,109 @@
    ],
    "type": "string"
   },
+  "InvestigateCutOperation": {
+   "properties": {
+    "conversation": {
+     "anyOf": [
+      {
+       "maxLength": 128,
+       "pattern": "^[A-Za-z0-9_-]+$",
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "failure": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "id": {
+     "type": "string"
+    },
+    "kind": {
+     "const": "investigate-cut",
+     "type": "string"
+    },
+    "note": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "reason": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "reason_code": {
+     "anyOf": [
+      {
+       "$ref": "#/components/schemas/ReasonCode"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "repaired": {
+     "type": "boolean"
+    },
+    "requested_at": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "settled_at": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "state": {
+     "$ref": "#/components/schemas/OperationState"
+    }
+   },
+   "required": [
+    "id",
+    "conversation",
+    "kind",
+    "state",
+    "reason",
+    "reason_code",
+    "requested_at",
+    "settled_at",
+    "failure",
+    "note",
+    "repaired"
+   ],
+   "type": "object"
+  },
   "LandingSteps": {
    "properties": {
     "answered": {
@@ -6409,6 +6532,7 @@
     "drop-question",
     "try-cut-again",
     "stop-trying",
+    "investigate-cut",
     "answer",
     "resolve",
     "reject",
@@ -6445,6 +6569,7 @@
       "enrol": "#/components/schemas/DraftOperation",
       "file": "#/components/schemas/FileOperation",
       "first": "#/components/schemas/FixOperation",
+      "investigate-cut": "#/components/schemas/InvestigateCutOperation",
       "open": "#/components/schemas/OpenOperation",
       "open-shell": "#/components/schemas/ShellOperation",
       "place": "#/components/schemas/PlaceOperation",
@@ -6515,6 +6640,9 @@
      },
      {
       "$ref": "#/components/schemas/StopTryingOperation"
+     },
+     {
+      "$ref": "#/components/schemas/InvestigateCutOperation"
      },
      {
       "$ref": "#/components/schemas/AnswerOperation"
@@ -6694,6 +6822,7 @@
        "enrol": "#/components/schemas/DraftOperation",
        "file": "#/components/schemas/FileOperation",
        "first": "#/components/schemas/FixOperation",
+       "investigate-cut": "#/components/schemas/InvestigateCutOperation",
        "open": "#/components/schemas/OpenOperation",
        "open-shell": "#/components/schemas/ShellOperation",
        "place": "#/components/schemas/PlaceOperation",
@@ -6764,6 +6893,9 @@
       },
       {
        "$ref": "#/components/schemas/StopTryingOperation"
+      },
+      {
+       "$ref": "#/components/schemas/InvestigateCutOperation"
       },
       {
        "$ref": "#/components/schemas/AnswerOperation"

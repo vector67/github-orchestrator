@@ -725,6 +725,42 @@ def test_opened_from_a_run_that_opens_no_pr_exits_nonzero(running, threads, run_
     assert "opens no PR" in ran.err
 
 
+FOUND = "removed a stale ref lock no git process held"
+
+
+def _investigating(store):
+    path = thread_file(store.threads, THE_PR, THREAD_KEY)
+    document = json.loads(path.read_text())
+    document.update(fix_state="running", run_kind="investigate-cut", cut_failure={
+        "failure": "fatal: cannot lock ref", "path": "/data/thread-worktrees/acme/widgets/7/x",
+        "branch": "orchestrator/thread/7/x", "back_to": "absent", "run": None, "session": None,
+        "retry_due": False})
+    document["operations"].append(
+        {"id": f"{THREAD_KEY}.9", "kind": "investigate-cut", "state": "running"})
+    path.write_text(json.dumps(document))
+
+
+@pytest.mark.parametrize("flags, repaired", [({}, False), ({"repaired": None}, True)])
+def test_investigated_reports_what_the_investigation_found(opened, store, threads, run_cli,
+                                                           flags, repaired):
+    _investigating(store)
+
+    ran = run_cli(*_report_argv("investigated", thread_id=THREAD_KEY, note=FOUND, **flags))
+
+    assert ran.code == 0, ran.err
+    stored = _stored(threads)
+    assert stored.fix.cut_failure.retry_due is repaired
+    assert (stored.operations[-1].text, stored.operations[-1].repaired) == (FOUND, repaired)
+
+
+def test_investigated_on_a_thread_no_investigation_runs_on_exits_nonzero(running, threads,
+                                                                          run_cli):
+    ran = run_cli(*_report_argv("investigated", thread_id=THREAD_KEY, note=FOUND))
+
+    assert ran.code != 0
+    assert "investigates no failed cut" in ran.err
+
+
 def test_a_reply_after_a_ticket_leaves_no_ticket_behind(pr_worktree, running, threads, run_cli):
     run_cli(*_ticket_argv())
 

@@ -716,7 +716,7 @@ ROLE_MEMBERS = {
     "EditableConversation": frozenset({
         "approve", "rework", "edit_part", "start_session", "open_shell", "retry", "fix", "stop", "drop_question", "try_cut_again", "stop_trying", "answer", "resolve", "reject", "place",
         "unpark", "reply", "mark_seen", "react", "edit", "enrol", "withdraw", "discard", "post_now",
-        "plan", "step_done", "ready", "move_base", "not_a_fix", "split", "opened", "reconciled", "ask", "fail", "session_gone", "set_commit_verdict",
+        "plan", "step_done", "ready", "move_base", "not_a_fix", "split", "opened", "reconciled", "investigated", "ask", "fail", "session_gone", "set_commit_verdict",
         "check_for_fixes"}),
 }
 

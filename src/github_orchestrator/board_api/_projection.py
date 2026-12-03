@@ -301,6 +301,12 @@ def _operation_of(threads: ConversationManager, conversation: Conversation,
             return contract.TryCutAgainOperation(**envelope, kind=tried)
         case OperationKind.STOP_TRYING as stopped:
             return contract.StopTryingOperation(**envelope, kind=stopped)
+        case OperationKind.INVESTIGATE_CUT as investigating:
+            failure = conversation.fix.cut_failure
+            return contract.InvestigateCutOperation(
+                **envelope, kind=investigating,
+                failure=None if failure is None else failure.failure,
+                note=operation.text or None, repaired=operation.repaired)
         case OperationKind.OPEN_SHELL as shell:
             return contract.ShellOperation(**envelope, kind=shell)
         case OperationKind.CONFIRM | OperationKind.PLACE as placing:

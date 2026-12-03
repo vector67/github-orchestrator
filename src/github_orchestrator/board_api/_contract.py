@@ -1168,6 +1168,21 @@ class StopTryingOperation(OperationEnvelope):
     kind: Literal[OperationKind.STOP_TRYING]
 
 
+class InvestigateCutOperation(OperationEnvelope):
+    """The agent run that looks into why the thread's worktree would not cut,
+    in the PR's own checkout, and may repair what it finds. It reports what it
+    found; when it repaired something the board cuts again by itself."""
+
+    kind: Literal[OperationKind.INVESTIGATE_CUT]
+    failure: str | None = Field(
+        description="Git's words from the failed cut the conversation stands in. Null once "
+                    "nothing waits on a failed cut.")
+    note: str | None = Field(
+        description="What the run found and did, in its own words. Null until it reports.")
+    repaired: bool = Field(
+        description="The run changed something it expects the cut to get past.")
+
+
 class AnswerOperation(OperationEnvelope):
     """The operator's answer to an agent's question, carrying the agent's own
     conversation on with it: in an interactive session the operator watches
@@ -1270,7 +1285,8 @@ Operation = Annotated[
     | ReconcileOperation
     | EditPartOperation | StopOperation
     | CloseOperation | DeferOperation | UnparkOperation | ShellOperation | PlaceOperation
-    | DropQuestionOperation | TryCutAgainOperation | StopTryingOperation | AnswerOperation
+    | DropQuestionOperation | TryCutAgainOperation | StopTryingOperation
+    | InvestigateCutOperation | AnswerOperation
     | ReplyOperation
     | DraftOperation | ReviewOperation | PostedOperation,
     Field(discriminator="kind",

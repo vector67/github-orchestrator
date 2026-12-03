@@ -42,6 +42,7 @@ class OperationKind(StrEnum):
     DROP_QUESTION = "drop-question"
     TRY_CUT_AGAIN = "try-cut-again"
     STOP_TRYING = "stop-trying"
+    INVESTIGATE_CUT = "investigate-cut"
     ANSWER = "answer"
     RESOLVE = "resolve"
     REJECT = "reject"
@@ -248,7 +249,9 @@ PART_RUNS = (OperationKind.FILE, OperationKind.OPEN)
 
 LANDING_RUNS = (*PART_RUNS, OperationKind.RECONCILE)
 
-FIX_RUNS = (*RUN_KINDS, *LANDING_RUNS)
+CUT_RUNS = (OperationKind.INVESTIGATE_CUT,)
+
+FIX_RUNS = (*RUN_KINDS, *LANDING_RUNS, *CUT_RUNS)
 
 IN_FLIGHT = (OperationState.PENDING, OperationState.RUNNING)
 
@@ -517,6 +520,7 @@ class Operation:
     review: str | None = None
     github_node_id: str | None = None
     direction: HumanDirection = NO_DIRECTION
+    repaired: bool = False
 
     @property
     def is_run(self) -> bool:

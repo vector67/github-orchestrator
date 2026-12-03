@@ -196,6 +196,7 @@ const DETAILS: {
   'drop-question': {},
   'try-cut-again': {},
   'stop-trying': {},
+  'investigate-cut': { failure: null, note: null, repaired: false },
   answer: { ...RUN, answer: '', attempts: 0, attempts_allowed: 3 },
   unpark: {},
   confirm: {},

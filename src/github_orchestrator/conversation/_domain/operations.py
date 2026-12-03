@@ -17,6 +17,7 @@ from github_orchestrator.conversation._domain.commands import (
     PostNow,
     Reject,
     Reply,
+    ReportInvestigated,
     ReportReconciled,
     Resolve,
     Retry,
@@ -533,7 +534,18 @@ def _settle_the_reconcile(operations: list[Operation], command: Change, after: C
                                       reason=reason, reason_code=code, settled_at=at)
 
 
-FIX_WENT_WITH_THE_WORKTREE = "the fix went with its worktree when the thread was resolved"
+def _settle_the_investigation(operations: list[Operation], command: ReportInvestigated,
+                              at: str | None) -> None:
+    index = next((index for index in range(len(operations) - 1, -1, -1)
+                  if operations[index].kind == OperationKind.INVESTIGATE_CUT), None)
+    if index is None:
+        return
+    operations[index] = replace(operations[index], state=OperationState.APPLIED,
+                                reason=None, reason_code=None, text=command.note,
+                                repaired=command.repaired, settled_at=at)
+
+
+FIX_WENT_WITH_THE_WORKTREE ="the fix went with its worktree when the thread was resolved"
 
 
 def _drops_the_fix(before: Conversation, after: Conversation, command: Change) -> bool:
@@ -608,6 +620,8 @@ def accepted(before: Conversation, after: Conversation, command: Change,
     if (before.fix.run.kind == OperationKind.RECONCILE
             and after.fix.run.kind != OperationKind.RECONCILE):
         _settle_the_reconcile(operations, command, after, at)
+    if isinstance(command, ReportInvestigated):
+        _settle_the_investigation(operations, command, at)
     if kind_of(command) is not None:
         _verb(before, after, operations, command, effects, asked, at, stopped)
     if isinstance(command, First) or (

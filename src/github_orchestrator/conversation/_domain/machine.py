@@ -26,6 +26,7 @@ from github_orchestrator.conversation._domain.commands import (
     ReportAsk,
     ReportDeclined,
     ReportFiled,
+    ReportInvestigated,
     ReportOpened,
     ReportReady,
     ReportReconciled,
@@ -390,6 +391,14 @@ def _a_reconcile_run(conversation: Conversation, command: ReportReconciled) -> R
     if conversation.fix.run.kind != OperationKind.RECONCILE:
         return Refused(conversation, ErrorCode.NOTHING_IN_FLIGHT,
                        f"{_a(conversation.fix.run.kind)} run reconciles no worktree")
+    return None
+
+
+def _an_investigation(conversation: Conversation,
+                      command: ReportInvestigated) -> Refused | None:
+    if conversation.fix.run.kind != OperationKind.INVESTIGATE_CUT:
+        return Refused(conversation, ErrorCode.NOTHING_IN_FLIGHT,
+                       f"{_a(conversation.fix.run.kind)} run investigates no failed cut")
     return None
 
 
@@ -1144,6 +1153,8 @@ RULES: dict[type, tuple[Rule, ...]] = {
     ReportOpened: (_reported_on((RUNNING,), "nobody is opening a PR for"), _an_opening_run),
     ReportReconciled: (_reported_on((RUNNING,), "nobody is reconciling the worktree for"),
                        _a_reconcile_run),
+    ReportInvestigated: (_reported_on((RUNNING,), "nobody is investigating the worktree for"),
+                         _an_investigation),
     Fail: (_running_only,),
     SetCommitVerdict: (_a_commit_checked,),
     CheckForFixes: (_waiting_on_the_author,),

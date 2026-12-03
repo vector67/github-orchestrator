@@ -130,6 +130,12 @@ class ReportReconciled:
 
 
 @dataclass(frozen=True)
+class ReportInvestigated:
+    note: str
+    repaired: bool
+
+
+@dataclass(frozen=True)
 class Fail:
     reason: str
 
@@ -291,6 +297,7 @@ Command = (
     | ReportFiled
     | ReportOpened
     | ReportReconciled
+    | ReportInvestigated
     | Fail
     | SessionGone
     | SetCommitVerdict

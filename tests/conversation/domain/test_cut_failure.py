@@ -1,3 +1,6 @@
+import json
+from dataclasses import replace
+
 import pytest
 
 from github_orchestrator.agent_runs.fake import FakeAgentRuns, Outcome
@@ -155,3 +158,53 @@ def test_a_verb_on_a_failed_cut_is_refused_while_a_run_is_under_way(bench, verb)
 
     assert isinstance(denied, Denied)
     assert denied.code is ErrorCode.OPERATION_OUTSTANDING
+
+
+FOUND = "a stale ref lock with no git process behind it; removed it"
+
+
+def _investigating(bench):
+    records = bench.world.thread_records.of(THE_PR)
+    document = json.loads(records.load("json", KEY))
+    document["fix_state"] = "running"
+    document["run_kind"] = "investigate-cut"
+    document["operations"].append(
+        {"id": f"{KEY}.2", "kind": "investigate-cut", "state": "running"})
+    records.save("json", KEY, json.dumps(document).encode())
+
+
+@pytest.mark.parametrize("repaired", [True, False])
+def test_a_report_on_an_investigation_returns_to_the_failed_cut_with_its_note(bench, repaired):
+    failed = bench.stored().fix.cut_failure
+    _investigating(bench)
+
+    reported = bench.answer("investigated", FOUND, repaired=repaired)
+
+    assert not isinstance(reported, Denied), reported
+    assert (reported.fix.state, reported.standing) == ("cut_failed", ConversationState.READY)
+    assert reported.fix.cut_failure == replace(failed, retry_due=repaired)
+    investigation = reported.operations[-1]
+    assert (investigation.kind, investigation.state, investigation.text,
+            investigation.repaired) == (OperationKind.INVESTIGATE_CUT, OperationState.APPLIED,
+                                        FOUND, repaired)
+
+
+def test_a_report_with_no_investigation_running_is_refused(bench):
+    denied = bench.answer("investigated", FOUND, repaired=True)
+
+    assert isinstance(denied, Denied)
+    assert denied.code is ErrorCode.NOTHING_IN_FLIGHT
+    assert "nobody is investigating the worktree" in denied.reason
+
+
+def test_a_report_on_a_fix_run_is_refused(bench):
+    bench.working_copies.refuse_workspace(KEY, GIT_SAID, times=0)
+    bench.agent_runs.script(Outcome(finishes=False))
+    bench.answer("try_cut_again")
+    drain(bench.threads)
+
+    denied = bench.answer("investigated", FOUND, repaired=True)
+
+    assert isinstance(denied, Denied)
+    assert denied.code is ErrorCode.NOTHING_IN_FLIGHT
+    assert denied.reason == "a first run investigates no failed cut"

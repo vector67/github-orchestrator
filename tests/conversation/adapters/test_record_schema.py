@@ -354,3 +354,29 @@ def test_a_record_whose_cut_failed_reads_back_the_same_once_saved(tmp_path, here
     assert (failure.session.back_to, failure.session.answers, failure.session.steer) == (
         "asking", True, "the enum one")
     assert _on_disk(tmp_path)["cut_failure"] == CUT_FAILURE
+
+
+def _investigation(**fields):
+    return {"id": f"{KEY}.2", "kind": "investigate-cut", "state": "applied",
+            "text": "removed a stale ref lock", **fields}
+
+
+def test_an_investigation_that_repaired_something_says_so_once_saved(tmp_path, here):
+    _write_document(tmp_path, json.dumps({
+        "version": 2, "thread_key": KEY, "conversation_state": "open",
+        "fix_state": "cut_failed", "cut_failure": CUT_FAILURE,
+        "operations": [_investigation(repaired=True)]}))
+
+    saved = _unchanged_by_a_save(here)
+
+    assert saved.operations[-1].repaired
+    assert _on_disk(tmp_path)["operations"][-1]["repaired"] is True
+
+
+def test_an_operation_written_before_investigations_repaired_nothing(tmp_path, here):
+    _write_document(tmp_path, json.dumps({
+        "version": 2, "thread_key": KEY, "conversation_state": "open",
+        "fix_state": "cut_failed", "cut_failure": CUT_FAILURE,
+        "operations": [_investigation()]}))
+
+    assert not here.threads().get(KEY).operations[-1].repaired
