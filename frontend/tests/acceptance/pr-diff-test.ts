@@ -524,14 +524,14 @@ module('Acceptance | pr diff', function (hooks) {
     test('coming back to the tab puts the diff back where it was left', async function (assert) {
       await visit('/pr/o/r/7/diff');
       const pane = find('[data-test-diff-pane]')!;
-      pane.scrollTop = pane.scrollHeight - pane.clientHeight;
+      find(`[data-test-file="${pathOf(140)}"]`)!.scrollIntoView();
       await triggerEvent(pane, 'scroll');
-      const left = pane.scrollTop;
+      const leftOn = rowAtTop();
 
       await click('[data-test-tab="terminal"]');
       await click('[data-test-tab="diff"]');
 
-      assert.strictEqual(find('[data-test-diff-pane]')!.scrollTop, left);
+      assert.strictEqual(rowAtTop(), leftOn);
     });
   });
 
