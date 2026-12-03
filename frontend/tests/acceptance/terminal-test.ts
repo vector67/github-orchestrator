@@ -864,7 +864,7 @@ module('Acceptance | terminal', function (hooks) {
     assert.dom('[data-test-rebase]').doesNotExist();
   });
 
-  test('a command that could not start says what the system said and leaves you where you were', async function (assert) {
+  test('a command that could not start says so plainly and leaves you where you were', async function (assert) {
     onTheHub();
     board().refusal = {
       status: 409,
@@ -879,7 +879,7 @@ module('Acceptance | terminal', function (hooks) {
     assert
       .dom('[data-test-toast]')
       .includesText(
-        'git commit did not open: the system would not start it: could not start git: No such file or directory',
+        "git commit did not open: the system would not start it. The details are in the orchestrator's log.",
       );
   });
 

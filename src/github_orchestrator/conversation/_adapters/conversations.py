@@ -2,7 +2,7 @@ import builtins
 import logging
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from github_orchestrator.conversation._adapters import (
     conversation_document as codec,
@@ -38,6 +38,8 @@ ACTION = "action"
 INTENT = "intent"
 REPLY = "reply"
 CURSOR = "cursor"
+POSTING = "posting"
+POSTING_FRESH_FOR = timedelta(minutes=2)
 POLL = "poll"
 
 
@@ -62,6 +64,14 @@ def _reply(written: bytes | None) -> str | None:
     except UnicodeDecodeError:
         return None
     return text if text.strip() else None
+
+
+def _stamped_since(written: bytes, since: datetime) -> bool:
+    try:
+        stamped = datetime.strptime(written.decode(), UtcClock.STAMP)
+    except (UnicodeDecodeError, ValueError):
+        return False
+    return stamped.replace(tzinfo=since.tzinfo) >= since
 
 
 def _clipped(line: str) -> str:
@@ -136,21 +146,27 @@ class Conversations:
     @contextmanager
     def update(self, key: str) -> Iterator[Update]:
         with self._records.lock(key):
-            update = Update(self.load(key))
-            yield update
-            if update.changed and update.conversation is not None:
-                self.save(update.conversation)
+            try:
+                update = Update(self.load(key))
+                yield update
+                if update.changed and update.conversation is not None:
+                    self.save(update.conversation)
+            finally:
+                self._records.delete(POSTING, key)
 
     @contextmanager
     def held(self, key: str) -> Iterator[Update]:
         with self._records.lock(key):
             try:
-                update = Update(self.load(key))
-            except UnreadableRecord as exc:
-                update = Update(None, unreadable=str(exc))
-            yield update
-            if update.changed and update.conversation is not None:
-                self.save(update.conversation)
+                try:
+                    update = Update(self.load(key))
+                except UnreadableRecord as exc:
+                    update = Update(None, unreadable=str(exc))
+                yield update
+                if update.changed and update.conversation is not None:
+                    self.save(update.conversation)
+            finally:
+                self._records.delete(POSTING, key)
 
     def posted_reply_ids(self) -> frozenset[int]:
         return codec.posted_reply_ids(self._readable())
@@ -160,6 +176,14 @@ class Conversations:
 
     def post(self, key: str, intent: Intent) -> None:
         self._records.save(INTENT, key, format_intent(intent).encode())
+
+    def posting(self, key: str) -> None:
+        self._records.save(POSTING, key, self._utcnow().strftime(UtcClock.STAMP).encode())
+
+    def posting_now(self) -> frozenset[str]:
+        since = self._utcnow() - POSTING_FRESH_FOR
+        return frozenset(key for key, written in self._records.list(POSTING).items()
+                         if written is not None and _stamped_since(written, since))
 
     def pending(self) -> dict[str, PendingDecision]:
         replies = {key: _reply(written) for key, written in self._records.list(REPLY).items()}

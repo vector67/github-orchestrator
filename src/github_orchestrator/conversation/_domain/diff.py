@@ -103,13 +103,14 @@ def diff_threads(
     posted_comment_keys: frozenset[str] = frozenset(),
     *,
     bot_login: str,
+    held: frozenset[str] = frozenset(),
 ) -> dict[str, Any]:
     old = old_snapshot or {}
 
     active = []
     stale = []
     for thread in threads:
-        if thread.key in posted_comment_keys:
+        if thread.key in posted_comment_keys or thread.key in held:
             continue
         entry = old.get(thread.key)
         seen = _seen(entry)

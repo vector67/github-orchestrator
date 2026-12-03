@@ -451,7 +451,7 @@ module('Acceptance | pull request description', function (hooks) {
     assert.dom('[data-test-description-text]').hasValue(WRITTEN);
   });
 
-  test('a save GitHub refuses says why and keeps your text', async function (assert) {
+  test('a save GitHub refuses says so plainly and keeps your text', async function (assert) {
     described();
     await visit('/pr/o/r/7/summary');
     await click('[data-test-description-edit]');
@@ -466,7 +466,33 @@ module('Acceptance | pull request description', function (hooks) {
 
     assert
       .dom('[data-test-description-refused]')
-      .containsText('gh: Not Found (HTTP 404)');
+      .hasText("GitHub refused it. The details are in the orchestrator's log.");
     assert.dom('[data-test-description-text]').hasValue('🤖 Your words.');
+  });
+
+  test('a save GitHub refuses for its rate limit says only to wait', async function (assert) {
+    described();
+    await visit('/pr/o/r/7/summary');
+    await click('[data-test-description-edit]');
+    await fillIn('[data-test-description-text]', '🤖 Your words.');
+    board().refusal = {
+      status: 502,
+      code: 'github-rejected',
+      detail:
+        'gh api repos/acme/widgets/pulls/7 failed (exit 1): HTTP 403: You ' +
+        'have exceeded a secondary rate limit. Please wait a few minutes ' +
+        'before you try again. If you reach out to GitHub Support for help, ' +
+        'please include the request ID 0000:1111:2222:3333:44444444. ' +
+        '(https://api.github.com/repos/acme/widgets/pulls/7)',
+    };
+
+    await click('[data-test-description-save]');
+
+    assert
+      .dom('[data-test-description-refused]')
+      .hasText(
+        'We have encountered a GitHub rate limit, please wait a little while ' +
+          'before trying again.',
+      );
   });
 });

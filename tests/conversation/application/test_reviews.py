@@ -1,3 +1,6 @@
+from collections.abc import Callable
+from typing import Any
+
 from github_orchestrator.conversation import (
     ConversationState,
     Denied,
@@ -7,6 +10,7 @@ from github_orchestrator.conversation import (
     Verdict,
 )
 from github_orchestrator.domain import Location, Side
+from github_orchestrator.github import PullRequestState
 from github_orchestrator.github.fake import FakeGitHub, GhError
 from tests.builders import a_pr
 from tests.conversation.support import (
@@ -160,6 +164,54 @@ def test_a_review_github_rejects_leaves_every_draft_enrolled_and_says_why(settin
                                                   ReasonCode.GITHUB_REJECTED)
     assert "must be part of the diff" in (review.reason or "")
     assert sorted(review.drafts) == sorted(draft.key for draft in drafts)
+
+
+def test_a_review_you_sent_waits_on_the_author_after_the_next_poll(settings):
+    here, threads, _ = _reviewing(settings)
+    hear(threads)
+    draft = _draft(threads, 1)
+    sent = threads.send_review(Verdict.COMMENT, "looks good otherwise")
+    assert not isinstance(sent, Denied), sent
+    drain(threads)
+
+    hear(threads)
+
+    summary_key = f"PRR_{_review(threads).posted_review}"
+    standings = {key: threads.get(key).standing for key in (draft.key, summary_key)}
+    assert standings == {draft.key: ConversationState.WAITING,
+                         summary_key: ConversationState.WAITING}
+    assert not threads.get(draft.key).reopened
+
+
+class PolledMidPost(FakeGitHub):
+    def __init__(self) -> None:
+        super().__init__()
+        self.poll_during_post: Callable[[], Any] = lambda: None
+        self.polled: Any = None
+
+    def post_review(self, pr, head, verdict, body, comments):
+        sent = super().post_review(pr, head, verdict, body, comments)
+        self.polled = self.poll_during_post()
+        return sent
+
+
+def test_a_comment_you_sent_waits_on_the_author_when_a_poll_lands_before_the_post_is_saved(settings):
+    github = PolledMidPost()
+    here, threads, _ = _reviewing(settings, github)
+    hear(threads)
+    draft = _draft(threads, 1)
+    github.poll_during_post = lambda: threads.poll(PullRequestState())
+    sent = threads.send_review(Verdict.COMMENT, None)
+    assert not isinstance(sent, Denied), sent
+    drain(threads)
+
+    github.polled.commit()
+    if github.polled.activity is not None:
+        threads.absorb(github.polled.activity)
+    hear(threads)
+
+    posted = threads.get(draft.key)
+    assert (posted.standing, posted.reopened) == (ConversationState.WAITING, False)
 
 
 def test_a_review_that_has_settled_is_not_sent_again(settings):
