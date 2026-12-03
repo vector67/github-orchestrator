@@ -21,7 +21,7 @@ def fetch_ahead(gh: Gh, account: str, prs: list[Pr]
     for repo_prs in by_repo.values():
         for start in range(0, len(repo_prs), CHUNK):
             chunk = repo_prs[start:start + CHUNK]
-            found, errors = pulls(gh, chunk, STATE_FIELDS + CONNECTIONS, CURSORS)
+            found, errors = pulls(gh, "PullRequestsAhead", chunk, STATE_FIELDS + CONNECTIONS, CURSORS)
             if errors:
                 log.warning("fetching %d PRs of %s ahead carried errors: %s",
                             len(chunk), chunk[0].repo, errors)

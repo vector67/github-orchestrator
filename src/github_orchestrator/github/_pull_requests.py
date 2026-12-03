@@ -62,7 +62,7 @@ _EVENTS = {"PullRequestCommit": "committed",
            "HeadRefForcePushedEvent": "head_ref_force_pushed"}
 
 _RELEVANCE_QUERY = """
-query($owner: String!, $name: String!, $number: Int!) {
+query PullRequestRelevance($owner: String!, $name: String!, $number: Int!) {
   repository(owner: $owner, name: $name) {
     pullRequest(number: $number) {
       state
@@ -74,11 +74,11 @@ query($owner: String!, $name: String!, $number: Int!) {
 """
 
 
-def pulls_query(numbers: list[int], fields: str, declarations: str = "") -> str:
+def pulls_query(operation: str, numbers: list[int], fields: str, declarations: str = "") -> str:
     aliased = "\n".join(f"    pr{n}: pullRequest(number: {n}) {{{fields}    }}"
                         for n in numbers)
     more = f", {declarations}" if declarations else ""
-    return (f"query($owner: String!, $name: String!{more}) {{\n"
+    return (f"query {operation}($owner: String!, $name: String!{more}) {{\n"
             "  repository(owner: $owner, name: $name) {\n"
             f"{aliased}\n  }}\n}}\n")
 
@@ -288,10 +288,10 @@ def _error_text(result: dict[str, Any]) -> str:
                      for e in errors)
 
 
-def pulls(gh: Gh, prs: list[Pr], fields: str,
+def pulls(gh: Gh, operation: str, prs: list[Pr], fields: str,
           declarations: str = "") -> tuple[dict[str, Any], str]:
     repo = prs[0].repo
-    result = gh.graphql(pulls_query([pr.number for pr in prs], fields, declarations),
+    result = gh.graphql(pulls_query(operation, [pr.number for pr in prs], fields, declarations),
                         {"owner": repo.owner, "name": repo.name})
     if not isinstance(result, dict):
         raise GhError(f"the pull request query for {repo} answered "
@@ -301,7 +301,7 @@ def pulls(gh: Gh, prs: list[Pr], fields: str,
 
 
 def pr_state(gh: Gh, account: str, pr: Pr) -> PullRequestState:
-    found, errors = pulls(gh, [pr], STATE_FIELDS)
+    found, errors = pulls(gh, "PullRequestState", [pr], STATE_FIELDS)
     pull = found.get(f"pr{pr.number}")
     if not isinstance(pull, dict):
         raise GhError(f"the state query for {pr} answered with no pull request"

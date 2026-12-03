@@ -9,27 +9,11 @@ from github_orchestrator.domain import Repo
 from github_orchestrator.github.fake import GhError
 from tests.builders import a_pr
 from tests.github.scripted_gh import Failure, Raw, ScriptedGh
-from tests.github.support import real_github
+from tests.github.support import exchange, real_github
 
 REPO = Repo.parse("acme/widgets")
 SEARCH_URL = "https://api.github.com/search/issues?q=repo%3Aacme%2Fwidgets"
-
-
-def _exchange(url: str, method: str = "GET", status: str | None = "200 OK",
-              headers: tuple[str, ...] = (), body: str = '{\n  "items": []\n}') -> str:
-    path = url.removeprefix("https://api.github.com")
-    lines = ["* Request at 2026-01-01 12:00:00.1 +0000 UTC m=+0.04",
-             f"* Request to {url}",
-             f"> {method} {path} HTTP/1.1",
-             "> Authorization: token ████",
-             "", ""]
-    if status is None:
-        lines += ["* dial tcp: connect: connection refused"]
-    else:
-        lines += [f"< HTTP/2.0 {status}", "< Content-Type: application/json",
-                  *(f"< {header}" for header in headers), "", body, ""]
-    lines += ["* Request took 512.3ms"]
-    return "\n".join(lines) + "\n"
+GRAPHQL_URL = "https://api.github.com/graphql"
 
 
 def _rows(path: Path) -> list[dict[str, str]]:
@@ -49,8 +33,8 @@ def _search(tmp_path: Path, answer: Raw | Failure) -> Path:
 
 def test_every_request_gh_makes_is_a_row_with_its_account_url_status_and_size(tmp_path):
     body = '{\n  "data": {}\n}'
-    log = _search(tmp_path, Raw("[]", _exchange("https://api.github.com/graphql", "POST",
-                                                 body=body) + _exchange(SEARCH_URL)))
+    log = _search(tmp_path, Raw("[]", exchange("https://api.github.com/graphql", "POST",
+                                                 body=body) + exchange(SEARCH_URL)))
 
     rows = _rows(log)
     assert [(row["account"], row["method"], row["url"], row["exit"], row["status"])
@@ -64,7 +48,7 @@ def test_every_request_gh_makes_is_a_row_with_its_account_url_status_and_size(tm
 
 def test_a_403_row_keeps_retry_after_and_the_rate_limit_headers(tmp_path):
     log = _search(tmp_path, Failure(
-        _exchange(SEARCH_URL, status="403 Forbidden", headers=(
+        exchange(SEARCH_URL, status="403 Forbidden", headers=(
             "Retry-After: 60", "X-Ratelimit-Limit: 30", "X-Ratelimit-Remaining: 0",
             "X-Ratelimit-Reset: 1792559472", "X-Ratelimit-Resource: search",
             "X-Ratelimit-Used: 30", "X-Github-Request-Id: 0000:1111"))
@@ -78,7 +62,7 @@ def test_a_403_row_keeps_retry_after_and_the_rate_limit_headers(tmp_path):
 
 
 def test_a_request_that_succeeds_leaves_the_rate_limit_columns_empty(tmp_path):
-    log = _search(tmp_path, Raw("[]", _exchange(SEARCH_URL,
+    log = _search(tmp_path, Raw("[]", exchange(SEARCH_URL,
                                                 headers=("X-Ratelimit-Remaining: 26",))))
 
     [row] = _rows(log)
@@ -86,7 +70,7 @@ def test_a_request_that_succeeds_leaves_the_rate_limit_columns_empty(tmp_path):
 
 
 def test_a_request_github_never_answered_has_no_status_or_size(tmp_path):
-    log = _search(tmp_path, Failure(_exchange(SEARCH_URL, status=None)
+    log = _search(tmp_path, Failure(exchange(SEARCH_URL, status=None)
                                     + 'Get "x": connection refused\n'))
 
     [row] = _rows(log)
@@ -95,7 +79,7 @@ def test_a_request_github_never_answered_has_no_status_or_size(tmp_path):
 
 def test_rows_from_later_calls_follow_the_first_under_one_header(tmp_path):
     log = tmp_path / "gh_calls.csv"
-    gh = ScriptedGh().always("search prs", Raw("[]", _exchange(SEARCH_URL)))
+    gh = ScriptedGh().always("search prs", Raw("[]", exchange(SEARCH_URL)))
     github = real_github(gh=gh, requests_log=log)
 
     github.search([REPO], "author")
@@ -107,7 +91,7 @@ def test_rows_from_later_calls_follow_the_first_under_one_header(tmp_path):
 def test_calls_that_start_a_log_at_once_write_one_header_between_them(tmp_path):
     for attempt in range(20):
         log = tmp_path / f"gh_calls_{attempt}.csv"
-        gh = ScriptedGh().always("search prs", Raw("[]", _exchange(SEARCH_URL)))
+        gh = ScriptedGh().always("search prs", Raw("[]", exchange(SEARCH_URL)))
         github = real_github(gh=gh, requests_log=log)
         together = threading.Barrier(8)
 
@@ -135,7 +119,7 @@ def test_gh_is_asked_for_its_debug_output(tmp_path):
 
 def test_a_refusal_carries_ghs_own_words_without_its_debug_output(tmp_path):
     gh = ScriptedGh().answer("graphql mergeStateStatus", Failure(
-        _exchange("https://api.github.com/graphql", "POST", status="404 Not Found")
+        exchange("https://api.github.com/graphql", "POST", status="404 Not Found")
         + "gh: Not Found (HTTP 404)"))
     log = tmp_path / "gh_calls.csv"
 
@@ -145,3 +129,49 @@ def test_a_refusal_carries_ghs_own_words_without_its_debug_output(tmp_path):
     assert "Request to" not in str(excinfo.value)
     assert "gh: Not Found (HTTP 404)" in str(excinfo.value)
     assert [row["status"] for row in _rows(log)] == ["404"]
+
+
+def _graphql_operations(tmp_path: Path, call) -> list[str]:
+    gh = ScriptedGh().always("graphql", Failure(
+        exchange(GRAPHQL_URL, "POST", status="502 Bad Gateway") + "gh: HTTP 502"))
+    log = tmp_path / "gh_calls.csv"
+    try:
+        call(real_github(gh=gh, requests_log=log))
+    except GhError:
+        pass
+    return [row["graphql_operation"] for row in _rows(log)]
+
+
+def test_the_graphql_operation_is_the_last_column(tmp_path):
+    log = _search(tmp_path, Raw("[]", exchange(SEARCH_URL)))
+
+    assert log.read_text().splitlines()[0].split(",")[-1] == "graphql_operation"
+
+
+def test_a_graphql_row_names_the_query_s_operation(tmp_path):
+    assert _graphql_operations(tmp_path, lambda github: github.pr_state(
+        a_pr(7, "acme/widgets"))) == ["PullRequestState"]
+
+
+def test_an_unnamed_graphql_row_names_its_first_fields(tmp_path):
+    assert _graphql_operations(tmp_path, lambda github: github.asked_to_review(REPO)) == [
+        "repository.pullRequests"]
+
+
+def test_an_unnamed_mutation_row_names_its_fields(tmp_path):
+    assert _graphql_operations(tmp_path, lambda github: github.set_resolved(
+        "PRRT_kwDOA", True)) == ["resolveReviewThread.thread"]
+
+
+def test_a_rest_row_names_no_graphql_operation(tmp_path):
+    [row] = _rows(_search(tmp_path, Raw("[]", exchange(SEARCH_URL))))
+
+    assert row["graphql_operation"] == ""
+
+
+def test_a_429_row_keeps_retry_after(tmp_path):
+    [row] = _rows(_search(tmp_path, Failure(
+        exchange(SEARCH_URL, status="429 Too Many Requests", headers=("Retry-After: 30",))
+        + "gh: HTTP 429\n")))
+
+    assert row["retry_after"] == "30"

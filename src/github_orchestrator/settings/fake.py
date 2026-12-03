@@ -33,6 +33,7 @@ def fake_settings(data_dir: Path, **config: Any) -> Settings:
         data_dir=data_dir,
         config_path=data_dir / "config.toml",
         config=OrchestratorConfig(**{**FAKE_CONFIG, **config}),
+        accounts_dir=data_dir / "accounts",
     )
 
 

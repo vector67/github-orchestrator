@@ -55,6 +55,11 @@ def _data_dir(env: Mapping[str, str], home: Path) -> Path:
     return resolve_data_dir(env, home)
 
 
+def _accounts_dir(env: Mapping[str, str], home: Path) -> Path:
+    beside = {name: value for name, value in env.items() if name != "GITHUB_ORCHESTRATOR_DATA_DIR"}
+    return resolve_data_dir(beside, home).with_name("github-orchestrator-accounts")
+
+
 def instance_name(config_path: Path, home: Path) -> str | None:
     if config_path.parent != home / INSTANCES_FOLDER or config_path.name == DEFAULT_CONFIG:
         return None
@@ -84,5 +89,6 @@ def load_settings(env: Mapping[str, str], home: Path) -> Settings:
         data_dir=_data_dir(env, home),
         config_path=config_path,
         config=config,
+        accounts_dir=_accounts_dir(env, home),
         problem=problem,
     )

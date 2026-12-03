@@ -69,7 +69,7 @@ All are in `<data dir>/logs/`. `github-orchestrator logs watcher|agent|service|a
 | `agent-manager.log` (+ rotations)       | every PR's manager in one file; `grep '#7]' agent-manager.log` is one PR's history                          |
 | `pr_managers/<owner>/<repo>/<N>.log`    | one manager's own output                                                                                    |
 | `server.log`                            | the hub and boards: failed board actions, refused requests, browser errors                                  |
-| `gh_calls.csv`                          | every `gh` request, with status and rate-limit headers on a 403                                             |
+| `gh_calls.csv`                          | every `gh` request, with status, rate-limit headers on a 403 or 429, and the GraphQL operation             |
 | `launchd.log`                           | the service's stdout and stderr: a watcher that died before it could log                                    |
 
 Every log but `launchd.log` stamps each line in ISO 8601 with its UTC offset. When you filter by time, match the stamp at the start of the line: a traceback's unstamped lines otherwise look new.
