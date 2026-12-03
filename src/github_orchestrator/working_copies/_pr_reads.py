@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from github_orchestrator.domain import Sha
@@ -44,10 +45,11 @@ class PrReads:
         self._diffs[worktree] = _Held(tips, diff)
         return diff
 
-    def line_count(self, worktree: str, sha: str, path: str) -> int | None:
+    def line_counts(self, worktree: str, sha: str,
+                    paths: Sequence[str]) -> dict[str, int | None]:
         held = self._diffs.get(worktree)
         if held is None or held.tips[0] != sha:
-            return _revisions.line_count(_revisions.blob(worktree, sha, path))
-        if path not in held.line_counts:
-            held.line_counts[path] = _revisions.line_count(_revisions.blob(worktree, sha, path))
-        return held.line_counts[path]
+            return _revisions.line_counts(worktree, sha, paths)
+        unknown = [path for path in paths if path not in held.line_counts]
+        held.line_counts.update(_revisions.line_counts(worktree, sha, unknown))
+        return {path: held.line_counts[path] for path in paths}

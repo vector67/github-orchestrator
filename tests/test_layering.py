@@ -596,7 +596,7 @@ PR_CHECKOUT_MEMBERS = frozenset({
 })
 REVISIONS_MEMBERS = frozenset({
     "origin_head", "local_head", "commit_message", "diff_files", "named_commit", "changes",
-    "pr_base", "pr_diff", "head_diff", "pr_commits", "has_commit", "blob", "line_count",
+    "pr_base", "pr_diff", "head_diff", "pr_commits", "has_commit", "blob", "line_counts",
 })
 THREAD_WORKSPACE_MEMBERS = frozenset({
     "path", "base_sha", "ensure", "pick", "head_sha", "descends", "branch_head", "progress", "drop",

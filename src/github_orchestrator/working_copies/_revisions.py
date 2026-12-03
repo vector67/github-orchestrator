@@ -1,6 +1,8 @@
 import logging
 import os
+import re
 import subprocess
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -10,6 +12,8 @@ from github_orchestrator.working_copies.interface import PrCommit
 log = logging.getLogger(__name__)
 
 REVISION_TIMEOUT = 30
+
+_FOUND = re.compile(rb"[0-9a-f]{40,64} (?P<kind>[a-z]+) (?P<size>\d+)")
 
 
 @dataclass(frozen=True)
@@ -60,6 +64,40 @@ def blob(worktree: str, sha: str, path: str) -> bytes | None:
 
 def line_count(content: bytes | None) -> int | None:
     return None if content is None else len(content.removesuffix(b"\n").split(b"\n"))
+
+
+def line_counts(worktree: str, sha: str, paths: Sequence[str]) -> dict[str, int | None]:
+    if not paths or Sha.parse(sha) is None or not os.path.isdir(worktree):
+        return dict.fromkeys(paths)
+    asked = b"".join(f"{sha}:{path}".encode() + b"\0" for path in paths)
+    try:
+        shown = subprocess.run(
+            ["git", "--no-optional-locks", "-C", worktree, "cat-file", "--batch", "-Z"],
+            input=asked, capture_output=True, timeout=REVISION_TIMEOUT,
+            env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        log.warning("git cat-file --batch at %s in %s failed to run: %s", sha, worktree, exc)
+        return dict.fromkeys(paths)
+    if shown.returncode != 0:
+        return dict.fromkeys(paths)
+    return dict(zip(paths, _batched_line_counts(shown.stdout, len(paths)), strict=True))
+
+
+def _batched_line_counts(out: bytes, asked: int) -> list[int | None]:
+    counts: list[int | None] = []
+    at = 0
+    for _ in range(asked):
+        header_end = out.index(b"\0", at)
+        found = _FOUND.fullmatch(out[at:header_end])
+        at = header_end + 1
+        if found is None:
+            counts.append(None)
+            continue
+        size = int(found["size"])
+        counts.append(line_count(out[at:at + size]) if found["kind"] == b"blob" else None)
+        at += size + 1
+    return counts
 
 
 def commits_between(worktree: str, base: str, head: str) -> tuple[PrCommit, ...] | None:

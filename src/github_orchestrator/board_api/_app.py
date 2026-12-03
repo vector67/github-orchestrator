@@ -358,7 +358,7 @@ def read_pull_request_diff(request: Request, board: Serving,
                          f"merge base with {facts.base_branch or 'the default branch'}")
     return etag.answered(request, diff_of(
         str(diff.base), str(diff.head), diff.files,
-        lambda path: board.git.revisions.line_count(diff.head, path)))
+        lambda paths: board.git.revisions.line_counts(diff.head, paths)))
 
 
 @reads.get("/pull-request/commits", response_model=PullRequestCommits,
@@ -663,7 +663,7 @@ def read_worktree_diff(key: ThreadKey, board: Serving) -> Diff:
     if since is None or head is None or files is None:
         raise Refusal(500, ErrorCode.GIT_FAILED,
                       board.git.no_worktree() or f"git could not diff thread {key}'s worktree")
-    return diff_of(str(since), str(head), files, lambda path: None)
+    return diff_of(str(since), str(head), files, dict.fromkeys)
 
 
 @reads.get("/conversations/{key}/split-diff", response_model=Diff, tags=["conversations"],
@@ -689,7 +689,7 @@ def read_split_diff(key: ThreadKey, board: Serving) -> Diff:
                       or f"git could not diff {split.branch} against its merge base with "
                          f"{split.base}")
     return diff_of(str(diff.base), str(diff.head), diff.files,
-                   lambda path: board.git.revisions.line_count(diff.head, path))
+                   lambda paths: board.git.revisions.line_counts(diff.head, paths))
 
 
 @reads.get("/conversations/{key}/proposals/{proposal_id}",
@@ -732,7 +732,7 @@ def read_diff(base: Sha, head: Sha, request: Request, board: Serving,
         raise Refusal(500, ErrorCode.GIT_FAILED,
                       board.git.no_worktree() or f"git could not diff {base}..{head}")
     return etag.answered(request, diff_of(
-        base, head, files, lambda path: board.git.revisions.line_count(until, path)))
+        base, head, files, lambda paths: board.git.revisions.line_counts(until, paths)))
 
 
 def _diffed(board: Board, since: CommitSha, until: CommitSha,

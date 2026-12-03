@@ -3,7 +3,7 @@ import hashlib
 import itertools
 import threading
 import time
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -733,8 +733,9 @@ class FakeWorkingCopies:
             return None
         return PrDiff(Sha(base), Sha(head), files)
 
-    def _line_count(self, worktree: str, sha: str, path: str) -> int | None:
-        return line_count(self._blob(worktree, sha, path))
+    def _line_counts(self, worktree: str, sha: str,
+                     paths: Sequence[str]) -> dict[str, int | None]:
+        return {path: line_count(self._blob(worktree, sha, path)) for path in paths}
 
     def _authored_at(self, worktree: str, sha: str) -> datetime | None:
         resolved = self._rev(worktree, sha)
