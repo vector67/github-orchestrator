@@ -18,6 +18,32 @@ function beside(said: string): Said {
   return (detail) => (detail ? `${said}: ${detail}` : said);
 }
 
+const RATE_LIMITED = /rate limit|HTTP 429|submitted too quickly/i;
+const WAIT_FOR_GITHUB =
+  'we have encountered a GitHub rate limit, please wait a little while ' +
+  'before trying again';
+const WAIT_FOR_GITHUB_SENTENCE =
+  'We have encountered a GitHub rate limit, please wait a little while ' +
+  'before trying again.';
+const IN_THE_LOG = "The details are in the orchestrator's log.";
+
+function rateLimited(detail: string | null): boolean {
+  return RATE_LIMITED.test(detail ?? '');
+}
+
+export function plain(said: string, detail: string | null): string {
+  if (rateLimited(detail)) return WAIT_FOR_GITHUB_SENTENCE;
+  return detail ? `${said}. ${IN_THE_LOG}` : said;
+}
+
+function plainly(said: string): Said {
+  return (detail) => plain(said, detail);
+}
+
+function plainReason(said: string): Said {
+  return (detail) => (rateLimited(detail) ? WAIT_FOR_GITHUB : said);
+}
+
 const SAID: Record<Code, Said> = {
   'not-found':
     'The board no longer holds that; it may have closed. Reload the page ' +
@@ -79,8 +105,8 @@ const SAID: Record<Code, Said> = {
   'review-in-flight':
     'A review is already on its way to GitHub; wait for it to land.',
   'nothing-enrolled': 'That draft is not in your review.',
-  'git-failed': beside('git failed'),
-  'github-rejected': beside('GitHub refused it'),
+  'git-failed': plainly('git failed'),
+  'github-rejected': plainly('GitHub refused it'),
   'agents-disabled':
     'Agents are switched off on this board, so there is no agent to send ' +
     'this to.',
@@ -91,7 +117,7 @@ const SAID: Record<Code, Said> = {
     'address.',
   'watcher-starting':
     'The watcher has not finished its first look yet; try again in a moment.',
-  'watcher-failing': beside('The watcher is failing'),
+  'watcher-failing': plainly('The watcher is failing'),
   'not-watching': beside('The board watches nothing until its config is fixed'),
   'waiting-to-migrate':
     'Terminal sessions are open in folders the board needs to move; close ' +
@@ -102,7 +128,7 @@ const SAID: Record<Code, Said> = {
   'no-clean-up-asked':
     'Nothing is asking about that worktree any more: it is gone, or it was ' +
     'already allowed.',
-  'terminal-refused': beside('the system would not start it'),
+  'terminal-refused': plainly('the system would not start it'),
   'manager-down': "The manager is down, so your action can't be recorded.",
   'no-worktree':
     'This pull request has no worktree yet, since its manager has not started.',
@@ -151,7 +177,7 @@ const SAID: Record<Code, Said> = {
   'branch-unknown':
     "GitHub has not named the pull request's branch, so the worktree was " +
     'left as it is',
-  'fetch-failed': (detail) => `git could not fetch origin: ${detail ?? ''}`,
+  'fetch-failed': plainly('git could not fetch origin'),
   'reset-interrupted':
     'the reset was under way when the manager stopped, so how it ended is ' +
     'not known',
@@ -174,8 +200,7 @@ const SAID: Record<Code, Said> = {
   'untracked-in-the-way': (paths) =>
     `origin's branch adds ${paths ?? ''}, which the worktree holds ` +
     'untracked or ignored, so it was left as it is',
-  'reset-refused': (detail) =>
-    `git would not reset the worktree: ${detail ?? ''}`,
+  'reset-refused': plainly('git would not reset the worktree'),
   'server-error':
     "The board failed in a way it did not expect; the server's log has the " +
     'traceback.',
@@ -188,21 +213,21 @@ const REASONS: Record<ReasonCode, Said> = {
   withdrawn: 'it was stopped before it finished',
   'agent-declined': beside('the agent made no change'),
   'max-attempts': beside('the agent gave up'),
-  'agent-unavailable': beside('no agent could start'),
+  'agent-unavailable': plainReason('no agent could start'),
   conflict: beside('the fix would not apply cleanly'),
   'nothing-committed': 'the agent committed nothing',
-  'push-failed': beside('git could not push the fix'),
-  'reply-failed': beside('GitHub refused the reply'),
-  'file-failed': beside('the ticket was not filed'),
-  'open-failed': beside('the new pull request was not opened'),
+  'push-failed': plainReason('git could not push the fix'),
+  'reply-failed': plainReason('GitHub refused the reply'),
+  'file-failed': plainReason('the ticket was not filed'),
+  'open-failed': plainReason('the new pull request was not opened'),
   'comment-gone': 'the comment was deleted from GitHub',
-  'github-rejected': beside('GitHub refused it'),
-  'git-failed': beside('git failed'),
+  'github-rejected': plainReason('GitHub refused it'),
+  'git-failed': plainReason('git failed'),
   'anchor-not-in-diff': "that line is not in the pull request's diff",
   superseded: 'a newer request took its place',
   'worktree-missing': "no worktree holds the pull request's branch",
   'not-taken': 'the board did not take it, so it never ran',
-  'cut-failed': beside('the worktree could not be cut'),
+  'cut-failed': plainReason('the worktree could not be cut'),
 };
 
 export function reasonOf(one: {

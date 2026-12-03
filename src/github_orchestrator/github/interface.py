@@ -3,7 +3,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
 from pathlib import Path
-from typing import Literal, Protocol
+from typing import Protocol
 
 from github_orchestrator.domain import DescriptionMoved, Location, Pr, Repo, Side
 
@@ -14,9 +14,6 @@ _FAILED = frozenset({"failure", "cancelled", "timed_out", "action_required", "st
 
 class GhError(RuntimeError):
     pass
-
-
-Whose = Literal["author", "review-requested", "mentions"]
 
 
 class ReviewState(Enum):
@@ -164,6 +161,12 @@ class PullRequestState:
 
 
 @dataclass(frozen=True)
+class Mine:
+    authored: list[Pr]
+    review_requested: list[Pr]
+
+
+@dataclass(frozen=True)
 class Relevance:
     state: str | None
     viewer_did_author: bool
@@ -256,8 +259,10 @@ class SentReview:
 
 
 class PullRequests(Protocol):
-    def search(self, repos: Collection[Repo], whose: Whose, *,
-               updated_since: datetime | None = None) -> list[Pr]: ...
+    def search_mine(self, repos: Collection[Repo]) -> Mine: ...
+
+    def search_mentions(self, repos: Collection[Repo], *,
+                        updated_since: datetime | None = None) -> list[Pr]: ...
 
     def prefetch(self, prs: Sequence[Pr]) -> None: ...
 

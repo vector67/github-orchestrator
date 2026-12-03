@@ -1,3 +1,4 @@
+import logging
 from typing import Any
 
 from fastapi import FastAPI, Request, Response
@@ -10,6 +11,8 @@ from github_orchestrator.board_api._contract import (
     ErrorDetail,
     Errors,
 )
+
+log = logging.getLogger(__name__)
 
 NOT_FOUND = {"description": "No such thing on this pull request.",
              "model": Errors}
@@ -169,6 +172,7 @@ def _sentence(exc: RequestValidationError) -> str:
 async def _refused(request: Request, exc: Exception) -> Response:
     if not isinstance(exc, Refusal):
         raise exc
+    log.info("%s %s refused as %s: %s", request.method, request.url.path, exc.code.value, exc.detail)
     return refused(exc.status, exc.code, exc.detail, exc.headers)
 
 

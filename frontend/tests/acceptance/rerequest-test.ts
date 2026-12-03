@@ -1118,7 +1118,7 @@ module('Acceptance | re-request review', function (hooks) {
     assert
       .dom('[data-test-refusal]')
       .hasText(
-        'GitHub would not ask those reviewers: gh: Not Found (HTTP 404)',
+        "GitHub would not ask those reviewers. The details are in the orchestrator's log.",
       );
     assert.dom('[data-test-band-move]').hasText('Re-request review from carol');
   });

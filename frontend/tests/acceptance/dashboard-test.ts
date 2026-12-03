@@ -503,7 +503,7 @@ module('Acceptance | dashboard', function (hooks) {
     assert
       .dom('[data-test-notice]')
       .hasText(
-        'GitHub would not close the pull request: gh: Not Found (HTTP 404)',
+        "GitHub would not close the pull request. The details are in the orchestrator's log.",
       );
   });
 
@@ -2133,7 +2133,7 @@ module('Acceptance | dashboard', function (hooks) {
     assert
       .dom('[data-test-notice]')
       .hasText(
-        'GitHub would not reopen the pull request: gh: Not Found (HTTP 404)',
+        "GitHub would not reopen the pull request. The details are in the orchestrator's log.",
       );
   });
 

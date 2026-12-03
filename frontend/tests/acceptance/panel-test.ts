@@ -1641,9 +1641,7 @@ module('Acceptance | panel | a draft', function (hooks) {
 
     await visit(`/pr/o/r/7/conversations/${DRAFT}`);
 
-    assert
-      .dom('[data-test-notes]')
-      .hasText('Not posted: GitHub refused it: line must be part of the diff');
+    assert.dom('[data-test-notes]').hasText('Not posted: GitHub refused it');
   });
 
   test('a draft whose details have not arrived is not composed yet', async function (assert) {
