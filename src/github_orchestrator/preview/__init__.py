@@ -236,11 +236,24 @@ STOPPED_SILENT = Card(9000026, "PRRT_stopped_silent",
                       "a run that stopped without reporting, its last message kept",
                       "billing/window.py", 30)
 
+CUT_FAILED = Card(9000032, "PRRT_cut_failed",
+                  "a fix run whose thread worktree would not cut, waiting on you to try "
+                  "again, investigate or stop trying",
+                  "billing/totals.py", 7)
+CUT_INVESTIGATING = Card(9000033, "PRRT_cut_investigating",
+                         "an agent finding out why a thread worktree would not cut",
+                         "billing/totals.py", 19)
+CUT_INVESTIGATED = Card(9000034, "PRRT_cut_investigated",
+                        "a thread worktree that would not cut, under what the "
+                        "investigation found",
+                        "billing/totals.py", 31)
+
 AUTHOR_CARDS = (READY, REPLY_PROPOSED, TICKET_PROPOSED, REOPENED, DECLINED, ASSUMED_DONE, FAILED,
                 REMOVED, WORKING, QUEUED, IN_SESSION, REWORKING, REBASING, WAITING, DEFERRED,
                 REJECTED, LANDED, RESOLVED, PUSH_REJECTED, REPLY_REFUSED, TICKET_FILING,
                 TICKET_FILED, TICKET_UNFILED, ASKING, STOPPED_SILENT, SPLIT_PROPOSED,
-                SPLIT_TICKETED, SPLIT_LANDING, SPLIT_OPEN_FAILED, SPLIT_DONE)
+                SPLIT_TICKETED, SPLIT_LANDING, SPLIT_OPEN_FAILED, SPLIT_DONE, CUT_FAILED,
+                CUT_INVESTIGATING, CUT_INVESTIGATED)
 
 PR_AUTHOR = "mei"
 PR_AUTHOR_NAME = "Mei Placeholder"
@@ -685,6 +698,19 @@ class _Seeding:
         self.commit(card)
         self.conversations.tick(self.news, on_hold=False)
 
+    def cut_fails(self, card: Card) -> None:
+        folder = Path(self._worktree_of(READY)).parent
+        folder.chmod(0o555)
+        try:
+            self.open(card)
+            self.conversations.tick(self.news, on_hold=False)
+        finally:
+            folder.chmod(0o755)
+
+    def investigate(self, card: Card, *, stays: bool = False) -> None:
+        self.outside.agent_runs.script(RunOutcome(finishes=not stays))
+        self.ask(card, lambda conversation: conversation.investigate_cut())
+
     def _declining(self) -> Path:
         return _origin(Path(self.repo.worktree)) / "hooks" / "pre-receive"
 
@@ -726,6 +752,15 @@ def _author_board(seeding: _Seeding) -> None:
                     confidence_note="Callers in cli/billing.py may rely on the silent "
                                     "skip. Not verified.",
                     tests="unverified", agent_note="Renamed it and moved the guard up.")
+    for card in (CUT_FAILED, CUT_INVESTIGATING, CUT_INVESTIGATED):
+        seeding.cut_fails(card)
+    seeding.investigate(CUT_INVESTIGATED)
+    seeding.report(CUT_INVESTIGATED, lambda conversation: conversation.investigated(
+        "The folder the thread worktrees are cut in was read-only, so git could not "
+        "create the worktree there. Nothing else was wrong: no stale lock, no "
+        "leftover branch. I left the permissions alone, since someone may have set "
+        "them on purpose; give the folder write access back, then try cutting the "
+        "worktree again.", repaired=False))
     seeding.open(TICKET_PROPOSED)
     seeding.run()
     seeding.report(TICKET_PROPOSED, lambda conversation: conversation.not_a_fix(
@@ -851,6 +886,7 @@ def _author_board(seeding: _Seeding) -> None:
         note="Raise a typed error rather than the bare ValueError.",
         pointed=((REWORKING.path, REWORKING.line, "    return sorted(line_items, key=str)"),),
         include=("anna",)))
+    seeding.investigate(CUT_INVESTIGATING, stays=True)
     seeding.open(QUEUED)
 
 

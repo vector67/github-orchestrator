@@ -262,24 +262,29 @@ phase in `thread.ts` and the panel in `panel.ts`, with any value more than one
 place needs in `summaries.ts`.
 
 - **Phase.** A new phase, `cut failed`, when the conversation is `ready` and has
-  a `cut_failure`. Its row says "Could not cut a worktree".
+  a `cut_failure`. Its row says "Could not cut a worktree". **Done** (11cf82e3).
 - **The panel.** A banner titled **Could not cut a worktree**, saying what waits
   on it ("The fix run is waiting on it." or "Your session is waiting on it."),
   with git's words in the same machine block the landing failures use and the
   path and branch beneath. When there is an investigation to show, its note
   beneath, with "The agent repaired something and the board is cutting again."
-  when `retry_due`, or the reason it ended without a note.
+  when `retry_due`, or the reason it ended without a note. **Done** (e7dcbfc1).
 - **Buttons.** **Try cutting the worktree again** (primary), **Investigate**
   (secondary) and **Stop trying** (destructive, which asks first and says what
-  the conversation goes back to).
+  the conversation goes back to). **Done** (e7dcbfc1): keys `r`, `⇧I` and
+  `⇧X`, with Stop trying last; its dialog says the run is dropped or the
+  session not opened and that the thread goes back to where it stood before.
 - **Investigating.** While an `investigate-cut` run is queued or working, the
   row and the panel say "Investigating why the worktree could not be cut", and
-  the existing Stop offer stops it.
+  the existing Stop offer stops it. **Done** (row 11cf82e3, panel e7dcbfc1).
 - **After a repair.** The investigation's note stays on the panel while the
   newest fix operation is that investigation or the `try-cut-again` opened after
-  it.
+  it. **Done** (e7dcbfc1).
 - **Refusals.** Words for `cut-failed` and `no-cut-failure` beside the other
-  error codes.
+  error codes. **Done** (e7dcbfc1).
+- **The preview.** `make preview` seeds a failed cut, an investigation under
+  way and one that reported, each cut against a thread worktrees folder made
+  read-only for the cut. **Done** in step 5's last commit.
 
 ## Edge cases
 

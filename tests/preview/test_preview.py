@@ -97,6 +97,22 @@ def test_the_preview_seeds_a_thread_in_every_state_the_author_board_draws(
 
 
 @SHARES_A_SEEDED_BOARD
+def test_the_preview_seeds_a_failed_cut_an_investigation_under_way_and_one_that_reported(
+        seeded):
+    failed, investigating, investigated = (
+        seeded.get(f"/api/conversations/{card.key}").json()
+        for card in (preview.CUT_FAILED, preview.CUT_INVESTIGATING, preview.CUT_INVESTIGATED))
+
+    assert (failed["state"], failed["cut_failure"]["waiting"]) == ("ready", "run")
+    assert "Permission denied" in failed["cut_failure"]["failure"]
+    assert investigating["investigation"]["state"] in ("pending", "running")
+    assert investigating["cut_failure"] is not None
+    assert (investigated["state"], investigated["investigation"]["state"]) == (
+        "ready", "applied")
+    assert investigated["investigation"]["note"].startswith("The folder")
+
+
+@SHARES_A_SEEDED_BOARD
 def test_the_preview_seeds_a_reviewer_pr_in_every_state_a_reviewer_draws(
         reviewed):
     threads = reviewed.get("/api/conversations").json()["conversations"]
