@@ -21,7 +21,7 @@ export const DIFF_LOADING = 'Loading the diff…';
 
 const BIG_PULL_REQUEST = 100;
 
-const ROWS_PER_DRAW = 400;
+const ROWS_PER_DRAW = 100;
 
 export function loadingOf(changedFiles: number | null): string {
   if (changedFiles === null || changedFiles < BIG_PULL_REQUEST)
