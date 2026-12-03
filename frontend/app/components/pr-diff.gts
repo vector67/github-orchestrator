@@ -424,7 +424,10 @@ export default class PrDiff extends Component<PrDiffSignature> {
         </section>
       {{/each}}
       {{#if this.drawing}}
-        <p class="diff-placeholder" data-test-drawing>{{this.drawing}}</p>
+        <p
+          class="diff-placeholder diff-drawing"
+          data-test-drawing
+        >{{this.drawing}}</p>
       {{/if}}
     </div>
   </template>
