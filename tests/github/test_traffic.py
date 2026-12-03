@@ -25,7 +25,7 @@ def _search(tmp_path: Path, answer: Raw | Failure) -> Path:
     log = tmp_path / "gh_calls.csv"
     github = real_github(gh=ScriptedGh().answer("search prs", answer), requests_log=log)
     try:
-        github.search([REPO], "author")
+        github.search_mine([REPO])
     except GhError:
         pass
     return log
@@ -82,8 +82,8 @@ def test_rows_from_later_calls_follow_the_first_under_one_header(tmp_path):
     gh = ScriptedGh().always("search prs", Raw("[]", exchange(SEARCH_URL)))
     github = real_github(gh=gh, requests_log=log)
 
-    github.search([REPO], "author")
-    github.search([REPO], "author")
+    github.search_mine([REPO])
+    github.search_mine([REPO])
 
     assert len(_rows(log)) == 2
 
@@ -97,7 +97,7 @@ def test_calls_that_start_a_log_at_once_write_one_header_between_them(tmp_path):
 
         def call():
             together.wait()
-            github.search([REPO], "author")
+            github.search_mine([REPO])
 
         callers = [threading.Thread(target=call) for _ in range(8)]
         for caller in callers:
@@ -112,7 +112,7 @@ def test_calls_that_start_a_log_at_once_write_one_header_between_them(tmp_path):
 def test_gh_is_asked_for_its_debug_output(tmp_path):
     gh = ScriptedGh().answer("search prs", [])
 
-    real_github(gh=gh, requests_log=tmp_path / "gh_calls.csv").search([REPO], "author")
+    real_github(gh=gh, requests_log=tmp_path / "gh_calls.csv").search_mine([REPO])
 
     assert gh.environments[-1]["GH_DEBUG"] == "api"
 
