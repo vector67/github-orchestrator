@@ -199,6 +199,74 @@ export const RECORDED = {
    "unread": false,
    "updated_at": "2026-09-12T11:00:00Z"
   },
+  "cut failed": {
+   "anchor": {
+    "is_outdated": false,
+    "line": 42,
+    "original_commit": "a1b2c3d",
+    "original_line": 42,
+    "original_start_line": null,
+    "path": "src/foo.py",
+    "side": "RIGHT",
+    "start_line": null,
+    "start_side": null
+   },
+   "author_kind": "human",
+   "comments": [
+    {
+     "author": "anna",
+     "created_at": "2026-09-12T10:00:00Z",
+     "id": 1,
+     "reactions": [],
+     "review_state": "CHANGES_REQUESTED"
+    }
+   ],
+   "commit_check": null,
+   "created_at": "2026-09-12T11:00:00.000000Z",
+   "cut_failure": {
+    "branch": "orchestrator/thread/54/PRRT_a-1e",
+    "failure": "fatal: cannot lock ref 'refs/heads/orchestrator/thread/54/PRRT_a-1e': File exists",
+    "path": "/fake/thread-worktrees/acme/widgets/54/PRRT_a-1e",
+    "retry_due": false,
+    "waiting": "run"
+   },
+   "etag": "\"cut failed\"",
+   "gist": "rename the helper",
+   "github_node_id": "PRRT_a",
+   "github_removed": false,
+   "github_resolved": null,
+   "github_resolved_at": null,
+   "investigation": null,
+   "key": "PRRT_a",
+   "kind": "review",
+   "mention": false,
+   "opened_at": "2026-09-12T10:00:00Z",
+   "opened_by": "anna",
+   "operations": [
+    {
+     "attempts": 0,
+     "attempts_allowed": 3,
+     "id": "PRRT_a.1",
+     "kind": "first",
+     "lands": null,
+     "reason": "fatal: cannot lock ref 'refs/heads/orchestrator/thread/54/PRRT_a-1e': File exists",
+     "reason_code": "cut-failed",
+     "requested_at": "2026-09-12T11:00:00.000000Z",
+     "settled_at": "2026-09-12T11:00:00Z",
+     "state": "refused",
+     "steps_done": null,
+     "steps_total": null,
+     "ticket_key": null
+    }
+   ],
+   "question": null,
+   "record_state": "open",
+   "reopened": false,
+   "state": "ready",
+   "state_changed_at": "2026-09-12T11:00:00Z",
+   "unread": false,
+   "updated_at": "2026-09-12T11:00:00Z"
+  },
   "declined": {
    "anchor": {
     "is_outdated": false,

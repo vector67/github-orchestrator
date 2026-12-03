@@ -12,7 +12,12 @@ export const RUN_KINDS = [
   'retry',
   'start-session',
   'answer',
+  'try-cut-again',
 ] satisfies OperationKind[];
+
+export const INVESTIGATING = 'Investigating why the worktree could not be cut';
+
+export const COULD_NOT_CUT = 'Could not cut a worktree';
 
 const CLOSES = ['approve', 'reject', 'resolve', 'discard'];
 
@@ -64,6 +69,7 @@ export type Phase =
   | 'landing failed'
   | 'reply failed'
   | 'filing failed'
+  | 'cut failed'
   | 'waiting'
   | 'assumed-done'
   | 'not-mine'
@@ -100,6 +106,8 @@ export const PHASE_HINTS: Record<Phase, string> = {
   'reply failed': 'pushed, but posting the reply on GitHub failed',
   'filing failed':
     'accepted, but filing the ticket failed; nothing was posted to GitHub',
+  'cut failed':
+    'the thread’s worktree would not cut after three tries, so what needed it waits on you',
   waiting: 'their move; parked until the other side answers',
   'assumed-done': 'an agent read it as settled; only you can move it to Done',
   'not-mine': 'an agent read it as asking nothing of you',
@@ -211,6 +219,10 @@ export function worktreeAwaited(
   );
 }
 
+export function investigating(conversation: Conversation): boolean {
+  return outstanding(conversation)?.kind === 'investigate-cut';
+}
+
 export function agentHasRun(conversation: Conversation): boolean {
   return newestRun(conversation) !== undefined;
 }
@@ -285,6 +297,7 @@ function landingFailureOf(conversation: Conversation): Phase | undefined {
 }
 
 function readyPhase(conversation: Conversation): Phase {
+  if (conversation.cut_failure) return 'cut failed';
   if (conversation.github_removed) return 'removed';
   if (conversation.question) return 'asking';
   const failure = landingFailureOf(conversation);

@@ -813,7 +813,7 @@ function planOf(
   const run = runDropped(operations)
     ? undefined
     : newest(operations, RUN_KINDS);
-  const plan = live ?? run?.plan ?? [];
+  const plan = live ?? runningOf(run)?.plan ?? [];
   return plan.map((step) => ({
     text: step.text,
     file: step.file ?? '',
@@ -977,7 +977,10 @@ function workNotes(
     notes.push({ kind: 'progress', text: live.progress });
   }
   const run = newest(operations, RUN_KINDS);
-  const fix = run?.kind === 'start-session' ? undefined : run;
+  const fix =
+    run?.kind === 'start-session' || run?.kind === 'try-cut-again'
+      ? undefined
+      : run;
   if (run?.state === 'refused' && run.reason && phase !== 'assumed-done') {
     const attempt =
       phase === 'failed' && fix?.attempts && fix.attempts_allowed

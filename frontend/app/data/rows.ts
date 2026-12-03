@@ -1,5 +1,6 @@
 import type {
   Conversation,
+  CutWaiting,
   Operation,
   OperationSummary,
 } from 'frontend/data/api';
@@ -15,6 +16,8 @@ import {
 import {
   busy,
   confirmed,
+  INVESTIGATING,
+  investigating,
   newestOf,
   newestRun,
   outstanding,
@@ -96,6 +99,11 @@ const VERDICTS: Partial<Record<Phase, string>> = {
   'filing failed': 'filing failed',
 };
 
+const CUT_WAITS: Record<CutWaiting, string> = {
+  run: 'the fix run waits on it',
+  session: 'your session waits on it',
+};
+
 export function nameOf(
   login: string,
   names: Record<string, string | null>,
@@ -157,6 +165,7 @@ function authorMeta(
   if (conversation.reopened && (phase === 'queued' || phase === 'working')) {
     return sentence(`${who} replied`, 'agent re-running');
   }
+  if (investigating(conversation)) return INVESTIGATING;
   const word = VERDICTS[phase];
   if (word) return verdict(conversation, word);
   switch (phase) {
@@ -179,6 +188,11 @@ function authorMeta(
         : (SAID[phase] ?? '');
     case 'working':
       return sentence(who, 'running', total ? `${done}/${total}` : '');
+    case 'cut failed':
+      return sentence(
+        who,
+        CUT_WAITS[conversation.cut_failure?.waiting ?? 'run'],
+      );
     case 'answered':
     case 'assumed-done':
     case 'not-mine':

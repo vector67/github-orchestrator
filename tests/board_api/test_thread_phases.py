@@ -223,6 +223,14 @@ def marked_done():
     return _settled(_proposed(), "mark-done")
 
 
+def cut_failed():
+    board = _heard()
+    board.stage.working_copies.refuse_workspace(
+        KEY, "fatal: cannot lock ref 'refs/heads/orchestrator/thread/54/PRRT_a-1e': File exists")
+    drain(board.threads)
+    return board
+
+
 AUTHOR = {
     "queued": queued, "answered": answered, "working": working, "session": session, "rework": rework,
     "landing": landing, "rebasing": rebasing, "proposed": proposed_, "asking": asking,
@@ -230,7 +238,7 @@ AUTHOR = {
     "push failed": push_failed, "reply failed": reply_failed,
     "filing": filing, "filing failed": filing_failed, "waiting": waiting,
     "deferred": deferred, "landed": landed, "rejected": rejected, "resolved": resolved,
-    "marked done": marked_done,
+    "marked done": marked_done, "cut failed": cut_failed,
     "draft": lambda: draft(is_author=True), "enrolled": lambda: enrolled(is_author=True),
     "discarded": lambda: discarded(is_author=True),
 }

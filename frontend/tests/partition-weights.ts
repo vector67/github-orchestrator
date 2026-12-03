@@ -4,6 +4,7 @@ export const WEIGHTS: Record<string, number> = {
   './acceptance/code-context-test.ts': 285,
   './acceptance/comment-markdown-test.ts': 332,
   './acceptance/counts-test.ts': 120,
+  './acceptance/cut-failure-test.ts': 200,
   './acceptance/dashboard-test.ts': 1025,
   './acceptance/decide-test.ts': 207,
   './acceptance/defer-test.ts': 188,

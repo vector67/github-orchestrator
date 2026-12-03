@@ -1,5 +1,10 @@
 import type { Conversation, ConversationState } from 'frontend/data/api';
-import { closedBy, phaseOf, type Phase } from 'frontend/data/thread';
+import {
+  closedBy,
+  COULD_NOT_CUT,
+  phaseOf,
+  type Phase,
+} from 'frontend/data/thread';
 
 export type Role = 'author' | 'reviewer';
 
@@ -86,7 +91,7 @@ const REVIEWER_LABELS: Record<string, string> = {
 const AUTHOR_HINTS: Record<string, string> = {
   ready: 'The agent proposed a fix; accept it, send it back or turn it down',
   attention:
-    'Yours, with no fix to accept: the agent skipped or failed, a push, reply or filing failed, or someone answered',
+    'Yours, with no fix to accept: the agent skipped or failed, a worktree would not cut, a push, reply or filing failed, or someone answered',
   review:
     'Drafts in the review you send from the strip; nothing posts until you send it',
   drafts: 'Comments you wrote here that are not on GitHub yet',
@@ -151,6 +156,7 @@ const ALERTS: Partial<Record<Phase, string>> = {
   'landing failed': 'Did not land',
   'reply failed': 'Reply failed',
   'filing failed': 'Filing failed',
+  'cut failed': COULD_NOT_CUT,
   removed: 'Comment removed',
 };
 
