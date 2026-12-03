@@ -305,7 +305,7 @@ def _session_waiting(effect: OpenSession) -> SessionWaiting:
                           steer=effect.steer, skipped=effect.skipped, brief=effect.brief)
 
 
-def _cut_outcome(ports: Ports, conversation: Conversation,
+def cut_outcome(ports: Ports, conversation: Conversation,
                  following: Effect | None) -> Change:
     cut = thread_workspace(ports, conversation).ensure()
     if cut.workspace is not None:
@@ -427,7 +427,7 @@ def _drive(ports: Ports, outcome: Accepted | Refused | Deferred,
         yielded = False
         for index, effect in enumerate(asked_for):
             if isinstance(effect, CutWorkspace):
-                cut = _cut_outcome(ports, conversation, next(iter(asked_for[index + 1:]), None))
+                cut = cut_outcome(ports, conversation, next(iter(asked_for[index + 1:]), None))
                 outcome = apply(conversation, cut, ports.clock.now())
                 if not isinstance(cut, WorkspaceCut) or not isinstance(outcome, Accepted):
                     return _Pass(outcome, True, saved)

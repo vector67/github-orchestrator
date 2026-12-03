@@ -4,7 +4,7 @@ from github_orchestrator.conversation._application.ports import (
     Ports,
     thread_workspace,
 )
-from github_orchestrator.conversation._application.runner import run
+from github_orchestrator.conversation._application.runner import cut_outcome, run
 from github_orchestrator.conversation._domain.change import Change
 from github_orchestrator.conversation._domain.conversation import (
     DEFERRED,
@@ -19,7 +19,6 @@ from github_orchestrator.conversation._domain.conversation import (
     Conversation,
 )
 from github_orchestrator.conversation._domain.events import (
-    CutFailed,
     Rebase,
     RunExited,
     RunLost,
@@ -192,26 +191,15 @@ class Runs:
             conversation = update.conversation
             if conversation is None:
                 return False
-            cut = thread_workspace(ports, conversation).ensure()
-            if cut.workspace is None and cut.awaits_pr_worktree:
-                log.warning("thread runs %s: no PR worktree to cut %s from, "
-                            "so its run waits: %s", pr, key, cut.failure)
-                if conversation.fix.waits_on != cut.failure:
-                    update.conversation = run(ports, conversation,
-                                              RunWaits(reason=cut.failure)).conversation
+            cut = cut_outcome(ports, conversation, None)
+            if not isinstance(cut, WorkspaceCut):
+                log.warning("thread runs %s: no worktree was cut for %s: %s", pr, key, cut)
+            if isinstance(cut, RunWaits) and conversation.fix.waits_on == cut.reason:
                 return False
-            if cut.workspace is None:
-                log.warning("thread runs %s: could not cut a worktree for %s: %s",
-                            pr, key, cut.failure)
-                update.conversation = run(ports, conversation,
-                                          CutFailed(failure=cut.failure, path=cut.path,
-                                                    branch=cut.branch)).conversation
-                return False
-            outcome = run(ports, conversation,
-                          WorkspaceCut(base_sha=cut.workspace.base_sha))
+            outcome = run(ports, conversation, cut)
             if outcome.conversation != conversation:
                 update.conversation = outcome.conversation
-            return True
+            return isinstance(cut, WorkspaceCut)
 
     def _wake_reason(self, pr: Pr, wake_on: str | None,
                      ports: Ports) -> str | None:
