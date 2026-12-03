@@ -56,6 +56,8 @@ def _sent(ports: Ports, review: Review) -> Review:
         if head is None:
             return _refused(review, "the pull request has no head to post "
                                     "against", keys, at)
+        for key in keys:
+            ports.records.posting(key)
         try:
             posted = ports.github.post_review(review.verdict, review.body,
                                               drafts, head)

@@ -1,4 +1,5 @@
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
@@ -45,6 +46,14 @@ def thread_snapshot(
 
 
 @dataclass(frozen=True)
+class PostedSoFar:
+    reply_ids: frozenset[int]
+    comment_keys: frozenset[str]
+    threads_going_out: frozenset[str]
+    new_thread_going_out: bool
+
+
+@dataclass(frozen=True)
 class ThreadPoll:
     active: list[ActiveThread]
     stale: list[FetchedThread]
@@ -61,30 +70,43 @@ def poll_threads(
     bot_login: str,
     old_snapshot: dict[str, Any] | None,
     cutoff_iso: str | None,
-    posted_reply_ids: frozenset[int] = frozenset(),
-    posted_comment_keys: frozenset[str] = frozenset(),
+    posted: Callable[[], PostedSoFar],
 ) -> ThreadPoll:
+    unchanged = ThreadPoll(active=[], stale=[], open_review_threads=[],
+                           snapshot=old_snapshot, unresolved_count=None, fetched=None)
     try:
         threads = fetch_threads(github, pr)
     except Exception:
         log.exception("Thread fetch failed for %s; skipping comment processing",
                       pr)
-        return ThreadPoll(active=[], stale=[], open_review_threads=[],
-                          snapshot=old_snapshot, unresolved_count=None, fetched=None)
+        return unchanged
+    so_far = posted()
+    if so_far.new_thread_going_out:
+        log.info("A comment is going out on %s; reading its threads on the next poll", pr)
+        return unchanged
+    held = so_far.threads_going_out
+    if held:
+        log.info("A reply is going out on %s; reading %s on the next poll",
+                 pr, ", ".join(sorted(held)))
 
     changes = diff_threads(
         old_snapshot, threads,
-        posted_reply_ids=posted_reply_ids,
+        posted_reply_ids=so_far.reply_ids,
         cutoff_iso=cutoff_iso,
-        posted_comment_keys=posted_comment_keys,
+        posted_comment_keys=so_far.comment_keys,
         bot_login=bot_login,
+        held=held,
     )
+    snapshot = thread_snapshot([t for t in threads if t.key not in held],
+                               cutoff_iso=cutoff_iso)
+    snapshot.update({key: entry for key, entry in (old_snapshot or {}).items()
+                     if key in held})
     return ThreadPoll(
         active=changes["active"],
         stale=changes["stale"],
         open_review_threads=open_review_threads(threads, bot_login=bot_login,
                                                 cutoff_iso=cutoff_iso),
-        snapshot=thread_snapshot(threads, cutoff_iso=cutoff_iso),
+        snapshot=snapshot,
         unresolved_count=sum(1 for t in threads
                              if t.kind == KIND_REVIEW and not t.is_resolved),
         fetched=threads,

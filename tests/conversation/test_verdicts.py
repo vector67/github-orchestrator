@@ -1,5 +1,7 @@
 import json
+from collections.abc import Callable
 from datetime import timedelta
+from typing import Any
 
 from github_orchestrator.agent_runs.fake import HeldVerdicts, VerdictAsked
 from github_orchestrator.change_detection import Poll
@@ -12,6 +14,7 @@ from github_orchestrator.github import (
     Thread,
     ThreadComment,
 )
+from github_orchestrator.github.fake import FakeGitHub
 from github_orchestrator.notifications.fake import FakeNotifications
 from github_orchestrator.pr_processes.fake import FakePrProcesses
 from tests.builders import a_pr
@@ -42,12 +45,24 @@ def _review_body(key, comment):
                   comments=(comment,))
 
 
+class PolledMidReply(FakeGitHub):
+    def __init__(self) -> None:
+        super().__init__()
+        self.poll_during_reply: Callable[[], Any] = lambda: None
+        self.polled: Any = None
+
+    def reply_to_thread(self, key, body):
+        replied = super().reply_to_thread(key, body)
+        self.polled = self.poll_during_reply()
+        return replied
+
+
 class Board:
-    def __init__(self, settings, *threads, body="", author=AUTHOR):
+    def __init__(self, settings, *threads, body="", author=AUTHOR, github=None):
         self.agent_runs = HeldVerdicts(FakePrProcesses())
         self.later = timedelta(0)
         ticking = ticking_clock()
-        self.here = world(settings, agent_runs=self.agent_runs,
+        self.here = world(settings, agent_runs=self.agent_runs, github=github,
                           clock=lambda: ticking() + self.later)
         self.state = PullRequestState(author=author, body=body)
         self.here.github.add_pr(THE_PR, self.state)
@@ -191,6 +206,25 @@ def test_a_reply_from_the_board_parks_the_thread_without_asking_for_a_verdict(se
 
     assert board.get("PRRT_one").standing is ConversationState.WAITING
     assert len(board.agent_runs.verdicts_asked()) == 1
+
+
+def test_a_reply_from_the_board_stays_parked_when_a_poll_lands_before_it_is_saved(settings):
+    github = PolledMidReply()
+    board = Board(settings, _review_thread("PRRT_one", _said(1, "ben", "rename this")),
+                  github=github).heard()
+    board.agent_runs.give("my-move")
+    github.poll_during_reply = lambda: board.manager.poll(board.state)
+
+    with board.manager.editing("PRRT_one") as editable:
+        editable.reply("which helper?")
+    board.manager.tick(FakeNotifications(), on_hold=False)
+    github.polled.commit()
+    if github.polled.activity is not None:
+        board.manager.absorb(github.polled.activity)
+    board.heard()
+
+    held = board.get("PRRT_one")
+    assert (held.standing, held.reopened) == (ConversationState.WAITING, False)
 
 
 def test_a_colleagues_comment_after_a_reply_from_the_board_asks_for_a_verdict(settings):
