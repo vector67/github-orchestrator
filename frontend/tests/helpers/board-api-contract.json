@@ -9870,6 +9870,7 @@
   "WallGroup": {
    "enum": [
     "needs-you",
+    "drafts",
     "agent-working",
     "waiting-on-others",
     "parked"

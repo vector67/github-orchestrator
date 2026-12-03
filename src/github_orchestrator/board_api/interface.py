@@ -30,10 +30,12 @@ from github_orchestrator.domain import (
 class WallGroup(StrEnum):
     """Who moves next on a pull request, the wall's groups in the order the
     wall shows them: you (your drafts too when they hold something to decide),
-    an agent, someone else (a reviewer, the author, CI or the first poll), or
-    nobody while it is parked (on hold, or a draft with nothing to do)."""
+    your own drafts with nothing to decide, an agent, someone else (a
+    reviewer, the author, CI or the first poll), or nobody while it is parked
+    (on hold)."""
 
     NEEDS_YOU = "needs-you"
+    DRAFTS = "drafts"
     AGENT_WORKING = "agent-working"
     WAITING_ON_OTHERS = "waiting-on-others"
     PARKED = "parked"

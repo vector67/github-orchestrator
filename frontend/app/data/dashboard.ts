@@ -1383,6 +1383,7 @@ export type Square = 'ready' | 'draft' | 'work' | 'wait' | 'alarm' | 'park';
 
 const SQUARES: Record<WallGroup, Square> = {
   'needs-you': 'ready',
+  drafts: 'draft',
   'agent-working': 'work',
   'waiting-on-others': 'wait',
   parked: 'park',
@@ -1504,11 +1505,9 @@ export function dashboardOf(
   const square =
     shown.drawn.frozen || shown.flags?.agent_settings
       ? 'alarm'
-      : next.group === 'parked' && next.muted
-        ? 'draft'
-        : next.group
-          ? SQUARES[next.group]
-          : 'park';
+      : next.group
+        ? SQUARES[next.group]
+        : 'park';
   const action = actionOf(shown, next, names);
   const move = moveOf(shown, summaries, names);
   const since = sinceOf(shown);

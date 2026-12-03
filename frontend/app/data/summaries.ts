@@ -989,7 +989,7 @@ function onTop(state: Move | null, board: Board): Move {
 
 function wallGroupOf(code: Move, muted: boolean): WallGroup | null {
   if (code in GROUPS) return GROUPS[code] ?? null;
-  if (muted && !DRAFT_DECISIONS.includes(code)) return 'parked';
+  if (muted && !DRAFT_DECISIONS.includes(code)) return 'drafts';
   return WAITING.includes(code) ? 'waiting-on-others' : 'needs-you';
 }
 
@@ -1631,7 +1631,6 @@ export interface SummaryTab {
   witnesses: WitnessProgress[];
   witnessesDone: number;
   witnessCount: number;
-  exitStatus: number | null;
   reason: string | null;
   calls: number | null;
   markdown: string | null;
@@ -1712,7 +1711,6 @@ function summaryTabBuilt(
     witnesses: summary.witnesses,
     witnessesDone: summary.witnesses.filter((one) => one.done).length,
     witnessCount: summary.agents ?? 0,
-    exitStatus: summary.exit_status,
     reason: reasonOf(state, summary.stderr),
     calls: calls === undefined ? null : Number(calls),
     markdown: summary.markdown,

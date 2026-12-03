@@ -24,7 +24,7 @@ REPO = "acme/widgets"
 SECOND = a_pr(54, REPO)
 THIRD = a_pr(55, REPO)
 
-GROUPS = ["needs-you", "agent-working", "waiting-on-others", "parked"]
+GROUPS = ["needs-you", "drafts", "agent-working", "waiting-on-others", "parked"]
 
 
 def snapshot(pr, **fields):
