@@ -129,6 +129,63 @@ def test_the_reconcile_prompt_names_the_landed_fix_it_must_carry_onto_origin(
     assert "--landed-sha" in prompt
 
 
+GIT_SAID = ("fatal: cannot lock ref 'refs/heads/orchestrator/thread/7/PRRT_1-foo': "
+            "Unable to create '.git/refs/heads/orchestrator/thread/7/PRRT_1-foo.lock': "
+            "File exists.")
+THREAD_WORKTREE = "/data/thread-worktrees/acme/widgets/7/PRRT_1-foo"
+THREAD_BRANCH = "orchestrator/thread/7/PRRT_1-foo"
+
+
+def _investigating(runs, claude, worktree):
+    return _ran(runs, claude, runs.investigate_cut(_fix(
+        worktree, cut_failure=GIT_SAID, thread_worktree=THREAD_WORKTREE,
+        thread_branch=THREAD_BRANCH, pr_branch="fix-the-widget")))
+
+
+def test_the_investigate_prompt_reports_through_commands_that_name_the_flags_the_cli_requires(
+        runs, claude, worktree):
+    prompt = _investigating(runs, claude, worktree)
+    found = invocations(prompt)
+
+    assert sorted(verb for verb, _ in found) == ["fail", "investigated", "list"]
+    for verb, flags in found:
+        assert_the_cli_takes(verb, flags)
+    assert "[--repaired]" in _line_with(prompt, "thread investigated")
+
+
+def test_the_investigate_prompt_names_the_failed_cut_and_the_checkout_it_runs_in(
+        runs, claude, worktree):
+    prompt = _investigating(runs, claude, worktree)
+
+    for named in (GIT_SAID, THREAD_WORKTREE, THREAD_BRANCH, worktree, "three times",
+                  "git worktree add", "git worktree list --porcelain", "locked"):
+        assert named in prompt, named
+    assert prompt.index(GIT_SAID) < prompt.index("git worktree list --porcelain")
+
+
+def test_the_investigate_prompt_leaves_the_pr_branch_and_other_threads_alone(
+        runs, claude, worktree):
+    prompt = _investigating(runs, claude, worktree)
+
+    assert "Do not push" in prompt
+    assert "fix-the-widget" in prompt
+    assert "another thread's worktree" in prompt
+
+
+def test_the_investigate_prompt_reports_once_after_the_repair_is_checked(runs, claude, worktree):
+    prompt = _investigating(runs, claude, worktree)
+
+    assert "Report once, at the end" in prompt
+    assert "check that it took" in prompt
+
+
+def test_the_investigate_prompt_names_no_one_agents_paths_or_tools(runs, claude, worktree):
+    prompt = _investigating(runs, claude, worktree).lower()
+
+    for agent_only in ("claude", "codex", ".agents", "skill", "subagent", "mcp"):
+        assert agent_only not in prompt, agent_only
+
+
 def _every(runs, claude, worktree):
     return [_fixed(runs, claude, worktree), _rebased(runs, claude, worktree),
             _reworked(runs, claude, worktree, note="do it again")]

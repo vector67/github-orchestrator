@@ -130,7 +130,23 @@ THREAD_RUNS = [
     pytest.param(lambda runs, fix: runs.fix(fix), id="fix"),
     pytest.param(lambda runs, fix: runs.carry_on_thread(fix), id="carry-on"),
     pytest.param(lambda runs, fix: runs.answer_thread(fix), id="answer"),
+    pytest.param(lambda runs, fix: runs.investigate_cut(fix), id="investigate-cut"),
 ]
+
+
+def test_an_investigate_run_starts_claude_in_the_pr_checkout_on_the_prompt(
+        runs, claude, tmp_path):
+    fix = ThreadFix(pr=THE_PR, key="2313088871", worktree=str(tmp_path), author="octocat",
+                    path="src/foo.py", line=4, body="rename this",
+                    cut_failure="fatal: cannot lock ref", thread_worktree="/data/wt",
+                    thread_branch="orchestrator/thread/7/x")
+
+    finish(runs.investigate_cut(fix))
+
+    [spawned] = claude.spawned
+    assert spawned.cwd == str(tmp_path)
+    [prompt] = claude.prompts
+    assert "fatal: cannot lock ref" in prompt
 
 
 @pytest.mark.parametrize("started", THREAD_RUNS)

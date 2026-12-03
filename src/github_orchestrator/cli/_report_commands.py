@@ -20,6 +20,7 @@ _REQUIRED = {
     "filed": frozenset({"--pr", "--thread-id", "--key", "--url"}),
     "opened": frozenset({"--pr", "--thread-id", "--url"}),
     "reconciled": frozenset({"--pr", "--thread-id", "--note"}),
+    "investigated": frozenset({"--pr", "--thread-id", "--note"}),
     "list": frozenset({"--pr"}),
     "draft": frozenset({"--pr", "--path", "--line", "--body-file"}),
 }
@@ -98,6 +99,9 @@ class CliReportCommands:
     def reconciled(self, pr: Pr, key: str, *, note: str, landed_sha: str) -> str:
         return self._command("reconciled", pr, key, [("--note", note),
                                                      ("--landed-sha", landed_sha)])
+
+    def investigated(self, pr: Pr, key: str, *, note: str) -> str:
+        return f"{self._command('investigated', pr, key, [('--note', note)])} [--repaired]"
 
     def listing(self, pr: Pr) -> str:
         return self._command("list", pr, None, [])

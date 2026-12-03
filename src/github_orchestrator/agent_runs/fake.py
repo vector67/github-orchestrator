@@ -136,6 +136,11 @@ class Reconciling:
 
 
 @dataclass(frozen=True)
+class InvestigatingCut:
+    fix: ThreadFix
+
+
+@dataclass(frozen=True)
 class Session:
     fix: ThreadFix
     steer: str | None
@@ -144,7 +149,7 @@ class Session:
 
 Work = (Reviewing | Rereviewing | FixingCheck | Rebasing | CarryingOn | FixingThread | RebasingFix
         | Reworking | CarryingOnThread | AnsweringThread | FilingTicket | OpeningPr
-        | Reconciling)
+        | Reconciling | InvestigatingCut)
 
 
 @dataclass(frozen=True)
@@ -419,6 +424,9 @@ class FakeAgentRuns:
 
     def reconcile(self, fix: ThreadFix) -> FakeRun | str:
         return self._fix_thread(fix, Reconciling(fix))
+
+    def investigate_cut(self, fix: ThreadFix) -> FakeRun | str:
+        return self._fix_thread(fix, InvestigatingCut(fix))
 
     def open_session(self, fix: ThreadFix, steer: str | None) -> str | None:
         refused = open_session_in(self.pr_processes, fix.pr, fix.worktree, ["claude"],

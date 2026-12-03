@@ -173,7 +173,8 @@ board the same way from a Codex run as from a Claude run.
 4. **Operation kinds.** `try-cut-again`, `stop-trying` and `investigate-cut`
    (the verb and the run kind). `Operation` gains `repaired: bool` for the
    investigation's report; its note is the operation's `text`. `try-cut-again`
-   and `stop-trying`: **Done** (93c112fc).
+   and `stop-trying`: **Done** (93c112fc). `investigate-cut` and `repaired`:
+   **Done** (c502d613).
 5. **Codes.** `ReasonCode.CUT_FAILED` (`cut-failed`) on the operation the cut
    failed under. `ErrorCode.CUT_FAILED` (`cut-failed`) for a verb that needs a
    fix while the cut has failed, and `ErrorCode.NO_CUT_FAILURE`
@@ -213,7 +214,7 @@ release, which has no answer for that fix state; releases are not downgraded.
   `back_to` with `(CutWorkspace(), OpenSession(...))`. `StopTrying` returns the
   fix per section 4. `InvestigateCut` queues an `investigate-cut` run and keeps
   the `CutFailure`. `ReportInvestigated(note, repaired)` returns the fix to
-  `cut_failed`, setting `retry_due` when repaired. A Fail, RunExited,
+  `cut_failed`, setting `retry_due` when repaired (**Done**, c502d613). A Fail, RunExited,
   RunTimedOut, RunRefused or Stop on an `investigate-cut` run returns it to
   `cut_failed`. `queued_from` is stamped once in `apply`, beside `_remembered`,
   whenever a fix moves into `queued` from a state other than `queued`, `running`
@@ -225,7 +226,8 @@ release, which has no answer for that fix state; releases are not downgraded.
   board's own. The `investigate-cut` operation settles `applied` with the note
   and `repaired` on a report, and `refused` with the reason otherwise, the way
   `_settle_the_reconcile` settles a reconcile. `try-cut-again` as a fix
-  operation: **Done** (93c112fc).
+  operation: **Done** (93c112fc). `investigate-cut` settling `applied` on a
+  report: **Done** (c502d613).
 - **Verbs.** `try-cut-again`, `stop-trying` and `investigate-cut` follow every
   other verb: `EditableConversation` methods, an `Intent` decision, the drain's
   `_command`, and `POST /conversations/{key}/operations:try-cut-again`,
@@ -237,12 +239,14 @@ release, which has no answer for that fix state; releases are not downgraded.
   `thread_branch`; `ThreadWork.investigate_cut` runs `investigate_cut_prompt` in
   the PR checkout; `ReportCommands.investigated` and the CLI's
   `thread investigated` reach `EditableConversation.investigated(note, repaired)`.
+  **Done** (c502d613 for the report, step 3's last commit for the brief and prompt).
 - **Contract.** `Conversation` gains `cut_failure` (`failure`, `path`,
   `branch`, `waiting`: `run` or `session`, `retry_due`; **Done** in step 1) and `investigation` (the
   newest `investigate-cut` operation: its id, state, note, `repaired`, reason
   and `settled_at`), both null where there is none. The operation union gains
   `InvestigateCutOperation` (`failure`, `note`, `repaired`) and envelope-only
-  `TryCutAgainOperation` and `StopTryingOperation` (**Done**, 93c112fc). `make contract` regenerates
+  `TryCutAgainOperation` and `StopTryingOperation` (**Done**, 93c112fc;
+  `InvestigateCutOperation` **Done**, c502d613). `make contract` regenerates
   the front end's copy.
 
 ## Front end

@@ -70,6 +70,7 @@ class ThreadAgents:
         ticket = (fix.ticket if fix.kind == ProposalKind.TICKET
                   else fix.ticket or split.ticket if split is not None else None)
         existing = None if split is None else split.existing_ticket
+        cut = fix.cut_failure
         return ThreadFix(
             pr=self.pr, key=conversation.key, worktree=worktree,
             author=conversation.author, path=conversation.path, line=conversation.line,
@@ -113,6 +114,9 @@ class ThreadAgents:
             reviewing=conversation.role == ROLE_REVIEWER,
             pr_author=self.account,
             said_elsewhere=self._said_elsewhere(conversation),
+            cut_failure=None if cut is None else cut.failure,
+            thread_worktree=None if cut is None else cut.path,
+            thread_branch=None if cut is None else cut.branch,
         )
 
     def _said_elsewhere(self, conversation: Conversation) -> tuple[FixComment, ...]:
@@ -145,6 +149,8 @@ class ThreadAgents:
             run = self.thread_work.open_pr(asked)
         elif kind == OperationKind.RECONCILE:
             run = self.thread_work.reconcile(asked)
+        elif kind == OperationKind.INVESTIGATE_CUT:
+            run = self.thread_work.investigate_cut(asked)
         else:
             run = self.thread_work.fix(asked)
         if isinstance(run, str):

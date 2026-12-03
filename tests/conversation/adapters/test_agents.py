@@ -1,8 +1,11 @@
+import json
+
 import pytest
 
 from github_orchestrator.agent_runs.fake import (
     FakeAgentRuns,
     FixingThread,
+    InvestigatingCut,
     Outcome,
 )
 from github_orchestrator.conversation import (
@@ -105,6 +108,33 @@ def test_runs_are_kept_per_thread(settings):
     assert sorted(started.worktree for started in here.agent_runs.started) == sorted(
         copies.thread_checkout(THE_PR, key) for key in (KEY, "PRRT_2"))
     assert len(threads.counts().live) == 2
+
+
+GIT_SAID = "fatal: cannot lock ref 'refs/heads/orchestrator/thread/7/PRRT_1-foo'"
+THREAD_WORKTREE = "/fake/thread-worktrees/acme/widgets/7/PRRT_1-foo"
+THREAD_BRANCH = "orchestrator/thread/7/PRRT_1-foo"
+
+
+def _queued_investigation(here):
+    records = here.thread_records.of(THE_PR)
+    document = json.loads(records.load("json", KEY))
+    document.update(fix_state="queued", run_kind="investigate-cut", cut_failure={
+        "failure": GIT_SAID, "path": THREAD_WORKTREE, "branch": THREAD_BRANCH,
+        "back_to": "absent", "run": None, "session": None, "retry_due": False})
+    records.save("json", KEY, json.dumps(document).encode())
+
+
+def test_an_investigate_run_is_briefed_with_the_cut_that_failed(settings):
+    here, threads = _heard(settings)
+    _queued_investigation(here)
+    here.agent_runs.script(Outcome(finishes=False))
+
+    threads.tick(FakeNotifications(), on_hold=False)
+
+    work = _work(here)
+    assert isinstance(work, InvestigatingCut)
+    assert (work.fix.cut_failure, work.fix.thread_worktree, work.fix.thread_branch) == (
+        GIT_SAID, THREAD_WORKTREE, THREAD_BRANCH)
 
 
 class _Refusing(FakeAgentRuns):

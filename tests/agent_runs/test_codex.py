@@ -219,6 +219,33 @@ def test_carrying_on_a_reviewer_s_thread_run_treats_the_branch_as_an_untrusted_p
                             *_untrusted(tmp_path), "resume", "--last", "-"]
 
 
+def _investigating(tmp_path, *, reviewing):
+    return ThreadFix(pr=THE_PR, key="2313088871", worktree=str(tmp_path), author="octocat",
+                     path="src/foo.py", line=4, body="rename this", reviewing=reviewing,
+                     cut_failure="fatal: cannot lock ref", thread_worktree="/data/wt",
+                     thread_branch="orchestrator/thread/7/x")
+
+
+def test_an_investigate_run_starts_codex_in_the_pr_checkout_on_the_prompt(
+        runs, codex, tmp_path):
+    finish(runs.investigate_cut(_investigating(tmp_path, reviewing=False)))
+
+    [spawned] = codex.spawned
+    assert spawned.argv == ["codex", "exec", "--json", "--approve-for-me", "-m", MODEL, "-"]
+    assert spawned.cwd == str(tmp_path)
+    [prompt] = codex.prompts
+    assert "fatal: cannot lock ref" in prompt
+
+
+def test_an_investigate_run_on_someone_else_s_pr_treats_it_as_an_untrusted_project(
+        runs, codex, tmp_path):
+    finish(runs.investigate_cut(_investigating(tmp_path, reviewing=True)))
+
+    [spawned] = codex.spawned
+    assert spawned.argv == ["codex", "exec", "--json", "--approve-for-me", "-m", MODEL,
+                            *_untrusted(tmp_path), "-"]
+
+
 def test_a_thread_run_on_your_own_pr_trusts_the_project(runs, codex, tmp_path):
     finish(runs.fix(_reviewer_s_fix(tmp_path, reviewing=False)))
 

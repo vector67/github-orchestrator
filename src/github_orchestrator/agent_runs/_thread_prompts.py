@@ -1,3 +1,5 @@
+from textwrap import indent
+
 from github_orchestrator.agent_runs._report_commands import ReportCommands
 from github_orchestrator.agent_runs._rules import test_parallelism_note
 from github_orchestrator.agent_runs.interface import (
@@ -428,6 +430,71 @@ kept, carried over or dropped, with the reason:
     {reconciled_cmd}
 
 If you cannot reconcile it safely, put the worktree back as you found it, report why and stop:
+
+    {_fail(commands, fix)}
+"""
+
+
+def investigate_cut_prompt(commands: ReportCommands, fix: ThreadFix) -> str:
+    path = fix.thread_worktree
+    branch = fix.thread_branch
+    investigated_cmd = commands.investigated(fix.pr, fix.key,
+                                             note='"<what you found and what you changed>"')
+    return f"""You are finding out why the review board could not cut a worktree for one \
+review thread of {fix.pr}. Every agent run and session on a thread works in that thread's own \
+worktree, and the board tried to cut this one three times in a row; each attempt failed. \
+Nobody is watching this run. Find out why, repair it if the cause is one you may repair, \
+report what you found, and stop.
+
+## The cut that failed
+In the PR checkout, the board removes any old directory at the path below, deletes the \
+thread branch if it is left over, and runs \
+`git worktree add -b {branch} {path} <the PR checkout's HEAD>`. The third attempt said:
+
+{indent(fix.cut_failure or "", "    ")}
+
+- The thread worktree's path: {path}
+- Its branch: {branch}
+- The PR checkout you are running in: {fix.worktree}, on the PR branch {fix.pr_branch}
+
+## Where to look
+- `git worktree list --porcelain` in the PR checkout: a worktree registered at {path} or on \
+{branch} whose directory is gone, or one marked `locked`. Each registered worktree has a \
+folder under `$(git rev-parse --git-common-dir)/worktrees/`; a `locked` file there holds it.
+- Lock files under the clone's git directory (`git rev-parse --git-common-dir`): \
+`index.lock`, `packed-refs.lock`, `shallow.lock` and any `*.lock` under `refs/`, the ref of \
+{branch} above all. A lock is stale only when no git process is still running against this \
+clone: check with `ps -Ao pid,command | grep '[g]it '` before you call one stale.
+- The thread branch: `git show-ref` and `git branch --list '{branch}'`, and whether a \
+worktree still has it checked out.
+- The folder the worktree goes in, {path} and its parent: whether it exists, who owns it, \
+its permissions (`ls -ld`), and the free space on its disk (`df -h`).
+- Every thread the board holds for this PR, and what each is doing: \
+`{commands.listing(fix.pr)}`
+
+## What you may repair
+- Stale or locked worktrees: `git worktree prune`, `git worktree unlock`, and removing a \
+registered worktree whose directory is gone.
+- A stale `index.lock` or ref lock that no running git process holds.
+- This thread's leftover branch {branch} or its leftover directory {path}.
+- The permissions on the folder thread worktrees go in.
+
+## What you must not touch
+Do not change the PR branch {fix.pr_branch}: not its commits, not the PR checkout's working \
+tree, nothing it would push. Do not push. Do not touch another thread's worktree that still \
+exists: the threads listed above own theirs. If the only way past the failure is one of \
+these, leave it and say so in your report.
+
+## Report
+Report once, at the end: the board takes only the first report. After each change, \
+check that it took before you count it. Report what you found and what you changed. Pass \
+`--repaired` only when you changed something you expect the next cut to get past; the \
+board then tries the cut again by itself. Without it the thread stays in the error for \
+the author to decide:
+
+    {investigated_cmd}
+
+If you cannot look at all, report why and stop:
 
     {_fail(commands, fix)}
 """

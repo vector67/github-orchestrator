@@ -56,6 +56,7 @@ from github_orchestrator.agent_runs._thread_prompts import (
     carry_on_prompt,
     filing_prompt,
     fix_rebase_prompt,
+    investigate_cut_prompt,
     opening_prompt,
     reconcile_prompt,
     rework_prompt,
@@ -506,6 +507,9 @@ class AgentRuns:
 
     def reconcile(self, fix: ThreadFix) -> AgentRun | str:
         return self._fix_thread(fix, reconcile_prompt(self._commands, fix))
+
+    def investigate_cut(self, fix: ThreadFix) -> AgentRun | str:
+        return self._fix_thread(fix, investigate_cut_prompt(self._commands, fix))
 
     def carry_on_thread(self, fix: ThreadFix) -> AgentRun | str:
         return self._fix_thread(fix, carry_on_prompt(self._commands, fix), continuing=True)
