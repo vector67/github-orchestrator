@@ -23,6 +23,8 @@ from github_orchestrator.conversation._domain.commands import (
     Rework,
     StartSession,
     Stop,
+    StopTrying,
+    TryCutAgain,
     Unpark,
     WithdrawFromReview,
     WriteFix,
@@ -99,7 +101,8 @@ from github_orchestrator.conversation._domain.parts import (
 from github_orchestrator.conversation._domain.standing import ErrorCode
 from github_orchestrator.conversation._domain.steps import First, Land
 
-FIX_KINDS = (*FIX_RUNS, OperationKind.START_SESSION, OperationKind.APPROVE)
+FIX_KINDS = (*FIX_RUNS, OperationKind.START_SESSION, OperationKind.APPROVE,
+             OperationKind.TRY_CUT_AGAIN)
 
 RUNS_AN_APPROVE_WAITS_ON = (OperationKind.REBASE, *LANDING_RUNS)
 
@@ -125,6 +128,8 @@ VERB_KINDS: dict[type, OperationKind] = {
     OpenShell: OperationKind.OPEN_SHELL,
     Stop: OperationKind.STOP,
     DropQuestion: OperationKind.DROP_QUESTION,
+    TryCutAgain: OperationKind.TRY_CUT_AGAIN,
+    StopTrying: OperationKind.STOP_TRYING,
     Answer: OperationKind.ANSWER,
     Resolve: OperationKind.RESOLVE,
     Reject: OperationKind.REJECT,
@@ -146,6 +151,7 @@ REASON_OF_REFUSAL: dict[type, ReasonCode] = {
     PickRefused: ReasonCode.GIT_FAILED,
     PickConflicted: ReasonCode.CONFLICT,
     Stop: ReasonCode.WITHDRAWN,
+    StopTrying: ReasonCode.WITHDRAWN,
     Unpicked: ReasonCode.WITHDRAWN,
     UnpickFailed: ReasonCode.WITHDRAWN,
 }

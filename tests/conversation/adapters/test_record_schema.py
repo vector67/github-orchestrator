@@ -116,6 +116,9 @@ WRONG_SHAPES = {
     "v2-a-cut-failure-goes-back-nowhere":
         '{"version": 2, "thread_key": "PRRT_kwDO", "fix_state": "cut_failed", '
         '"cut_failure": {"failure": "x", "back_to": "elsewhere"}}',
+    "v2-queued-from-no-fix-state":
+        '{"version": 2, "thread_key": "PRRT_kwDO", "fix_state": "queued", '
+        '"queued_from": "elsewhere"}',
     "v2-a-cut-failures-run-is-no-kind-of-ours":
         '{"version": 2, "thread_key": "PRRT_kwDO", "fix_state": "cut_failed", '
         '"cut_failure": {"failure": "x", "back_to": "absent", "run": {"kind": "cherry-pick"}}}',
@@ -308,6 +311,18 @@ def test_a_record_written_before_a_cut_could_fail_has_no_cut_failure(tmp_path, h
         "version": 2, "thread_key": KEY, "conversation_state": "open", "fix_state": "proposed"}))
 
     assert here.threads().get(KEY).fix.cut_failure is None
+    assert here.threads().get(KEY).fix.queued_from is None
+
+
+def test_a_run_remembers_where_it_was_queued_from_once_saved(tmp_path, here):
+    _write_document(tmp_path, json.dumps({
+        "version": 2, "thread_key": KEY, "conversation_state": "open", "fix_state": "queued",
+        "queued_from": "declined"}))
+
+    saved = _unchanged_by_a_save(here)
+
+    assert saved.fix.queued_from == "declined"
+    assert _on_disk(tmp_path)["queued_from"] == "declined"
 
 
 CUT_FAILURE = {

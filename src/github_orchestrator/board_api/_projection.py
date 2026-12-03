@@ -297,6 +297,10 @@ def _operation_of(threads: ConversationManager, conversation: Conversation,
             return contract.UnparkOperation(**envelope, kind=unpark)
         case OperationKind.DROP_QUESTION as dropped:
             return contract.DropQuestionOperation(**envelope, kind=dropped)
+        case OperationKind.TRY_CUT_AGAIN as tried:
+            return contract.TryCutAgainOperation(**envelope, kind=tried)
+        case OperationKind.STOP_TRYING as stopped:
+            return contract.StopTryingOperation(**envelope, kind=stopped)
         case OperationKind.OPEN_SHELL as shell:
             return contract.ShellOperation(**envelope, kind=shell)
         case OperationKind.CONFIRM | OperationKind.PLACE as placing:

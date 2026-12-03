@@ -169,14 +169,16 @@ board the same way from a Codex run as from a Claude run.
    written and read, and set from step 3 on.
 3. **`Fix.queued_from`.** The fix state a run was queued from, so Stop trying
    knows where a queued run stood before. `None` on a thread whose first run was
-   queued when the record was made.
+   queued when the record was made. **Done** (93c112fc).
 4. **Operation kinds.** `try-cut-again`, `stop-trying` and `investigate-cut`
    (the verb and the run kind). `Operation` gains `repaired: bool` for the
-   investigation's report; its note is the operation's `text`.
+   investigation's report; its note is the operation's `text`. `try-cut-again`
+   and `stop-trying`: **Done** (93c112fc).
 5. **Codes.** `ReasonCode.CUT_FAILED` (`cut-failed`) on the operation the cut
    failed under. `ErrorCode.CUT_FAILED` (`cut-failed`) for a verb that needs a
    fix while the cut has failed, and `ErrorCode.NO_CUT_FAILURE`
    (`no-cut-failure`) for the three new verbs on a conversation with none.
+   `no-cut-failure`: **Done** (93c112fc).
    `cut-failed`, both codes: **Done** (487b1853).
 
 Records on disk carry none of these. An absent `cut_failure` reads as none, an
@@ -215,18 +217,22 @@ release, which has no answer for that fix state; releases are not downgraded.
   RunTimedOut, RunRefused or Stop on an `investigate-cut` run returns it to
   `cut_failed`. `queued_from` is stamped once in `apply`, beside `_remembered`,
   whenever a fix moves into `queued` from a state other than `queued`, `running`
-  or `cut_failed`.
+  or `cut_failed`. `TryCutAgain`, `StopTrying` and the `queued_from` stamp:
+  **Done** (93c112fc).
 - **History.** The outstanding fix operation settles `refused` / `cut-failed`
   on `CutFailed`. `try-cut-again` is a fix operation, like `retry`: it stands for
   the resumed run or session until that settles. `RetryCut` opens one as the
   board's own. The `investigate-cut` operation settles `applied` with the note
   and `repaired` on a report, and `refused` with the reason otherwise, the way
-  `_settle_the_reconcile` settles a reconcile.
+  `_settle_the_reconcile` settles a reconcile. `try-cut-again` as a fix
+  operation: **Done** (93c112fc).
 - **Verbs.** `try-cut-again`, `stop-trying` and `investigate-cut` follow every
   other verb: `EditableConversation` methods, an `Intent` decision, the drain's
   `_command`, and `POST /conversations/{key}/operations:try-cut-again`,
   `:stop-trying` and `:investigate-cut` (202, or 409 with `no-cut-failure`,
   `operation-outstanding` while an investigation runs, or `agents-disabled`).
+  `try-cut-again` and `stop-trying`: **Done** (93c112fc, routes in step 2's
+  last commit).
 - **The agent side.** `ThreadFix` gains `cut_failure`, `thread_worktree` and
   `thread_branch`; `ThreadWork.investigate_cut` runs `investigate_cut_prompt` in
   the PR checkout; `ReportCommands.investigated` and the CLI's
@@ -236,7 +242,7 @@ release, which has no answer for that fix state; releases are not downgraded.
   newest `investigate-cut` operation: its id, state, note, `repaired`, reason
   and `settled_at`), both null where there is none. The operation union gains
   `InvestigateCutOperation` (`failure`, `note`, `repaired`) and envelope-only
-  `TryCutAgainOperation` and `StopTryingOperation`. `make contract` regenerates
+  `TryCutAgainOperation` and `StopTryingOperation` (**Done**, 93c112fc). `make contract` regenerates
   the front end's copy.
 
 ## Front end

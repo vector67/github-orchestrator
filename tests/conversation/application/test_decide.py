@@ -542,6 +542,141 @@ def test_a_rework_whose_cut_fails_waits_on_the_cut_with_its_run(settings):
     assert s.operation(asked).reason_code is ReasonCode.CUT_FAILED
 
 
+def _session_cut_failed(s: Scene) -> None:
+    s.here.working_copies.refuse_workspace(KEY, GIT_SAID)
+    s.ask("start_session", steer="not what I meant", pointed=[("f", 1, "x")])
+    drain(s.threads)
+    assert s.stored().fix.state == "cut_failed"
+
+
+def test_trying_a_session_again_opens_it_with_the_steer_and_brief_it_was_asked_with(settings):
+    s = proposed(settings)
+    _session_cut_failed(s)
+    s.here.working_copies.refuse_workspace(KEY, GIT_SAID, times=0)
+
+    asked = s.ask("try_cut_again")
+    drain(s.threads)
+
+    assert (asked.fix.state, asked.fix.session_from) == ("in_session", "proposed")
+    stored = s.stored()
+    assert (stored.standing, stored.fix.cut_failure) == (ConversationState.IN_SESSION, None)
+    [session] = s.here.agent_runs.sessions
+    assert session.steer == "not what I meant"
+    assert (session.fix.note, [line.line for line in session.fix.pointed]) == (
+        "not what I meant", [1])
+    assert s.operation(asked).kind is OperationKind.TRY_CUT_AGAIN
+    assert s.operation(asked).state is OperationState.RUNNING
+
+
+def test_trying_an_answer_in_a_session_again_carries_the_answer(settings):
+    s = scene(settings)
+    _asking(s)
+    s.here.working_copies.refuse_workspace(KEY, GIT_SAID)
+    s.ask("answer", "the enum one", visible=True)
+    drain(s.threads)
+    s.here.working_copies.refuse_workspace(KEY, GIT_SAID, times=0)
+
+    s.ask("try_cut_again")
+    drain(s.threads)
+
+    assert s.stored().standing is ConversationState.IN_SESSION
+    assert [answering.answer for answering in s.here.agent_runs.answering] == ["the enum one"]
+
+
+def test_trying_a_session_again_whose_cut_fails_again_is_back_in_the_error(settings):
+    s = proposed(settings)
+    _session_cut_failed(s)
+    s.here.working_copies.refuse_workspace(KEY, "fatal: still locked")
+
+    asked = s.ask("try_cut_again")
+    drain(s.threads)
+
+    stored = s.stored()
+    assert stored.fix.state == "cut_failed"
+    assert stored.fix.cut_failure.failure == "fatal: still locked"
+    assert stored.fix.cut_failure.session.steer == "not what I meant"
+    assert (s.operation(asked).state, s.operation(asked).reason_code) == (
+        OperationState.REFUSED, ReasonCode.CUT_FAILED)
+    assert s.here.agent_runs.sessions == []
+
+
+def test_trying_a_session_again_is_refused_while_agents_are_disabled(settings):
+    s = proposed(settings)
+    _session_cut_failed(s)
+
+    with s.agents_disabled().editing(KEY) as editable:
+        denied = editable.try_cut_again()
+
+    assert isinstance(denied, Denied)
+    assert denied.code is ErrorCode.AGENTS_DISABLED
+
+
+def test_stop_trying_a_session_goes_back_to_where_it_was_opened_from(settings):
+    s = proposed(settings)
+    before = s.stored().fix
+    _session_cut_failed(s)
+
+    s.ask("stop_trying")
+    drain(s.threads)
+
+    stored = s.stored().fix
+    assert (stored.state, stored.cut_failure, stored.session_from) == ("proposed", None, None)
+    assert stored.commits == before.commits
+
+
+def test_stop_trying_a_rework_goes_back_to_the_proposal_with_its_commits(settings):
+    s = proposed(settings)
+    before = s.stored().fix
+    s.here.working_copies.refuse_workspace(KEY, GIT_SAID)
+    s.ask("rework", note="use the enum instead")
+    drain(s.threads)
+
+    s.ask("stop_trying")
+    drain(s.threads)
+
+    stored = s.stored().fix
+    assert (stored.state, stored.cut_failure) == ("proposed", None)
+    assert stored.commits == before.commits
+
+
+def test_a_run_remembers_the_state_it_was_queued_from_while_it_runs_and_is_retried(settings):
+    s = proposed(settings)
+
+    s.ask("rework", note="use the enum instead")
+    start_run(s.here, s.threads, finishes=False)
+    assert (s.stored().fix.state, s.stored().fix.queued_from) == ("running", "proposed")
+    s.answer("fail", "tests failed")
+
+    assert (s.stored().fix.state, s.stored().fix.queued_from) == ("queued", "proposed")
+
+
+@pytest.mark.parametrize("verb", ["try_cut_again", "stop_trying"])
+def test_a_verb_on_a_failed_cut_is_refused_on_a_proposed_fix(settings, verb):
+    s = proposed(settings)
+
+    denied = s.answer(verb)
+
+    assert isinstance(denied, Denied)
+    assert denied.code is ErrorCode.NO_CUT_FAILURE
+
+
+def test_trying_a_run_again_cuts_at_once_and_the_next_tick_starts_it(settings):
+    s = proposed(settings)
+    s.here.working_copies.refuse_workspace(KEY, GIT_SAID)
+    s.ask("rework", note="use the enum instead")
+    drain(s.threads)
+    s.here.working_copies.refuse_workspace(KEY, GIT_SAID, times=0)
+    s.here.agent_runs.script(Outcome(finishes=False))
+
+    s.ask("try_cut_again")
+    drain(s.threads)
+
+    stored = s.stored()
+    assert stored.fix.state == "running"
+    assert stored.fix.run.kind is OperationKind.REWORK
+    assert stored.fix.run.brief.note == "use the enum instead"
+
+
 def test_a_shell_opens_in_the_threads_own_worktree_while_claude_is_disabled(
         settings, monkeypatch):
     monkeypatch.setenv("SHELL", "/bin/zsh")

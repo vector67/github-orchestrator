@@ -1,6 +1,6 @@
 import pytest
 
-from github_orchestrator.agent_runs.fake import FakeAgentRuns
+from github_orchestrator.agent_runs.fake import FakeAgentRuns, Outcome
 from github_orchestrator.conversation import (
     Conversation,
     ConversationState,
@@ -116,3 +116,42 @@ def test_a_reply_on_a_failed_cut_queues_no_run_over_it(bench):
     assert bench.stored().fix.cut_failure is not None
     assert bench.stored().standing is ConversationState.READY
 
+
+
+def test_stop_trying_a_first_run_leaves_the_thread_with_no_fix(bench):
+    bench.answer("stop_trying")
+    drain(bench.threads)
+
+    stored = bench.stored()
+    assert (stored.fix.state, stored.fix.cut_failure) == ("absent", None)
+    stopped = stored.operations[-1]
+    assert (stopped.kind, stopped.state) == (OperationKind.STOP_TRYING, OperationState.APPLIED)
+
+
+def test_try_cutting_again_queues_the_run_that_waited_and_cuts_at_once(bench):
+    waited = bench.stored().fix.cut_failure.run
+    bench.working_copies.refuse_workspace(KEY, GIT_SAID, times=0)
+    tried: list[int] = []
+    bench.working_copies.on_cut = lambda: tried.append(1)
+
+    asked = bench.answer("try_cut_again")
+
+    assert (asked.fix.state, asked.fix.run, asked.fix.cut_failure) == ("queued", waited, None)
+    assert asked.operations[-1].kind is OperationKind.TRY_CUT_AGAIN
+    drain(bench.threads)
+    assert tried
+    assert bench.stored().fix.cut_failure is None
+
+
+@pytest.mark.parametrize("verb", ["try_cut_again", "stop_trying"])
+def test_a_verb_on_a_failed_cut_is_refused_while_a_run_is_under_way(bench, verb):
+    bench.working_copies.refuse_workspace(KEY, GIT_SAID, times=0)
+    bench.agent_runs.script(Outcome(finishes=False))
+    bench.answer("try_cut_again")
+    drain(bench.threads)
+    assert bench.stored().fix.state == "running"
+
+    denied = bench.answer(verb)
+
+    assert isinstance(denied, Denied)
+    assert denied.code is ErrorCode.OPERATION_OUTSTANDING

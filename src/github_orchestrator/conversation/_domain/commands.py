@@ -210,6 +210,16 @@ class DropQuestion:
 
 
 @dataclass(frozen=True)
+class TryCutAgain:
+    agents_allowed: bool = True
+
+
+@dataclass(frozen=True)
+class StopTrying:
+    pass
+
+
+@dataclass(frozen=True)
 class Answer:
     text: str
     visible: bool
@@ -293,6 +303,8 @@ Command = (
     | WriteFix
     | Stop
     | DropQuestion
+    | TryCutAgain
+    | StopTrying
     | Answer
     | Resolve
     | Reply

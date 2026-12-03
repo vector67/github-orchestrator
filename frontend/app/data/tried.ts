@@ -146,6 +146,9 @@ const SAID: Record<Code, Said> = {
   'cut-failed':
     "This thread's worktree could not be cut, so its fix waits on it; try " +
     'cutting the worktree again, investigate, or stop trying first.',
+  'no-cut-failure':
+    'This thread waits on no worktree that failed to cut, so there is nothing ' +
+    'to try again or stop trying.',
   'no-gh-token':
     'gh holds no token for that login; run gh auth login in a terminal, ' +
     'then try again.',

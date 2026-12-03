@@ -426,6 +426,15 @@ def _cut_failure(document: Document) -> Document | None:
             "retry_due": bool(failure.get("retry_due"))}
 
 
+def _queued_from(document: Document) -> str | None:
+    queued_from = document.get("queued_from")
+    if queued_from is None:
+        return None
+    if queued_from not in FIX_STATES:
+        raise ValueError(f"a run was queued from {queued_from!r}, which is no fix state")
+    return str(queued_from)
+
+
 def _confidence(document: Document) -> str | None:
     written = document.get("confidence")
     return str(written) if written in CONFIDENCE_LEVELS else None
@@ -586,6 +595,7 @@ def _migrated(version: int, document: Document) -> Document:
         "question": document.get("question"),
         "last_words": document.get("last_words"),
         "cut_failure": _cut_failure(document),
+        "queued_from": _queued_from(document),
         "verdict": _verdict(document),
         "verdict_for": document.get("verdict_for"),
         "verdict_asked_for": document.get("verdict_asked_for"),

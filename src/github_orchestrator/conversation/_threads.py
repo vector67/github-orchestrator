@@ -96,6 +96,8 @@ from github_orchestrator.conversation._domain.commands import (
     StartSession,
     StepDone,
     Stop,
+    StopTrying,
+    TryCutAgain,
     Unpark,
     WithdrawFromReview,
     WriteFix,
@@ -405,6 +407,12 @@ class _Editable:
 
     def drop_question(self) -> Conversation | Denied:
         return self._ask(DropQuestion())
+
+    def try_cut_again(self) -> Conversation | Denied:
+        return self._ask(TryCutAgain())
+
+    def stop_trying(self) -> Conversation | Denied:
+        return self._ask(StopTrying())
 
     def answer(self, text: str, *, visible: bool) -> Conversation | Denied:
         return self._ask(Answer(text=text, visible=visible))

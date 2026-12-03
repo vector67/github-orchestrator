@@ -1710,6 +1710,41 @@ def drop_question(key: ThreadKey, board: Serving, if_match: IfMatch) -> Response
                    lambda editable: editable.drop_question())
 
 
+@writes.post("/conversations/{key}/operations:try-cut-again", status_code=202,
+             response_model=Outcome, operation_id="tryCutAgain",
+             summary="Cut the thread's worktree again for the run or session that waits on it.",
+             responses={**ACCEPTED, 409: {
+                 "description": "The thread waits on no failed cut (`no-cut-failure`), its "
+                                "work is still under way (`operation-outstanding`), or a "
+                                "session waits and agents are disabled (`agents-disabled`).",
+                 "model": Errors}})
+def try_cut_again(key: ThreadKey, board: Serving, if_match: IfMatch) -> Response:
+    """Resumes exactly what waited on the cut: the same run is queued again, or
+    the session is opened again with the steer, brief and answer it was asked
+    with. The cut is tried at once, three times; when it fails again the
+    conversation's `cut_failure` holds the new failure.
+    """
+    return _queued(board, _thread(board, key), if_match,
+                   lambda editable: editable.try_cut_again())
+
+
+@writes.post("/conversations/{key}/operations:stop-trying", status_code=202,
+             response_model=Outcome, operation_id="stopTrying",
+             summary="Drop the run or session that waits on a failed cut.",
+             responses={**ACCEPTED, 409: {
+                 "description": "The thread waits on no failed cut (`no-cut-failure`), or "
+                                "its work is still under way (`operation-outstanding`).",
+                 "model": Errors}})
+def stop_trying(key: ThreadKey, board: Serving, if_match: IfMatch) -> Response:
+    """The thread goes back to where it stood before the request that needed
+    the worktree: a session to the state it was opened from, a run to the
+    state it was queued from, an accept's run to its proposal with the
+    landing withdrawn. Nothing is posted and no worktree is touched.
+    """
+    return _queued(board, _thread(board, key), if_match,
+                   lambda editable: editable.stop_trying())
+
+
 @writes.post("/conversations/{key}/operations:answer", status_code=202,
              response_model=Outcome, operation_id="answerQuestion",
              summary="Answer the agent's question and let it carry on.",

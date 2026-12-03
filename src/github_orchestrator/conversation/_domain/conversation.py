@@ -40,6 +40,8 @@ class OperationKind(StrEnum):
     APPROVE = "approve"
     STOP = "stop"
     DROP_QUESTION = "drop-question"
+    TRY_CUT_AGAIN = "try-cut-again"
+    STOP_TRYING = "stop-trying"
     ANSWER = "answer"
     RESOLVE = "resolve"
     REJECT = "reject"
@@ -431,6 +433,7 @@ class Fix:
     question: Question | None = None
     last_words: str | None = None
     cut_failure: CutFailure | None = None
+    queued_from: str | None = None
 
     @property
     def is_proposed(self) -> bool:

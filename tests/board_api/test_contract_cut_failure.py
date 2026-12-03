@@ -1,5 +1,7 @@
+import pytest
+
 from tests.board_api.support import KEY, THE_PR, client_of, heard_on, proposed
-from tests.board_api.test_contract_writes import board_of, drained, settled_by
+from tests.board_api.test_contract_writes import asked, board_of, drained, settled_by
 from tests.disk_layout import thread_branch
 
 GIT_SAID = "fatal: cannot lock ref 'refs/heads/orchestrator/thread/54/PRRT_101'"
@@ -54,3 +56,29 @@ def test_a_verb_that_needs_the_fix_while_the_cut_has_failed_is_refused_cut_faile
 
     assert answer.status_code == 409
     assert answer.json()["errors"][0]["code"] == "cut-failed"
+
+
+@pytest.mark.parametrize("verb, after", [("try-cut-again", "cut_failed"),
+                                         ("stop-trying", "absent")])
+def test_a_verb_on_a_failed_cut_is_taken_and_reaches_the_conversation(verb, after):
+    board = _refusing_cuts()
+    heard_on(board, KEY)
+    drained(board)
+
+    answer = asked(client_of(board), verb)
+
+    assert answer.status_code == 202, answer.json()
+    assert answer.json()["operation"]["kind"] == verb
+    assert drained(board).fix.state == after
+
+
+@pytest.mark.parametrize("verb", ["try-cut-again", "stop-trying"])
+def test_a_verb_on_a_failed_cut_where_there_is_none_is_refused_no_cut_failure(verb):
+    board = board_of()
+    heard_on(board, KEY)
+    proposed(board)
+
+    answer = asked(client_of(board), verb)
+
+    assert answer.status_code == 409
+    assert answer.json()["errors"][0]["code"] == "no-cut-failure"

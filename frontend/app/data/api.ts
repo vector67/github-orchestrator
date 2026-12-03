@@ -478,7 +478,7 @@ export interface EmojiList {
   emojis: Emoji[];
 }
 
-export type ErrorCode = 'not-found' | 'operation-outstanding' | 'landing-stalled' | 'nothing-in-flight' | 'work-in-flight' | 'no-proposal' | 'proposal-exists' | 'nothing-committed' | 'already-closed' | 'parked' | 'not-parked' | 'still-a-draft' | 'not-a-draft' | 'already-enrolled' | 'confirm-again' | 'anchor-not-in-diff' | 'empty-brief' | 'malformed-request' | 'empty-body' | 'body-too-long' | 'comment-gone' | 'not-deletable' | 'bad-wake-condition' | 'precondition-failed' | 'unreadable-record' | 'range-inverted' | 'range-too-wide' | 'not-text' | 'no-such-commit' | 'no-such-path' | 'review-in-flight' | 'nothing-enrolled' | 'git-failed' | 'github-rejected' | 'agents-disabled' | 'internal-refusal' | 'foreign-origin' | 'watcher-starting' | 'watcher-failing' | 'not-watching' | 'waiting-to-migrate' | 'not-frozen' | 'no-clean-up-asked' | 'terminal-refused' | 'manager-down' | 'no-worktree' | 'worktree-frozen' | 'agent-running' | 'fork-pull-request' | 'agent-settings-held' | 'agent-settings-moved' | 'cut-failed' | 'no-gh-token' | 'repo-not-visible' | 'setup-refused' | 'not-broken' | 'repo-not-watched' | 'harvest-extension-missing' | 'agent-working' | 'no-agent-working' | 'uncommitted-changes' | 'not-diverged' | 'fix-awaits-push' | 'branch-unknown' | 'worktree-missing' | 'no-origin-branch' | 'on-another-branch' | 'head-unreadable' | 'worktree-moved' | 'origin-adds-unknown' | 'untracked-in-the-way' | 'reset-refused' | 'server-error';
+export type ErrorCode = 'not-found' | 'operation-outstanding' | 'landing-stalled' | 'nothing-in-flight' | 'work-in-flight' | 'no-proposal' | 'proposal-exists' | 'nothing-committed' | 'already-closed' | 'parked' | 'not-parked' | 'still-a-draft' | 'not-a-draft' | 'already-enrolled' | 'confirm-again' | 'anchor-not-in-diff' | 'empty-brief' | 'malformed-request' | 'empty-body' | 'body-too-long' | 'comment-gone' | 'not-deletable' | 'bad-wake-condition' | 'precondition-failed' | 'unreadable-record' | 'range-inverted' | 'range-too-wide' | 'not-text' | 'no-such-commit' | 'no-such-path' | 'review-in-flight' | 'nothing-enrolled' | 'git-failed' | 'github-rejected' | 'agents-disabled' | 'internal-refusal' | 'foreign-origin' | 'watcher-starting' | 'watcher-failing' | 'not-watching' | 'waiting-to-migrate' | 'not-frozen' | 'no-clean-up-asked' | 'terminal-refused' | 'manager-down' | 'no-worktree' | 'worktree-frozen' | 'agent-running' | 'fork-pull-request' | 'agent-settings-held' | 'agent-settings-moved' | 'cut-failed' | 'no-cut-failure' | 'no-gh-token' | 'repo-not-visible' | 'setup-refused' | 'not-broken' | 'repo-not-watched' | 'harvest-extension-missing' | 'agent-working' | 'no-agent-working' | 'uncommitted-changes' | 'not-diverged' | 'fix-awaits-push' | 'branch-unknown' | 'worktree-missing' | 'no-origin-branch' | 'on-another-branch' | 'head-unreadable' | 'worktree-moved' | 'origin-adds-unknown' | 'untracked-in-the-way' | 'reset-refused' | 'server-error';
 
 export interface ErrorDetail {
   status: number;
@@ -755,9 +755,9 @@ export interface OpenedPr {
   opened_at: string;
 }
 
-export type OperationKind = 'first' | 'rebase' | 'file' | 'open' | 'reconcile' | 'rework' | 'retry' | 'start-session' | 'open-shell' | 'approve' | 'stop' | 'drop-question' | 'answer' | 'resolve' | 'reject' | 'defer' | 'unpark' | 'confirm' | 'place' | 'reply' | 'create-draft' | 'edit-draft' | 'edit-part' | 'enrol' | 'withdraw-from-review' | 'discard' | 'post-now' | 'send-review' | 'posted';
+export type OperationKind = 'first' | 'rebase' | 'file' | 'open' | 'reconcile' | 'rework' | 'retry' | 'start-session' | 'open-shell' | 'approve' | 'stop' | 'drop-question' | 'try-cut-again' | 'stop-trying' | 'answer' | 'resolve' | 'reject' | 'defer' | 'unpark' | 'confirm' | 'place' | 'reply' | 'create-draft' | 'edit-draft' | 'edit-part' | 'enrol' | 'withdraw-from-review' | 'discard' | 'post-now' | 'send-review' | 'posted';
 
-export type Operation = FixOperation | SessionOperation | ApproveOperation | FileOperation | OpenOperation | ReconcileOperation | EditPartOperation | StopOperation | CloseOperation | DeferOperation | UnparkOperation | ShellOperation | PlaceOperation | DropQuestionOperation | AnswerOperation | ReplyOperation | DraftOperation | ReviewOperation | PostedOperation;
+export type Operation = FixOperation | SessionOperation | ApproveOperation | FileOperation | OpenOperation | ReconcileOperation | EditPartOperation | StopOperation | CloseOperation | DeferOperation | UnparkOperation | ShellOperation | PlaceOperation | DropQuestionOperation | TryCutAgainOperation | StopTryingOperation | AnswerOperation | ReplyOperation | DraftOperation | ReviewOperation | PostedOperation;
 
 export type OperationList = Operation[];
 
@@ -780,7 +780,7 @@ export interface OperationSummary {
 }
 
 export interface Outcome {
-  operation: FixOperation | SessionOperation | ApproveOperation | FileOperation | OpenOperation | ReconcileOperation | EditPartOperation | StopOperation | CloseOperation | DeferOperation | UnparkOperation | ShellOperation | PlaceOperation | DropQuestionOperation | AnswerOperation | ReplyOperation | DraftOperation | ReviewOperation | PostedOperation;
+  operation: FixOperation | SessionOperation | ApproveOperation | FileOperation | OpenOperation | ReconcileOperation | EditPartOperation | StopOperation | CloseOperation | DeferOperation | UnparkOperation | ShellOperation | PlaceOperation | DropQuestionOperation | TryCutAgainOperation | StopTryingOperation | AnswerOperation | ReplyOperation | DraftOperation | ReviewOperation | PostedOperation;
   conversation: Conversation;
 }
 
@@ -1317,6 +1317,17 @@ export interface StopOperation {
   stopped: string | null;
 }
 
+export interface StopTryingOperation {
+  id: string;
+  conversation: string | null;
+  kind: 'stop-trying';
+  state: OperationState;
+  reason: string | null;
+  reason_code: ReasonCode | null;
+  requested_at: string | null;
+  settled_at: string | null;
+}
+
 export interface TerminalRequest {
   keys: string;
 }
@@ -1363,6 +1374,17 @@ export interface TicketLink {
 
 export interface Tour {
   due: boolean;
+}
+
+export interface TryCutAgainOperation {
+  id: string;
+  conversation: string | null;
+  kind: 'try-cut-again';
+  state: OperationState;
+  reason: string | null;
+  reason_code: ReasonCode | null;
+  requested_at: string | null;
+  settled_at: string | null;
 }
 
 export interface UnparkOperation {
