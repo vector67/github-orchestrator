@@ -51,7 +51,7 @@ class Account:
     def search(self, *answers: Raw | Failure) -> ScriptedGh:
         gh, github = self.process(*answers)
         try:
-            github.search([REPO], "author")
+            github.search_mine([REPO])
         except GhError:
             pass
         return gh
@@ -59,7 +59,7 @@ class Account:
     def refused(self) -> GhError:
         gh, github = self.process()
         with pytest.raises(GhError) as refused:
-            github.search([REPO], "author")
+            github.search_mine([REPO])
         assert gh.calls == []
         return refused.value
 
