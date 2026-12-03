@@ -158,6 +158,7 @@ def _pick_outcome(ports: Ports, conversation: Conversation,
 
 def _reply_outcome(ports: Ports, conversation: Conversation,
                    effect: PostReply, verb: Change | None) -> Change:
+    ports.records.posting(conversation.key)
     try:
         posted = ports.github.post_reply(conversation, effect.body,
                                          effect.commit)
@@ -210,6 +211,7 @@ def _post_outcome(ports: Ports, conversation: Conversation,
     head = ports.pull_requests.head_sha()
     if head is None:
         return DraftPostFailed("the pull request has no head to post against")
+    ports.records.posting(conversation.key)
     try:
         posted = ports.github.post_review_comment(conversation, head)
     except Exception as exc:

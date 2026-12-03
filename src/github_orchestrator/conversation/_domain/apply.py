@@ -277,6 +277,7 @@ def create(
     role: str = ROLE_AUTHOR,
     resolved: bool = False,
     fixes_allowed: bool = True,
+    viewer: str = "",
 ) -> Accepted:
     root = comments[0] if comments else Comment()
     conversation = Conversation(
@@ -309,8 +310,10 @@ def create(
         return Accepted(replace(conversation, state=RESOLVED,
                                 fix=Fix(state=ABSENT), github_resolved=True))
     if role == ROLE_REVIEWER:
-        return _read_and_asked(Accepted(replace(conversation, fix=Fix(state=ABSENT)),
-                                        (WriteGist(source=GIST_ROOT),)), created_at)
+        placed = replace(conversation, fix=Fix(state=ABSENT),
+                         state=WAITING_ON_REVIEWER if _all_said_by(comments, viewer)
+                         else conversation.state)
+        return _read_and_asked(Accepted(placed, (WriteGist(source=GIST_ROOT),)), created_at)
     if not fixes_allowed:
         return Accepted(replace(conversation, fix=Fix(state=ABSENT)),
                         (WriteGist(source=GIST_ROOT),))
@@ -363,6 +366,11 @@ def _the_pr_handed_back(conversation: Conversation) -> Accepted:
     if refusal(conversation, Stop(), None) is not None:
         return Accepted(handed)
     return _stop(handed)
+
+
+def _all_said_by(comments: tuple[Comment, ...], viewer: str) -> bool:
+    return bool(viewer) and bool(comments) and all(
+        comment.author == viewer for comment in comments)
 
 
 def _read_and_asked(outcome: Accepted, at: str | None) -> Accepted:
