@@ -346,7 +346,7 @@ module('Acceptance | send review', function (hooks) {
     assert.dom('[data-test-toast]').hasText('Sent: your review is on GitHub.');
   });
 
-  test('a review GitHub turns down says so in its words, and can be sent again', async function (assert) {
+  test('a review GitHub turns down says so plainly, without what GitHub said, and can be sent again', async function (assert) {
     await opened();
     await fillIn('[data-test-review-body]', 'two leaks');
     await click('[data-test-review-send]');
@@ -365,11 +365,35 @@ module('Acceptance | send review', function (hooks) {
     assert
       .dom('[data-test-review-trouble]')
       .hasText(
-        'The review was not sent: GitHub refused it: Validation Failed: ' +
-          'pull_request_review_thread.line is invalid. Every draft is ' +
-          'still in it.',
+        'The review was not sent: GitHub refused it. Every draft is still in it.',
       );
     assert.dom('[data-test-review-send]').isNotDisabled();
+  });
+
+  test('a review GitHub turns down for its rate limit says to wait', async function (assert) {
+    await opened();
+    await fillIn('[data-test-review-body]', 'two leaks');
+    await click('[data-test-review-send]');
+    const id = Object.keys(board().reviews)[0]!;
+    board().reviews[id] = operation({
+      id,
+      conversation: null,
+      kind: 'send-review',
+      state: 'refused',
+      reason_code: 'github-rejected',
+      reason:
+        'gh api failed (exit 1): HTTP 403: You have exceeded a secondary rate limit.',
+    });
+
+    await clock().tick(SLOW);
+
+    assert
+      .dom('[data-test-review-trouble]')
+      .hasText(
+        'The review was not sent: we have encountered a GitHub rate limit, ' +
+          'please wait a little while before trying again. Every draft is ' +
+          'still in it.',
+      );
   });
 
   test('a refusal is not reported: the board logged it as it answered', async function (assert) {

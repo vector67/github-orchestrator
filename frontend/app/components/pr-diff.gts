@@ -81,6 +81,7 @@ interface Shown {
   folded: boolean;
   held: string | null;
   outdated: string[];
+  inline: Inline[];
 }
 
 function sameShown(one: Shown, other: Shown): boolean {
@@ -88,7 +89,8 @@ function sameShown(one: Shown, other: Shown): boolean {
     one.rows === other.rows &&
     one.folded === other.folded &&
     one.held === other.held &&
-    one.outdated.join('\n') === other.outdated.join('\n')
+    one.outdated.join('\n') === other.outdated.join('\n') &&
+    JSON.stringify(one.inline) === JSON.stringify(other.inline)
   );
 }
 
@@ -192,6 +194,9 @@ export default class PrDiff extends Component<PrDiffSignature> {
       folded: this.views.folded(change.path),
       held: this.views.isLoaded(change.path) ? null : heldBecause(change),
       outdated: this.args.outdated?.[change.path] ?? [],
+      inline: (this.args.inline ?? []).filter(
+        (item) => item.path === change.path,
+      ),
     };
     const known = this.shownOf.get(change);
     if (known && sameShown(known, fresh)) return known;
@@ -249,18 +254,19 @@ export default class PrDiff extends Component<PrDiffSignature> {
     this.dragging === null &&
     this.boxLandsOn(row);
 
-  at = (row: DiffRow): Inline[] =>
-    (this.args.inline ?? []).filter(
+  at = (row: DiffRow, items: Inline[]): Inline[] =>
+    items.filter(
       (item) => item.key !== this.args.editing && landsOn(row, item.lines),
     );
 
-  cardsAt = (row: DiffRow): Inline[] => (this.args.markers ? [] : this.at(row));
+  cardsAt = (row: DiffRow, items: Inline[]): Inline[] =>
+    this.args.markers ? [] : this.at(row, items);
 
-  markersAt = (row: DiffRow): Inline[] =>
-    this.args.markers ? this.at(row) : [];
+  markersAt = (row: DiffRow, items: Inline[]): Inline[] =>
+    this.args.markers ? this.at(row, items) : [];
 
-  opensAt = (row: DiffRow): boolean =>
-    this.boxAt(row) || this.cardsAt(row).length > 0;
+  opensAt = (row: DiffRow, items: Inline[]): boolean =>
+    this.boxAt(row) || this.cardsAt(row, items).length > 0;
 
   private spanTo(row: HTMLElement): Selection | null {
     const pressed = this.pressed;
@@ -418,7 +424,7 @@ export default class PrDiff extends Component<PrDiffSignature> {
                 @selected={{this.selected}}
               >
                 <:gutter as |row|>{{#each
-                    (this.markersAt row) key="key"
+                    (this.markersAt row shown.inline) key="key"
                     as |item|
                   }}<LinkTo
                       @route="conversations.detail"
@@ -428,9 +434,12 @@ export default class PrDiff extends Component<PrDiffSignature> {
                       data-test-marker={{item.key}}
                     >●</LinkTo>{{/each}}</:gutter>
                 <:after as |row|>
-                  {{#if (this.opensAt row)}}
+                  {{#if (this.opensAt row shown.inline)}}
                     <div class="inline-block" data-test-inline>
-                      {{#each (this.cardsAt row) key="key" as |item|}}
+                      {{#each
+                        (this.cardsAt row shown.inline) key="key"
+                        as |item|
+                      }}
                         <InlineCard @item={{item}} @edit={{@edit}} />
                       {{/each}}
                       {{#if (this.boxAt row)}}

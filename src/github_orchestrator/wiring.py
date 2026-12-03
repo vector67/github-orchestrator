@@ -107,6 +107,7 @@ from github_orchestrator.domain import (
     UtcClock,
 )
 from github_orchestrator.github import Access, PullRequests, Reviews, Threads
+from github_orchestrator.github._backoff import Backoff
 from github_orchestrator.github._client import GhCliGitHub
 from github_orchestrator.github._gh_cli import Run
 from github_orchestrator.github._pages import pr_url
@@ -417,6 +418,7 @@ class GitHubWiring(Wiring):
     account: str
     run: Run
     requests_log: Path
+    accounts_dir: Path
 
 
 @wires(GitHubWiring)
@@ -426,7 +428,8 @@ class GitHubProvider(Provider):
 
     @provide
     def client(self, wiring: GitHubWiring, clock: UtcClock) -> GhCliGitHub:
-        return GhCliGitHub(wiring.account, wiring.run, Traffic(wiring.requests_log, clock))
+        return GhCliGitHub(wiring.account, wiring.run, Traffic(
+            wiring.requests_log, clock, Backoff(wiring.accounts_dir, clock)))
 
     @provide
     def pull_requests(self, client: GhCliGitHub) -> PullRequests:
@@ -1937,7 +1940,8 @@ def make_container(env: Mapping[str, str], home: Path,
         SettingsWiring(settings),
         LogsWiring(logs, settings.config.log_level),
         switches_wiring(settings),
-        GitHubWiring(settings.config.gh_account, subprocess.run, logs / "gh_calls.csv"),
+        GitHubWiring(settings.config.gh_account, subprocess.run, logs / "gh_calls.csv",
+                     settings.accounts_dir),
         DesktopWiring(subprocess.run, home / "Applications", platform=sys.platform),
         pr_event_queue_wiring(settings),
         notifications_wiring(settings),

@@ -124,6 +124,7 @@ def _create(key: str, thread: FetchedThread, created_at: str,
         role=role,
         resolved=bool(thread.is_resolved),
         fixes_allowed=ports.config.agents_enabled,
+        viewer=ports.config.gh_account,
     ))
 
 

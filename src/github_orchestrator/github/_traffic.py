@@ -1,19 +1,22 @@
 import csv
 import fcntl
 import os
+import re
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 from github_orchestrator.domain import UtcClock
+from github_orchestrator.github._backoff import Answer, Backoff
 from github_orchestrator.github._gh_cli import Run
+from github_orchestrator.github.interface import GhError
 
 COLUMNS = ("at", "account", "method", "url", "exit", "status", "bytes", "retry_after",
            "ratelimit_limit", "ratelimit_remaining", "ratelimit_reset",
-           "ratelimit_resource", "ratelimit_used")
+           "ratelimit_resource", "ratelimit_used", "graphql_operation")
 
-_KEPT_ON_403 = {"retry-after": "retry_after",
+_KEPT_ON_LIMIT = {"retry-after": "retry_after",
                 **{f"x-ratelimit-{name}": f"ratelimit_{name}"
                    for name in ("limit", "remaining", "reset", "resource", "used")}}
 
@@ -28,11 +31,45 @@ class _Request:
     in_body: bool = False
 
     def row(self) -> dict[str, str]:
-        kept = ({column: self.headers.get(header, "") for header, column in _KEPT_ON_403.items()}
-                if self.status == "403" else {})
+        kept = ({column: self.headers.get(header, "") for header, column in _KEPT_ON_LIMIT.items()}
+                if self.status in ("403", "429") else {})
         size = str(len("\n".join(self.body).strip().encode())) if self.status else ""
         return {"method": self.method, "url": self.url, "status": self.status,
                 "bytes": size, **kept}
+
+
+_NAMED = re.compile(r"\s*(?:query|mutation)\s+(\w+)")
+_FIELD = re.compile(r"\s*(?:\w+\s*:\s*)?(\w+)\s*")
+
+
+def _past_arguments(text: str) -> str:
+    if not text.startswith("("):
+        return text
+    depth = 0
+    for at, character in enumerate(text):
+        depth += {"(": 1, ")": -1}.get(character, 0)
+        if depth == 0:
+            return text[at + 1:].lstrip()
+    return ""
+
+
+def graphql_operation(query: str) -> str:
+    named = _NAMED.match(query)
+    if named:
+        return named[1]
+    path: list[str] = []
+    rest = query.partition("{")[2]
+    while len(path) < 2 and (field_ := _FIELD.match(rest)):
+        path.append(field_[1])
+        rest = _past_arguments(rest[field_.end():])
+        if not rest.startswith("{"):
+            break
+        rest = rest[1:]
+    return ".".join(path)
+
+
+def _query_in(cmd: list[str]) -> str | None:
+    return next((arg.removeprefix("query=") for arg in cmd if arg.startswith("query=")), None)
 
 
 def _split(stderr: str) -> tuple[list[_Request], str]:
@@ -65,33 +102,50 @@ def _split(stderr: str) -> tuple[list[_Request], str]:
 
 
 class Traffic:
-    def __init__(self, path: Path, clock: UtcClock) -> None:
+    def __init__(self, path: Path, clock: UtcClock, backoff: Backoff) -> None:
         self._path = path
         self._clock = clock
+        self._backoff = backoff
 
     def traced(self, run: Run, account: str) -> Run:
         def traced_run(cmd: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+            refusal = self._backoff.refusal(account)
+            if refusal is not None:
+                raise GhError(refusal)
             env = kwargs.pop("env", None)
             kwargs["env"] = {**(os.environ if env is None else env), "GH_DEBUG": "api"}
             try:
                 result = run(cmd, **kwargs)
             except subprocess.CalledProcessError as exc:
-                exc.stderr = self._record(account, exc.returncode, exc.stderr or "")
+                exc.stderr = self._heard(account, cmd, exc.returncode, exc.stderr or "")
                 raise
-            result.stderr = self._record(account, result.returncode, result.stderr)
+            result.stderr = self._heard(account, cmd, result.returncode, result.stderr)
             return result
         return traced_run
 
-    def _record(self, account: str, returncode: int, stderr: str) -> str:
+    def _heard(self, account: str, cmd: list[str], returncode: int, stderr: str) -> str:
         requests, own = _split(stderr)
-        if requests:
-            self._path.parent.mkdir(parents=True, exist_ok=True)
-            with self._path.open("a", newline="") as file:
-                fcntl.flock(file, fcntl.LOCK_EX)
-                writer = csv.DictWriter(file, COLUMNS, restval="")
-                if os.fstat(file.fileno()).st_size == 0:
-                    writer.writeheader()
-                at = self._clock().isoformat()
-                writer.writerows({"at": at, "account": account, "exit": str(returncode),
-                                  **request.row()} for request in requests)
+        query = _query_in(cmd)
+        operation = graphql_operation(query) if query is not None else ""
+        self._record(account, returncode, requests, operation)
+        self._backoff.heard(account, [Answer(request.status, request.headers,
+                                             "\n".join(request.body))
+                                      for request in requests])
         return own
+
+    def _record(self, account: str, returncode: int, requests: list[_Request],
+                operation: str) -> None:
+        if not requests:
+            return
+        self._path.parent.mkdir(parents=True, exist_ok=True)
+        with self._path.open("a", newline="") as file:
+            fcntl.flock(file, fcntl.LOCK_EX)
+            writer = csv.DictWriter(file, COLUMNS, restval="")
+            if os.fstat(file.fileno()).st_size == 0:
+                writer.writeheader()
+            at = self._clock().isoformat()
+            writer.writerows({"at": at, "account": account, "exit": str(returncode),
+                              **request.row(),
+                              "graphql_operation": (operation if request.url.endswith("/graphql")
+                                                    else "")}
+                             for request in requests)

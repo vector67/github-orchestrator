@@ -13,6 +13,7 @@ from github_orchestrator.conversation._adapters.conversations import Conversatio
 from github_orchestrator.conversation._adapters.gists import Gists
 from github_orchestrator.conversation._adapters.github_threads import GitHubThreads
 from github_orchestrator.conversation._adapters.poller import (
+    PostedSoFar,
     ThreadPoll,
     comment_cutoff,
     poll_threads,
@@ -683,8 +684,7 @@ class _ConversationManager:
         cursor = records.cursor()
         found = poll_threads(modules.threads, pr, bot_login=modules.config.gh_account,
                              old_snapshot=cursor, cutoff_iso=polled_at,
-                             posted_reply_ids=records.posted_reply_ids(),
-                             posted_comment_keys=records.posted_comment_keys())
+                             posted=lambda: _posted_so_far(records))
         moved = found.snapshot or {}
         account = modules.config.gh_account
         found_mentions = None if found.fetched is None else mentions(
@@ -843,6 +843,20 @@ def _announce_settled(news: ThreadNews, pr: Pr, conversation: Conversation,
 
 def _is_author(role: str | None) -> bool | None:
     return None if role is None else role == ROLE_AUTHOR
+
+
+def _posted_so_far(records: Conversations) -> PostedSoFar:
+    posting = records.posting_now()
+    going_out = [conversation for conversation in records.list()
+                 if conversation.key in posting]
+    return PostedSoFar(
+        reply_ids=records.posted_reply_ids(),
+        comment_keys=records.posted_comment_keys(),
+        threads_going_out=frozenset(conversation.github_node_id
+                                    for conversation in going_out
+                                    if conversation.github_node_id),
+        new_thread_going_out=any(not conversation.github_node_id
+                                 for conversation in going_out))
 
 
 def _review_waiting(ports: Ports) -> bool:

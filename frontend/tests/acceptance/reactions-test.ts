@@ -307,6 +307,10 @@ module('Acceptance | reactions', function (hooks) {
     await click('[data-test-reaction-option="eyes"]');
 
     assert.deepEqual(pills(), []);
-    assert.dom('[data-test-toast]').containsText('GitHub said no');
+    assert
+      .dom('[data-test-toast]')
+      .hasText(
+        "Reaction not sent: GitHub refused it. The details are in the orchestrator's log.",
+      );
   });
 });

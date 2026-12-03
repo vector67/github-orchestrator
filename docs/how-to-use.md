@@ -369,7 +369,15 @@ watcher's health in one line.
   `board page error in <where>`. `logs` does not tail it.
 - `gh_calls.csv`: one row per request `gh` made, with the time, the account,
   the method, the URL, `gh`'s exit code, the HTTP status and the body's size,
-  and on a 403 the `retry-after` and `x-ratelimit-*` headers.
+  on a 403 or 429 the `retry-after` and `x-ratelimit-*` headers, and last, for
+  a GraphQL request, its operation name, or its first two fields
+  (`repository.pullRequests`) when the query has no name. After GitHub rate
+  limits an account, every process of every instance using that account sends
+  nothing until the wait in
+  `$XDG_DATA_HOME/github-orchestrator-accounts/<account>/backoff.json` is over:
+  `retry-after` when GitHub sends it, the reset time when the hourly quota is
+  spent, and otherwise a minute that doubles with each limit in a row, up to 15
+  minutes. A call made in that time fails at once with a rate-limit error.
 - `launchd.log`: the LaunchAgent's stdout and stderr. That is where
   a watcher that died before it could log goes. The watcher trims it to
   `.1` when it starts past 10 MB. On Linux the unit's stdout and stderr go to
@@ -405,9 +413,9 @@ who moves next: **Needs you**, **Agent working**, **Waiting on others** and
 otherwise they are parked, with PRs on hold. Someone else's PR you don't review
 that named you waits on others once you have answered every mention; a mention
 you have not answered, since your review if you gave one, needs you. The
-watcher looks for PRs that mention you at most once a minute and keeps one until
-it is merged or closed. The list behind the top bar's mention count is a
-separate search, run at most every 30 minutes. On your own PR, changes a reviewer asked for and was
+watcher looks for PRs that mention you at most every 30 minutes and keeps one
+until it is merged or closed. The list behind the top bar's mention count is a
+separate search, also run at most every 30 minutes. On your own PR, changes a reviewer asked for and was
 not asked to review again come first, then human comments waiting on you or an
 agent, threads you started yourself included, then bot comments (from `claude`, `codex`, `copilot`,
 `copilot-pull-request-reviewer` or `vercel`), then CI, a

@@ -13,6 +13,7 @@ import type {
 import { tildeOf } from 'frontend/data/address';
 import { AGENTS_STOPPED } from 'frontend/data/decisions';
 import { countsOf as groupCountsOf, READY_GROUP } from 'frontend/data/groups';
+import { plain } from 'frontend/data/tried';
 import type {
   AtWork,
   Move,
@@ -1439,15 +1440,15 @@ const NOTICES: Record<NoticeCode, (detail: string | null) => string> = {
   'not-yours-to-assign': () =>
     'Assigning reviewers is only for your own pull request.',
   'close-refused': (detail) =>
-    `GitHub would not close the pull request: ${detail ?? ''}`,
+    plain('GitHub would not close the pull request', detail),
   'reopen-refused': (detail) =>
-    `GitHub would not reopen the pull request: ${detail ?? ''}`,
+    plain('GitHub would not reopen the pull request', detail),
   'mark-ready-refused': (detail) =>
-    `GitHub would not mark the pull request ready: ${detail ?? ''}`,
+    plain('GitHub would not mark the pull request ready', detail),
   'convert-to-draft-refused': (detail) =>
-    `GitHub would not convert the pull request to a draft: ${detail ?? ''}`,
+    plain('GitHub would not convert the pull request to a draft', detail),
   'assign-reviewers-refused': (detail) =>
-    `GitHub would not ask those reviewers: ${detail ?? ''}`,
+    plain('GitHub would not ask those reviewers', detail),
   'fork-pull-request': () =>
     'The CI fix was not started: this pull request comes from a fork, which is pushed from the fork, never from here.',
   'agent-settings-held': () =>

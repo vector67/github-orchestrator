@@ -84,7 +84,7 @@ CONNECTIONS = """
        "reactions": REACTION_FIELDS}
 
 _QUERY = """
-query($owner: String!, $name: String!, $number: Int!, %(cursors)s) {
+query PullRequestThreads($owner: String!, $name: String!, $number: Int!, %(cursors)s) {
   repository(owner: $owner, name: $name) {
     pullRequest(number: $number) {%(connections)s    }
   }
@@ -419,7 +419,7 @@ def post_review_comment(gh: Gh, pr: Pr, head: str,
 
 
 _PENDING_REVIEW = """
-query($owner: String!, $name: String!, $number: Int!) {
+query PendingReview($owner: String!, $name: String!, $number: Int!) {
   repository(owner: $owner, name: $name) {
     pullRequest(number: $number) {
       reviews(states: PENDING, first: 1) { nodes { id databaseId } }

@@ -188,6 +188,20 @@ def test_another_instance_keeps_its_data_beside_the_default_whatever_this_one_wa
     assert data_dir == "/tmp/xdg/github-orchestrator-second"
 
 
+def test_every_instance_shares_one_accounts_dir_beside_the_default_data_dir(tmp_path):
+    _another_instance(tmp_path, "work")
+    shared = tmp_path / ".local" / "share" / "github-orchestrator-accounts"
+
+    assert _settings({}, tmp_path).accounts_dir == shared
+    assert _settings({"GITHUB_ORCHESTRATOR_INSTANCE": "work"}, tmp_path).accounts_dir == shared
+
+
+def test_the_accounts_dir_ignores_a_data_dir_override(tmp_path):
+    env = {"GITHUB_ORCHESTRATOR_DATA_DIR": "/tmp/od", "XDG_DATA_HOME": "/tmp/xdg"}
+
+    assert _settings(env, tmp_path).accounts_dir == Path("/tmp/xdg/github-orchestrator-accounts")
+
+
 def test_with_no_config_folder_there_is_no_other_instance(tmp_path):
     assert other_instances({}, tmp_path) == {}
 
