@@ -224,6 +224,15 @@ def test_an_error_the_hub_page_reports_is_written_to_the_log(caplog):
     assert "the list would not load" in caplog.text
 
 
+def test_a_refusal_is_written_to_the_log_with_its_whole_detail(caplog):
+    web = served_hub(pulse=Pulse(FAILING), told=FakeTold())
+
+    with caplog.at_level(logging.INFO):
+        web.get("/api/pull-requests")
+
+    assert "GET /api/pull-requests refused as watcher-failing: gh auth token failed" in caplog.text
+
+
 def test_every_hub_command_declares_the_hand_over_and_where_to_poll():
     contract = hub_contract()
 
