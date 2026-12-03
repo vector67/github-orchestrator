@@ -4,7 +4,7 @@ import os
 import shutil
 import subprocess
 import threading
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
@@ -442,8 +442,9 @@ class GitWorkingCopies:
         head = "HEAD" if local else f"refs/remotes/origin/{branch}"
         return self._pr_reads.diff(worktree, base_branch, head)
 
-    def _line_count(self, worktree: str, sha: str, path: str) -> int | None:
-        return self._pr_reads.line_count(worktree, sha, path)
+    def _line_counts(self, worktree: str, sha: str,
+                     paths: Sequence[str]) -> dict[str, int | None]:
+        return self._pr_reads.line_counts(worktree, sha, paths)
 
     def _commits_between(self, worktree: str, base: str,
                          head: str) -> tuple[PrCommit, ...] | None:

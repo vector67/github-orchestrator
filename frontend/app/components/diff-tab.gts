@@ -13,7 +13,6 @@ import FileTree from 'frontend/components/file-tree';
 import PrDiff from 'frontend/components/pr-diff';
 import Waiting from 'frontend/components/waiting';
 import { NOT_AT_HEAD } from 'frontend/data/anchors';
-import { DIFF_LOADING } from 'frontend/data/diff-rows';
 import { treeOf, type TreeRow } from 'frontend/data/file-tree';
 import type { Inline } from 'frontend/data/inline';
 import {
@@ -59,6 +58,7 @@ export default class DiffTab extends Component<DiffTabSignature> {
   private scrolledAwayFrom: string | null = null;
   private shownLinked: unknown = null;
   private returnTo: KeptScroll | null;
+  readonly returning: boolean;
   private readonly keymap: Keymap = { take: (key) => this.takes(key) };
   private readonly filesKeymap: Keymap = {
     take: (key) => {
@@ -73,6 +73,7 @@ export default class DiffTab extends Component<DiffTabSignature> {
     this.keys.push('tab', this.keymap);
     this.pullRequestDiff.fetchBranch();
     this.returnTo = this.pullRequestDiff.keptScroll;
+    this.returning = this.returnTo !== null;
   }
 
   willDestroy(): void {
@@ -456,17 +457,19 @@ export default class DiffTab extends Component<DiffTabSignature> {
         {{/if}}
         <div class="diff-files" data-test-diff-files>
           {{#if this.pullRequestDiff.shown}}
-            {{#if this.pullRequestDiff.commenting}}
+            {{#let this.pullRequestDiff.commenting as |commenting|}}
               <PrDiff
                 @diff={{this.pullRequestDiff.shown}}
                 @views={{this.pullRequestDiff.views}}
-                @selection={{this.selection}}
-                @select={{this.select}}
-                @boxOpen={{this.boxOpen}}
-                @inline={{this.pullRequestDiff.inline.shown}}
-                @outdated={{this.pullRequestDiff.inline.outdated}}
-                @editing={{this.editing.key}}
-                @edit={{this.edit}}
+                @upTo={{@file}}
+                @whole={{this.returning}}
+                @selection={{if commenting this.selection}}
+                @select={{if commenting this.select}}
+                @boxOpen={{if commenting this.boxOpen}}
+                @inline={{if commenting this.pullRequestDiff.inline.shown}}
+                @outdated={{if commenting this.pullRequestDiff.inline.outdated}}
+                @editing={{if commenting this.editing.key}}
+                @edit={{if commenting this.edit}}
               >
                 <:commenting as |selection|>
                   {{#if this.unplaced}}
@@ -492,12 +495,7 @@ export default class DiffTab extends Component<DiffTabSignature> {
                   {{/if}}
                 </:commenting>
               </PrDiff>
-            {{else}}
-              <PrDiff
-                @diff={{this.pullRequestDiff.shown}}
-                @views={{this.pullRequestDiff.views}}
-              />
-            {{/if}}
+            {{/let}}
           {{else if this.pullRequestDiff.shownFailed}}
             <p
               class="land-error"
@@ -507,7 +505,7 @@ export default class DiffTab extends Component<DiffTabSignature> {
             <p
               class="diff-placeholder"
               data-test-loading="diff"
-            >{{DIFF_LOADING}}</p>
+            >{{this.pullRequestDiff.loading}}</p>
             <Waiting @on={{this.waitingOn}} />
           {{/if}}
         </div>

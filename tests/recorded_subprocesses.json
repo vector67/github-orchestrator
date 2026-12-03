@@ -134774,6 +134774,27 @@
      "stdout": "diff --git a/billing/units.py b/billing/units.py\nindex 90888ee..c8f11d8 100644\n--- a/billing/units.py\n+++ b/billing/units.py\n@@ -20,7 +20,7 @@ def step_018(line_items):\n \n def step_021(line_items):\n     return sorted(line_items)\n-\n+    return [item.in_units() for item in line_items]\n def step_024(line_items):\n     return [item for item in line_items if item.id != 24]\n \n"
     }
    ],
+   "[[\"git\", \"--no-optional-locks\", \"-C\", \"<BASETEMP>/tests.preview.test_preview.client_for_preview-8917fe3d/worktree\", \"cat-file\", \"--batch\", \"-Z\"], null, \"00991011bc2bb9ee0be318cef8388415748f7e8a\"]": [
+    {
+     "argv": [
+      "git",
+      "--no-optional-locks",
+      "-C",
+      "<BASETEMP>/tests.preview.test_preview.client_for_preview-8917fe3d/worktree",
+      "cat-file",
+      "--batch",
+      "-Z"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": {
+      "b64": ""
+     },
+     "stdout": {
+      "b64": "YzhmMTFkOGIxMjFmNTdiNDI4M2Q0ZmNiZjc1Y2M5NjBlMzVlOGZmZSBibG9iIDE1MTkAIiIiYmlsbGluZy91bml0cy5weSIiIgoKZGVmIHN0ZXBfMDAzKGxpbmVfaXRlbXMpOgogICAgcmV0dXJuIFtpdGVtIGZvciBpdGVtIGluIGxpbmVfaXRlbXMgaWYgaXRlbS5pZCAhPSAzXQoKZGVmIHN0ZXBfMDA2KGxpbmVfaXRlbXMpOgogICAgcmV0dXJuIFtpdGVtIGZvciBpdGVtIGluIGxpbmVfaXRlbXMgaWYgaXRlbS5pZCAhPSA2XQoKZGVmIHN0ZXBfMDA5KGxpbmVfaXRlbXMpOgogICAgcmV0dXJuIFtpdGVtIGZvciBpdGVtIGluIGxpbmVfaXRlbXMgaWYgaXRlbS5pZCAhPSA5XQoKZGVmIHN0ZXBfMDEyKGxpbmVfaXRlbXMpOgogICAgcmV0dXJuIFtpdGVtIGZvciBpdGVtIGluIGxpbmVfaXRlbXMgaWYgaXRlbS5pZCAhPSAxMl0KCmRlZiBzdGVwXzAxNShsaW5lX2l0ZW1zKToKICAgIHJldHVybiBbaXRlbSBmb3IgaXRlbSBpbiBsaW5lX2l0ZW1zIGlmIGl0ZW0uaWQgIT0gMTVdCgpkZWYgc3RlcF8wMTgobGluZV9pdGVtcyk6CiAgICByZXR1cm4gW2l0ZW0gZm9yIGl0ZW0gaW4gbGluZV9pdGVtcyBpZiBpdGVtLmlkICE9IDE4XQoKZGVmIHN0ZXBfMDIxKGxpbmVfaXRlbXMpOgogICAgcmV0dXJuIHNvcnRlZChsaW5lX2l0ZW1zKQogICAgcmV0dXJuIFtpdGVtLmluX3VuaXRzKCkgZm9yIGl0ZW0gaW4gbGluZV9pdGVtc10KZGVmIHN0ZXBfMDI0KGxpbmVfaXRlbXMpOgogICAgcmV0dXJuIFtpdGVtIGZvciBpdGVtIGluIGxpbmVfaXRlbXMgaWYgaXRlbS5pZCAhPSAyNF0KCmRlZiBzdGVwXzAyNyhsaW5lX2l0ZW1zKToKICAgIHJldHVybiBbaXRlbSBmb3IgaXRlbSBpbiBsaW5lX2l0ZW1zIGlmIGl0ZW0uaWQgIT0gMjddCgpkZWYgc3RlcF8wMzAobGluZV9pdGVtcyk6CiAgICByZXR1cm4gW2l0ZW0gZm9yIGl0ZW0gaW4gbGluZV9pdGVtcyBpZiBpdGVtLmlkICE9IDMwXQoKZGVmIHN0ZXBfMDMzKGxpbmVfaXRlbXMpOgogICAgcmV0dXJuIFtpdGVtIGZvciBpdGVtIGluIGxpbmVfaXRlbXMgaWYgaXRlbS5pZCAhPSAzM10KCmRlZiBzdGVwXzAzNihsaW5lX2l0ZW1zKToKICAgIHJldHVybiBbaXRlbSBmb3IgaXRlbSBpbiBsaW5lX2l0ZW1zIGlmIGl0ZW0uaWQgIT0gMzZdCgpkZWYgc3RlcF8wMzkobGluZV9pdGVtcyk6CiAgICByZXR1cm4gW2l0ZW0gZm9yIGl0ZW0gaW4gbGluZV9pdGVtcyBpZiBpdGVtLmlkICE9IDM5XQoKZGVmIHN0ZXBfMDQyKGxpbmVfaXRlbXMpOgogICAgcmV0dXJuIFtpdGVtIGZvciBpdGVtIGluIGxpbmVfaXRlbXMgaWYgaXRlbS5pZCAhPSA0Ml0KCmRlZiBzdGVwXzA0NShsaW5lX2l0ZW1zKToKICAgIHJldHVybiBbaXRlbSBmb3IgaXRlbSBpbiBsaW5lX2l0ZW1zIGlmIGl0ZW0uaWQgIT0gNDVdCgogICAgcmV0dXJuIHNvcnRlZChsaW5lX2l0ZW1zKQogICAgcmV0dXJuIFtpdGVtIGZvciBpdGVtIGluIGxpbmVfaXRlbXMgaWYgaXRlbS5pZCAhPSA0OF0KCmRlZiBzdGVwXzA1MShsaW5lX2l0ZW1zKToKICAgIHJldHVybiBbaXRlbSBmb3IgaXRlbSBpbiBsaW5lX2l0ZW1zIGlmIGl0ZW0uaWQgIT0gNTFdCgpkZWYgc3RlcF8wNTQobGluZV9pdGVtcyk6CgA="
+     }
+    }
+   ],
    "[[\"git\", \"--no-optional-locks\", \"-C\", \"<BASETEMP>/tests.preview.test_preview.client_for_preview-8917fe3d/worktree\", \"cat-file\", \"-e\", \"00919756e4ad586dcbd2e0ba7ccffac1e5526346^{commit}\", \"--end-of-options\"], null, null]": [
     {
      "argv": [
@@ -134815,27 +134836,6 @@
      },
      "stdout": {
       "b64": ""
-     }
-    }
-   ],
-   "[[\"git\", \"--no-optional-locks\", \"-C\", \"<BASETEMP>/tests.preview.test_preview.client_for_preview-8917fe3d/worktree\", \"cat-file\", \"blob\", \"462fc216f30d355b3a3fbc125187e54edbd496d6:billing/units.py\"], null, null]": [
-    {
-     "argv": [
-      "git",
-      "--no-optional-locks",
-      "-C",
-      "<BASETEMP>/tests.preview.test_preview.client_for_preview-8917fe3d/worktree",
-      "cat-file",
-      "blob",
-      "462fc216f30d355b3a3fbc125187e54edbd496d6:billing/units.py"
-     ],
-     "fs": {},
-     "returncode": 0,
-     "stderr": {
-      "b64": ""
-     },
-     "stdout": {
-      "b64": "IiIiYmlsbGluZy91bml0cy5weSIiIgoKZGVmIHN0ZXBfMDAzKGxpbmVfaXRlbXMpOgogICAgcmV0dXJuIFtpdGVtIGZvciBpdGVtIGluIGxpbmVfaXRlbXMgaWYgaXRlbS5pZCAhPSAzXQoKZGVmIHN0ZXBfMDA2KGxpbmVfaXRlbXMpOgogICAgcmV0dXJuIFtpdGVtIGZvciBpdGVtIGluIGxpbmVfaXRlbXMgaWYgaXRlbS5pZCAhPSA2XQoKZGVmIHN0ZXBfMDA5KGxpbmVfaXRlbXMpOgogICAgcmV0dXJuIFtpdGVtIGZvciBpdGVtIGluIGxpbmVfaXRlbXMgaWYgaXRlbS5pZCAhPSA5XQoKZGVmIHN0ZXBfMDEyKGxpbmVfaXRlbXMpOgogICAgcmV0dXJuIFtpdGVtIGZvciBpdGVtIGluIGxpbmVfaXRlbXMgaWYgaXRlbS5pZCAhPSAxMl0KCmRlZiBzdGVwXzAxNShsaW5lX2l0ZW1zKToKICAgIHJldHVybiBbaXRlbSBmb3IgaXRlbSBpbiBsaW5lX2l0ZW1zIGlmIGl0ZW0uaWQgIT0gMTVdCgpkZWYgc3RlcF8wMTgobGluZV9pdGVtcyk6CiAgICByZXR1cm4gW2l0ZW0gZm9yIGl0ZW0gaW4gbGluZV9pdGVtcyBpZiBpdGVtLmlkICE9IDE4XQoKZGVmIHN0ZXBfMDIxKGxpbmVfaXRlbXMpOgogICAgcmV0dXJuIHNvcnRlZChsaW5lX2l0ZW1zKQogICAgcmV0dXJuIFtpdGVtLmluX3VuaXRzKCkgZm9yIGl0ZW0gaW4gbGluZV9pdGVtc10KZGVmIHN0ZXBfMDI0KGxpbmVfaXRlbXMpOgogICAgcmV0dXJuIFtpdGVtIGZvciBpdGVtIGluIGxpbmVfaXRlbXMgaWYgaXRlbS5pZCAhPSAyNF0KCmRlZiBzdGVwXzAyNyhsaW5lX2l0ZW1zKToKICAgIHJldHVybiBbaXRlbSBmb3IgaXRlbSBpbiBsaW5lX2l0ZW1zIGlmIGl0ZW0uaWQgIT0gMjddCgpkZWYgc3RlcF8wMzAobGluZV9pdGVtcyk6CiAgICByZXR1cm4gW2l0ZW0gZm9yIGl0ZW0gaW4gbGluZV9pdGVtcyBpZiBpdGVtLmlkICE9IDMwXQoKZGVmIHN0ZXBfMDMzKGxpbmVfaXRlbXMpOgogICAgcmV0dXJuIFtpdGVtIGZvciBpdGVtIGluIGxpbmVfaXRlbXMgaWYgaXRlbS5pZCAhPSAzM10KCmRlZiBzdGVwXzAzNihsaW5lX2l0ZW1zKToKICAgIHJldHVybiBbaXRlbSBmb3IgaXRlbSBpbiBsaW5lX2l0ZW1zIGlmIGl0ZW0uaWQgIT0gMzZdCgpkZWYgc3RlcF8wMzkobGluZV9pdGVtcyk6CiAgICByZXR1cm4gW2l0ZW0gZm9yIGl0ZW0gaW4gbGluZV9pdGVtcyBpZiBpdGVtLmlkICE9IDM5XQoKZGVmIHN0ZXBfMDQyKGxpbmVfaXRlbXMpOgogICAgcmV0dXJuIFtpdGVtIGZvciBpdGVtIGluIGxpbmVfaXRlbXMgaWYgaXRlbS5pZCAhPSA0Ml0KCmRlZiBzdGVwXzA0NShsaW5lX2l0ZW1zKToKICAgIHJldHVybiBbaXRlbSBmb3IgaXRlbSBpbiBsaW5lX2l0ZW1zIGlmIGl0ZW0uaWQgIT0gNDVdCgogICAgcmV0dXJuIHNvcnRlZChsaW5lX2l0ZW1zKQogICAgcmV0dXJuIFtpdGVtIGZvciBpdGVtIGluIGxpbmVfaXRlbXMgaWYgaXRlbS5pZCAhPSA0OF0KCmRlZiBzdGVwXzA1MShsaW5lX2l0ZW1zKToKICAgIHJldHVybiBbaXRlbSBmb3IgaXRlbSBpbiBsaW5lX2l0ZW1zIGlmIGl0ZW0uaWQgIT0gNTFdCgpkZWYgc3RlcF8wNTQobGluZV9pdGVtcyk6Cg=="
      }
     }
    ]
@@ -182852,6 +182852,288 @@
     }
    ]
   },
+  "tests/working_copies/test_pr_reads_cache.py::test_the_line_counts_of_every_file_of_a_range_run_one_cat_file": {
+   "[[\"git\", \"--no-optional-locks\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"cat-file\", \"--batch\", \"-Z\"], null, \"f73d1b9f0eccc7c5b4500ef44dcf84a31d001789\"]": [
+    {
+     "argv": [
+      "git",
+      "--no-optional-locks",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "cat-file",
+      "--batch",
+      "-Z"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": {
+      "b64": ""
+     },
+     "stdout": {
+      "b64": "NGNiMjllYTM4ZjcwZDdjNjFiMmEzYTI1YjAyZTNiZGY0NDkwNTQwMiBibG9iIDE0AG9uZQp0d28KdGhyZWUKAGI3N2I0ZWIxZDk0NmY5MjNmNjE3ODU1MzZkYTljYTVhZjY5MDlmMDYgYmxvYiA0AHgKeQoAZmE3YWY4YmY1ZmRkNzA0ZjczYmViM2FkYzU2MTI2ODJhOThlMWFmNSBibG9iIDEAegBkMTU2NjIyYzFjM2YwYmIxMDNmMjAxNzVmNmJhNmQ4YmNiYTY3MWI5OmdvbmUgbWlzc2luZwA="
+     }
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo\", \"fetch\", \"origin\", \"+refs/heads/feature:refs/remotes/origin/feature\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo",
+      "fetch",
+      "origin",
+      "+refs/heads/feature:refs/remotes/origin/feature"
+     ],
+     "fs": {
+      "repo/.git/FETCH_HEAD": {
+       "text": "971346d94231895fcf62bd66bb9b198edde3cf67\t\tbranch 'feature' of <TMP>/origin\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo\", \"worktree\", \"add\", \"--end-of-options\", \"<TMP>/repo-worktrees/feature\", \"feature\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo",
+      "worktree",
+      "add",
+      "--end-of-options",
+      "<TMP>/repo-worktrees/feature",
+      "feature"
+     ],
+     "fs": {
+      "repo-worktrees": {
+       "dir": true
+      },
+      "repo-worktrees/feature": {
+       "dir": true
+      },
+      "repo-worktrees/feature/.git": {
+       "text": "gitdir: <TMP>/repo/.git/worktrees/feature\n"
+      },
+      "repo-worktrees/feature/f": {
+       "text": "1\n"
+      },
+      "repo-worktrees/feature/g": {
+       "text": "one\ntwo\nthree\n"
+      },
+      "repo/.git/refs/heads/feature": {
+       "text": "971346d94231895fcf62bd66bb9b198edde3cf67\n"
+      },
+      "repo/.git/worktrees/feature/HEAD": {
+       "text": "ref: refs/heads/feature\n"
+      },
+      "repo/.git/worktrees/feature/commondir": {
+       "text": "../..\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "Preparing worktree (new branch 'feature')\n",
+     "stdout": "branch 'feature' set up to track 'origin/feature'.\nHEAD is now at 971346d feature work\n"
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo\", \"worktree\", \"list\", \"--porcelain\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo",
+      "worktree",
+      "list",
+      "--porcelain"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "worktree <TMP>/repo\nHEAD 7e39035e431d1b7d75cde4b06d0a4d7c922f104f\nbranch refs/heads/main\n\nworktree <TMP>/repo-worktrees/feature\nHEAD 971346d94231895fcf62bd66bb9b198edde3cf67\nbranch refs/heads/feature\n\n"
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo",
+      "worktree",
+      "list",
+      "--porcelain"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "worktree <TMP>/repo\nHEAD 7e39035e431d1b7d75cde4b06d0a4d7c922f104f\nbranch refs/heads/main\n\nworktree <TMP>/repo-worktrees/feature\nHEAD 971346d94231895fcf62bd66bb9b198edde3cf67\nbranch refs/heads/feature\n\n"
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo\", \"worktree\", \"prune\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo",
+      "worktree",
+      "prune"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"fetch\", \"origin\", \"+refs/heads/feature:refs/remotes/origin/feature\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "fetch",
+      "origin",
+      "+refs/heads/feature:refs/remotes/origin/feature"
+     ],
+     "fs": {
+      "repo/.git/worktrees/feature/FETCH_HEAD": {
+       "text": "d156622c1c3f0bb103f20175f6ba6d8bcba671b9\t\tbranch 'feature' of <TMP>/origin\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "From <TMP>/origin\n   971346d..d156622  feature    -> origin/feature\n",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"fetch\", \"origin\", \"+refs/heads/main:refs/remotes/origin/main\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "fetch",
+      "origin",
+      "+refs/heads/main:refs/remotes/origin/main"
+     ],
+     "fs": {
+      "repo/.git/worktrees/feature/FETCH_HEAD": {
+       "text": "7e39035e431d1b7d75cde4b06d0a4d7c922f104f\t\tbranch 'main' of <TMP>/origin\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/seed\", \"add\", \"h\", \"i j\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/seed",
+      "add",
+      "h",
+      "i j"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/seed\", \"checkout\", \"-q\", \"feature\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/seed",
+      "checkout",
+      "-q",
+      "feature"
+     ],
+     "fs": {
+      "seed/.git/HEAD": {
+       "text": "ref: refs/heads/feature\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/seed\", \"commit\", \"-q\", \"-m\", \"more work\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/seed",
+      "commit",
+      "-q",
+      "-m",
+      "more work"
+     ],
+     "fs": {
+      "seed/.git/refs/heads/feature": {
+       "text": "d156622c1c3f0bb103f20175f6ba6d8bcba671b9\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/seed\", \"pull\", \"-q\", \"--ff-only\", \"origin\", \"feature\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/seed",
+      "pull",
+      "-q",
+      "--ff-only",
+      "origin",
+      "feature"
+     ],
+     "fs": {
+      "seed/.git/FETCH_HEAD": {
+       "text": "971346d94231895fcf62bd66bb9b198edde3cf67\t\tbranch 'feature' of <TMP>/origin\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/seed\", \"push\", \"-q\", \"origin\", \"feature\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/seed",
+      "push",
+      "-q",
+      "origin",
+      "feature"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/seed\", \"rev-parse\", \"HEAD\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/seed",
+      "rev-parse",
+      "HEAD"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "d156622c1c3f0bb103f20175f6ba6d8bcba671b9\n"
+    }
+   ]
+  },
   "tests/working_copies/test_pr_reads_cache.py::test_the_line_counts_of_the_diff_just_read_run_no_git": {
    "[[\"git\", \"--no-optional-locks\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"-c\", \"diff.suppressBlankEmpty=false\", \"diff\", \"--no-color\", \"--no-ext-diff\", \"--no-textconv\", \"-M\", \"-U3\", \"--src-prefix=a/\", \"--dst-prefix=b/\", \"--end-of-options\", \"7e39035e431d1b7d75cde4b06d0a4d7c922f104f\", \"971346d94231895fcf62bd66bb9b198edde3cf67\"], null, null]": [
     {
@@ -182921,7 +183203,7 @@
      "stdout": "--end-of-options\n971346d94231895fcf62bd66bb9b198edde3cf67\n7e39035e431d1b7d75cde4b06d0a4d7c922f104f\n--\n"
     }
    ],
-   "[[\"git\", \"--no-optional-locks\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"cat-file\", \"blob\", \"971346d94231895fcf62bd66bb9b198edde3cf67:g\"], null, null]": [
+   "[[\"git\", \"--no-optional-locks\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"cat-file\", \"--batch\", \"-Z\"], null, \"ff647f37f33af22be7ec1ccf99d10665a644d097\"]": [
     {
      "argv": [
       "git",
@@ -182929,8 +183211,8 @@
       "-C",
       "<TMP>/repo-worktrees/feature",
       "cat-file",
-      "blob",
-      "971346d94231895fcf62bd66bb9b198edde3cf67:g"
+      "--batch",
+      "-Z"
      ],
      "fs": {},
      "returncode": 0,
@@ -182938,7 +183220,7 @@
       "b64": ""
      },
      "stdout": {
-      "b64": "b25lCnR3bwp0aHJlZQo="
+      "b64": "NGNiMjllYTM4ZjcwZDdjNjFiMmEzYTI1YjAyZTNiZGY0NDkwNTQwMiBibG9iIDE0AG9uZQp0d28KdGhyZWUKAA=="
      }
     }
    ],

@@ -661,6 +661,7 @@ class _ConversationManager:
                        account=ports.config.gh_account,
                        created_at=ports.pull_requests.created_at(),
                        commits=ports.pull_requests.commits(),
+                       changed_files=ports.pull_requests.changed_files(),
                        additions=ports.pull_requests.additions(),
                        deletions=ports.pull_requests.deletions())
 

@@ -453,6 +453,88 @@ module('Acceptance | pr diff', function (hooks) {
     });
   });
 
+  module('a big pull request', function (hooks) {
+    const MANY = 200;
+    const pathOf = (at: number) => `f/file-${String(at).padStart(3, '0')}.py`;
+    const LATE = pathOf(MANY - 20);
+
+    hooks.beforeEach(function () {
+      board().pullRequest = { ...board().pullRequest, changed_files: MANY };
+      board().pullRequestDiff = prDiff(
+        ...Array.from({ length: MANY }, (_, at) =>
+          changed(
+            pathOf(at),
+            Array.from({ length: 10 }, (_, line) => added(line + 1, 'pass')),
+          ),
+        ),
+      );
+    });
+
+    test('while its diff loads, the tab says the pull request is big and may take a while', async function (assert) {
+      const release = board().hold(/\/api\/pull-request\/diff/);
+
+      const visiting = visit('/pr/o/r/7/diff');
+      await waitFor('[data-test-loading="diff"]');
+
+      assert
+        .dom('[data-test-loading="diff"]')
+        .hasText(
+          'Loading the diff… This pull request changes 200 files, so it may take a while.',
+        );
+
+      release();
+      await visiting;
+    });
+
+    test('a pull request with fewer files says only that it is loading', async function (assert) {
+      board().pullRequest = { ...board().pullRequest, changed_files: 12 };
+      const release = board().hold(/\/api\/pull-request\/diff/);
+
+      const visiting = visit('/pr/o/r/7/diff');
+      await waitFor('[data-test-loading="diff"]');
+
+      assert.dom('[data-test-loading="diff"]').hasText('Loading the diff…');
+
+      release();
+      await visiting;
+    });
+
+    test('its files are drawn a batch at a time, counting how many are drawn so far', async function (assert) {
+      const visiting = visit('/pr/o/r/7/diff');
+      await waitFor('[data-test-drawing]');
+
+      const drawn = findAll('[data-test-file]').length;
+      assert.true(drawn < MANY, `${drawn} files drawn at first`);
+      assert
+        .dom('[data-test-drawing]')
+        .hasText(`Drawing the diff: ${drawn} of ${MANY} files…`);
+
+      await visiting;
+
+      assert.dom('[data-test-file]').exists({ count: MANY });
+      assert.dom('[data-test-drawing]').doesNotExist();
+    });
+
+    test('a link to a file near its end scrolls to that file', async function (assert) {
+      await visit(`/pr/o/r/7/diff?file=${encodeURIComponent(LATE)}`);
+
+      assert.true(scrolledTo(LATE));
+    });
+
+    test('coming back to the tab puts the diff back where it was left', async function (assert) {
+      await visit('/pr/o/r/7/diff');
+      const pane = find('[data-test-diff-pane]')!;
+      pane.scrollTop = pane.scrollHeight - pane.clientHeight;
+      await triggerEvent(pane, 'scroll');
+      const left = pane.scrollTop;
+
+      await click('[data-test-tab="terminal"]');
+      await click('[data-test-tab="diff"]');
+
+      assert.strictEqual(find('[data-test-diff-pane]')!.scrollTop, left);
+    });
+  });
+
   module('a file', function () {
     test('a docstring over several lines is drawn as one string, with no keyword inside it', async function (assert) {
       board().pullRequestDiff = prDiff(

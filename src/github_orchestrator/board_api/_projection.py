@@ -475,11 +475,11 @@ def _changed(file: FileDiff, line_count: int | None) -> contract.FileChange:
 
 
 def diff_of(base: str, head: str, files: Sequence[FileDiff],
-            line_count_of: Callable[[str], int | None]) -> contract.Diff:
+            line_counts_of: Callable[[list[str]], Mapping[str, int | None]]) -> contract.Diff:
+    counts = line_counts_of([file.path for file in files if file.hunks])
     return contract.Diff(
         base=base, head=head,
-        files=[_changed(file, line_count_of(file.path) if file.hunks else None)
-               for file in files])
+        files=[_changed(file, counts.get(file.path)) for file in files])
 
 
 def lines_of(sha: str, path: str, text: str, first: int,

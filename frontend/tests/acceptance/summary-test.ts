@@ -547,13 +547,14 @@ module('Acceptance | summary tab', function (hooks) {
       .hasAttribute('data-state', 'running');
   });
 
-  test('a failed run shows its exit status and the end of what it printed, with Summarise, over the previous summary', async function (assert) {
+  test('a failed run shows only the last line it printed, with Summarise, over the previous summary', async function (assert) {
     asReviewer();
     board().summary = prSummary({
       head_sha: 'c0ffee1',
       exit_status: 2,
       markdown: '# Before',
-      stderr: 'Traceback (most recent call last):\nValueError: no witnesses\n',
+      stderr:
+        "Traceback (most recent call last):\nValueError: no witnesses\nThe summary plugin failed. The details are in the orchestrator's log.\n",
     });
 
     await visit('/pr/o/r/7/summary');
@@ -563,7 +564,9 @@ module('Acceptance | summary tab', function (hooks) {
       .hasAttribute('data-state', 'failed');
     assert
       .dom('[data-test-summary-strip]')
-      .hasText('exit 2 · ValueError: no witnesses Summarise');
+      .hasText(
+        "The summary plugin failed. The details are in the orchestrator's log. Summarise",
+      );
     assert.dom('[data-test-summary-end]').hasText('Summarise');
     assert.dom('[data-test-summary-markdown] h1').hasText('Before');
 
@@ -579,7 +582,8 @@ module('Acceptance | summary tab', function (hooks) {
     asReviewer();
     board().summary = prSummary({
       exit_status: null,
-      stderr: 'uv: command not found',
+      stderr:
+        "uv: command not found\nThe summary plugin could not be started. The details are in the orchestrator's log.\n",
     });
 
     await visit('/pr/o/r/7/summary');
@@ -589,7 +593,9 @@ module('Acceptance | summary tab', function (hooks) {
       .hasAttribute('data-state', 'failed');
     assert
       .dom('[data-test-summary-strip]')
-      .hasText('exit unknown · uv: command not found Summarise');
+      .hasText(
+        "The summary plugin could not be started. The details are in the orchestrator's log. Summarise",
+      );
   });
 
   test('a run the lane refuses leaves the strip as it was, saying why in the board’s words', async function (assert) {
