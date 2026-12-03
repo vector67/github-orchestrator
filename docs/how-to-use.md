@@ -405,9 +405,9 @@ who moves next: **Needs you**, **Agent working**, **Waiting on others** and
 otherwise they are parked, with PRs on hold. Someone else's PR you don't review
 that named you waits on others once you have answered every mention; a mention
 you have not answered, since your review if you gave one, needs you. The
-watcher looks for PRs that mention you at most once a minute and keeps one until
-it is merged or closed. The list behind the top bar's mention count is a
-separate search, run at most every 30 minutes. On your own PR, changes a reviewer asked for and was
+watcher looks for PRs that mention you at most every 30 minutes and keeps one
+until it is merged or closed. The list behind the top bar's mention count is a
+separate search, also run at most every 30 minutes. On your own PR, changes a reviewer asked for and was
 not asked to review again come first, then human comments waiting on you or an
 agent, threads you started yourself included, then bot comments (from `claude`, `codex`, `copilot`,
 `copilot-pull-request-reviewer` or `vercel`), then CI, a

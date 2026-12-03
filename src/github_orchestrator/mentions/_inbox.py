@@ -127,7 +127,7 @@ class GitHubMentionsInbox:
         mentions: list[ListedMention] = []
         held = False
         try:
-            found = self._pull_requests.search(self._repos, "mentions", updated_since=start)
+            found = self._pull_requests.search_mentions(self._repos, updated_since=start)
             for pr in self._configured(found):
                 try:
                     state = self._pull_requests.pr_state(pr)
