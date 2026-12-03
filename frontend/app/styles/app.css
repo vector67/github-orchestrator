@@ -5594,6 +5594,7 @@ kbd {
   display: grid;
   flex: 1;
   grid-template-columns: minmax(200px, 280px) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   min-height: 0;
 }
 
