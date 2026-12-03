@@ -793,6 +793,29 @@ class Question(BaseModel):
                     "committed or not, is `/conversations/{key}/worktree-diff`.")
 
 
+class CutWaiting(StrEnum):
+    RUN = "run"
+    SESSION = "session"
+
+
+class CutFailure(BaseModel):
+    """The thread's worktree would not cut, three attempts in a row, so the
+    fix run or the session that needed it waits on the viewer."""
+
+    failure: str = Field(description="What git said on the third attempt.")
+    path: str | None = Field(
+        description="Where the worktree was to be cut. Null where the board did "
+                    "not know it.")
+    branch: str | None = Field(
+        description="The thread branch the worktree was to hold. Null where the "
+                    "board did not know it.")
+    waiting: CutWaiting = Field(
+        description="What waits on the cut: the fix run, or your session.")
+    retry_due: bool = Field(
+        description="An investigation repaired something, and the board cuts "
+                    "again on its next pass.")
+
+
 class Conversation(BaseModel):
     """One comment thread, or one draft. Stored facts, plus its state, plus
     its comments and operations as summaries so a card can be drawn and read
@@ -870,6 +893,10 @@ class Conversation(BaseModel):
     question: Question | None = Field(
         description="What the agent stopped to ask, while it waits on an answer. "
                     "Null on every thread no agent is asking about.")
+    cut_failure: CutFailure | None = Field(
+        description="Why the thread's own worktree could not be cut, three "
+                    "attempts in a row, and what waits on it. Null on every "
+                    "thread whose cut has not failed.")
 
 
 class ConversationList(BaseModel):

@@ -251,6 +251,7 @@ export interface Conversation {
   record_state: RecordState;
   commit_check: CommitCheck | null;
   question: Question | null;
+  cut_failure: CutFailure | null;
 }
 
 export interface ConversationList {
@@ -260,6 +261,16 @@ export interface ConversationList {
 }
 
 export type ConversationState = 'draft' | 'enrolled' | 'queued' | 'working' | 'in-session' | 'rework' | 'landing' | 'ready' | 'waiting' | 'assumed-done' | 'not-mine' | 'deferred' | 'done';
+
+export interface CutFailure {
+  failure: string;
+  path: string | null;
+  branch: string | null;
+  waiting: CutWaiting;
+  retry_due: boolean;
+}
+
+export type CutWaiting = 'run' | 'session';
 
 export interface Dashboard {
   pr: DashboardPr;

@@ -112,6 +112,7 @@ export function thread(over: Partial<Conversation> = {}): Conversation {
     record_state: 'open',
     commit_check: null,
     question: null,
+    cut_failure: null,
     ...over,
   };
 }

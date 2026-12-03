@@ -150,6 +150,16 @@ def _question_of(conversation: Conversation) -> contract.Question | None:
                              last_proposal=last_proposal)
 
 
+def _cut_failure_of(conversation: Conversation) -> contract.CutFailure | None:
+    failure = conversation.fix.cut_failure
+    if failure is None:
+        return None
+    waiting = contract.CutWaiting.SESSION if failure.session else contract.CutWaiting.RUN
+    return contract.CutFailure(failure=failure.failure, path=failure.path,
+                               branch=failure.branch, waiting=waiting,
+                               retry_due=failure.retry_due)
+
+
 def conversation_of(conversation: Conversation, account: str) -> contract.Conversation:
     """One record as the contract's conversation, with its own etag.
 
@@ -189,6 +199,7 @@ def conversation_of(conversation: Conversation, account: str) -> contract.Conver
         record_state=contract.RecordState(conversation.state),
         commit_check=_commit_check_of(conversation),
         question=_question_of(conversation),
+        cut_failure=_cut_failure_of(conversation),
     )
     return drawn.model_copy(update={"etag": etag_of(
         drawn.model_dump_json(exclude={"updated_at"}).encode())})
