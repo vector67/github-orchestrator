@@ -35,7 +35,7 @@ log = logging.getLogger(__name__)
 DELIVERY_INTERVAL = 2
 CONFIG_CHECK_SECONDS = 2
 WAKE_GAP = timedelta(seconds=30)
-MENTIONS_EVERY = timedelta(seconds=60)
+MENTIONS_EVERY = timedelta(minutes=30)
 
 
 class PrSearchError(RuntimeError):
@@ -240,21 +240,16 @@ class PollingWatcher:
         config = self._config
         repos = list(config.repos)
         now = self._clock()
-        with ThreadPoolExecutor(max_workers=3) as pool:
-            my_future = pool.submit(self._pull_requests.search, repos, "author")
-            review_future = pool.submit(self._pull_requests.search, repos, "review-requested")
-            mentions_future = (pool.submit(self._pull_requests.search, repos, "mentions")
-                               if self._mentions_due(now) else None)
-            try:
-                found = my_future.result(), review_future.result()
-                if mentions_future is not None:
-                    self._mentioned = mentions_future.result()
-                    self._mentions_searched_at = now
-                return found
-            except Exception as exc:
-                raise PrSearchError(
-                    f"watcher cannot search {self._watched()} as {config.gh_account}: {exc}"
-                ) from exc
+        try:
+            mine = self._pull_requests.search_mine(repos)
+            if self._mentions_due(now):
+                self._mentioned = self._pull_requests.search_mentions(repos)
+                self._mentions_searched_at = now
+        except Exception as exc:
+            raise PrSearchError(
+                f"watcher cannot search {self._watched()} as {config.gh_account}: {exc}"
+            ) from exc
+        return mine.authored, mine.review_requested
 
     def _cards_to_build(self) -> list[Pr]:
         try:

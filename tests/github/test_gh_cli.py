@@ -17,6 +17,7 @@ from github_orchestrator.github.fake import (
     Check,
     FakeGitHub,
     GhError,
+    Mine,
     PushEvent,
     Review,
 )
@@ -72,7 +73,7 @@ def test_a_token_gh_does_not_hold_names_the_account_and_the_way_out():
     github = real_github(gh=ScriptedGh(tokens={}))
 
     with pytest.raises(GhError) as excinfo:
-        github.search([Repo.parse(REPO)], "author")
+        github.search_mine([Repo.parse(REPO)])
 
     message = str(excinfo.value)
     assert "no oauth token found" in message
@@ -212,14 +213,13 @@ def test_a_failed_search_names_the_search_command():
         "gh: To use GitHub CLI in a GitHub Actions workflow, set the GH_TOKEN"))
 
     with pytest.raises(GhError, match="gh search prs"):
-        real_github(gh=gh).search([Repo.parse("o/n")], "author")
+        real_github(gh=gh).search_mine([Repo.parse("o/n")])
 
 
 def test_every_repo_is_searched_in_one_gh_call_with_no_cap_below_githubs():
     gh = ScriptedGh().answer("search prs", [])
 
-    real_github(gh=gh).search([Repo.parse("acme/widgets"), Repo.parse("acme/gadgets")],
-                              "author")
+    real_github(gh=gh).search_mine([Repo.parse("acme/widgets"), Repo.parse("acme/gadgets")])
 
     [call] = [request for request in gh.calls if request.route == "search prs"]
     assert [word for word in call.argv if word.startswith("--repo=")] == [
@@ -230,8 +230,8 @@ def test_every_repo_is_searched_in_one_gh_call_with_no_cap_below_githubs():
 def test_the_mentions_since_search_asks_for_every_state_updated_from_that_moment_in_utc():
     gh = ScriptedGh().answer("search prs", [])
 
-    real_github(gh=gh).search(
-        [Repo.parse("acme/widgets")], "mentions",
+    real_github(gh=gh).search_mentions(
+        [Repo.parse("acme/widgets")],
         updated_since=datetime(2026, 10, 21, 11, 30, tzinfo=timezone(timedelta(hours=2))))
 
     [call] = [request for request in gh.calls if request.route == "search prs"]
@@ -242,7 +242,7 @@ def test_the_mentions_since_search_asks_for_every_state_updated_from_that_moment
 def test_the_mentions_search_looks_for_the_login_as_text_so_review_comments_count():
     gh = ScriptedGh().answer("search prs", [])
 
-    real_github(gh=gh, account="octocat").search([Repo.parse("acme/widgets")], "mentions")
+    real_github(gh=gh, account="octocat").search_mentions([Repo.parse("acme/widgets")])
 
     [call] = [request for request in gh.calls if request.route == "search prs"]
     assert '"@octocat"' in call.argv
@@ -256,7 +256,7 @@ def test_a_search_result_with_no_repository_is_skipped():
          "title": "fine", "url": "https://example/2"},
     ])
 
-    assert [pr.number for pr in real_github(gh=gh).search([Repo.parse("ok/repo")], "author")] == [2]
+    assert [pr.number for pr in real_github(gh=gh).search_mentions([Repo.parse("ok/repo")])] == [2]
 
 
 def test_a_search_result_whose_repository_is_not_owner_and_name_is_skipped():
@@ -267,8 +267,29 @@ def test_a_search_result_whose_repository_is_not_owner_and_name_is_skipped():
          "title": "fine", "url": "https://example/2"},
     ])
 
-    assert real_github(gh=gh).search([Repo.parse("ok/repo")], "author") == [
+    assert real_github(gh=gh).search_mentions([Repo.parse("ok/repo")]) == [
         a_pr(2, "ok/repo")]
+
+
+def test_mine_is_one_search_for_prs_i_wrote_or_am_asked_to_review():
+    gh = ScriptedGh().answer("search prs", [])
+
+    real_github(gh=gh).search_mine([Repo.parse("acme/widgets")])
+
+    [call] = [request for request in gh.calls if request.route == "search prs"]
+    assert call.argv[3:6] == ["author:@me", "OR", "review-requested:@me"]
+    assert "--json" in call.argv and "number,repository,author" in call.argv
+
+
+def test_a_pr_found_by_mine_is_mine_when_its_author_is_the_account_in_any_case():
+    gh = ScriptedGh().answer("search prs", [
+        {"number": 1, "repository": {"nameWithOwner": "ok/repo"}, "author": {"login": "OctoCat"}},
+        {"number": 2, "repository": {"nameWithOwner": "ok/repo"}, "author": {"login": "anna"}},
+        {"number": 3, "repository": {"nameWithOwner": "ok/repo"}, "author": None},
+    ])
+
+    assert real_github(gh=gh, account="octocat").search_mine([Repo.parse("ok/repo")]) == Mine(
+        authored=[a_pr(1, "ok/repo")], review_requested=[a_pr(2, "ok/repo"), a_pr(3, "ok/repo")])
 
 
 def test_access_gh_refuses_repeats_why_and_names_the_repo_and_the_account():

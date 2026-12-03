@@ -13,6 +13,7 @@ from github_orchestrator.github.interface import (
     CommentKind,
     GhError,
     Listed,
+    Mine,
     PostedComment,
     PullRequestState,
     ReactionContent,
@@ -21,15 +22,11 @@ from github_orchestrator.github.interface import (
     Thread,
     ThreadComment,
     Verdict,
-    Whose,
 )
 
 log = logging.getLogger(__name__)
 
-_SEARCHES: dict[Whose, str] = {
-    "author": "--author=@me",
-    "review-requested": "--review-requested=@me",
-}
+MINE = ("author:@me", "OR", "review-requested:@me")
 
 _LISTED = "user/repos?per_page=100&sort=pushed&affiliation=owner,collaborator,organization_member"
 
@@ -114,8 +111,7 @@ class GhCliGitHub:
         return _listed(found, mine)
 
     def _mine(self, gh: Gh, repos: Collection[Repo]) -> set[Repo]:
-        return {pr.repo for whose in ("author", "review-requested")
-                for pr in gh.search_prs(repos, _SEARCHES[whose])}
+        return {pr.repo for pr, _ in gh.search_prs_by_author(repos, *MINE)}
 
     def check_access(self, account: str, repo: Repo) -> str | None:
         try:
@@ -131,9 +127,15 @@ class GhCliGitHub:
             return str(refused)
         return None
 
-    def search(self, repos: Collection[Repo], whose: Whose, *,
-               updated_since: datetime | None = None) -> list[Pr]:
-        query = f'"@{self._account}"' if whose == "mentions" else _SEARCHES[whose]
+    def search_mine(self, repos: Collection[Repo]) -> Mine:
+        found = self._gh.search_prs_by_author(repos, *MINE)
+        mine = self._account.casefold()
+        return Mine(authored=[pr for pr, author in found if author.casefold() == mine],
+                    review_requested=[pr for pr, author in found if author.casefold() != mine])
+
+    def search_mentions(self, repos: Collection[Repo], *,
+                        updated_since: datetime | None = None) -> list[Pr]:
+        query = f'"@{self._account}"'
         if updated_since is None:
             return self._gh.search_prs(repos, query)
         updated = updated_since.astimezone(UTC).strftime(UtcClock.STAMP)

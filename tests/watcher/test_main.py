@@ -32,11 +32,15 @@ class Searches(FakeGitHub):
         self.searched = []
         self._error = error
 
-    def search(self, repo, whose):
-        self.searched.append(repo)
+    def search_mine(self, repos):
+        self.searched.append(repos)
         if self._error is not None:
             raise self._error
-        return super().search(repo, whose)
+        return super().search_mine(repos)
+
+    def search_mentions(self, repos, *, updated_since=None):
+        self.searched.append(repos)
+        return super().search_mentions(repos, updated_since=updated_since)
 
 
 def _prepared(monkeypatch, tmp_path, argv, *, config=CONFIGURED, error=None, desktop=None,
@@ -235,7 +239,7 @@ def test_dry_run_does_not_take_the_watcher_lock(tmp_path, monkeypatch, capsys):
     finally:
         lock.close()
 
-    assert len(github.searched) == 3
+    assert len(github.searched) == 2
     out = capsys.readouterr().out
     assert "[dry-run] found 0 authored, 0 to review, 0 mentioning you" in out
     assert "Polled 0 PRs, 0 events queued, 0 torn down" in out
@@ -260,14 +264,14 @@ def test_a_real_run_still_refuses_a_second_instance(tmp_path, monkeypatch, capsy
 def test_a_watcher_migrates_thread_names_before_its_first_cycle(tmp_path, monkeypatch):
     github, _ = _prepared(monkeypatch, tmp_path, [])
     marker = fake_settings(tmp_path).layout_marker
-    searched = github.search
+    searched = github.search_mine
     migrated_by_then = []
 
-    def search(repo, whose):
+    def search_mine(repos):
         migrated_by_then.append(marker.exists())
-        return searched(repo, whose)
+        return searched(repos)
 
-    github.search = search
+    github.search_mine = search_mine
 
     watcher_main.main()
 
@@ -296,14 +300,14 @@ def test_a_resident_watcher_with_a_session_in_the_way_keeps_the_server_running_u
     migration = FakeNameMigration([IN_THE_WAY], [IN_THE_WAY], [])
     github, _ = _prepared(monkeypatch, tmp_path, ["--loop"], error=KeyboardInterrupt(),
                           server=server, sleep=lambda seconds: None, name_migration=migration)
-    searched = github.search
+    searched = github.search_mine
     served_by_then = []
 
-    def search(repo, whose):
+    def search_mine(repos):
         served_by_then.append((server.made, migration.tries))
-        return searched(repo, whose)
+        return searched(repos)
 
-    github.search = search
+    github.search_mine = search_mine
 
     watcher_main.main()
 

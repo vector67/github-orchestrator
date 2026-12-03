@@ -1,4 +1,5 @@
 import os
+import time
 
 import pytest
 
@@ -263,9 +264,13 @@ class _CountsSearches(FakeGitHub):
         self.searched = []
         self.asked = []
 
-    def search(self, repos, whose):
-        self.searched.append((sorted(str(repo) for repo in repos), whose))
-        return super().search(repos, whose)
+    def search_mine(self, repos):
+        self.searched.append((sorted(str(repo) for repo in repos), "mine"))
+        return super().search_mine(repos)
+
+    def search_mentions(self, repos, *, updated_since=None):
+        self.searched.append((sorted(str(repo) for repo in repos), "mentions"))
+        return super().search_mentions(repos, updated_since=updated_since)
 
     def relevance(self, pr):
         self.asked.append(pr)
@@ -286,9 +291,39 @@ def test_one_cycle_searches_every_watched_repo_at_once_and_cuts_each_worktree_by
     watcher_over(settings, github=github, working_copies=copies, pr_processes=windows).run_cycle()
 
     both = [GADGETS, REPO]
-    assert sorted(github.searched) == [(both, "author"), (both, "mentions"), (both, "review-requested")]
+    assert sorted(github.searched) == [(both, "mentions"), (both, "mine")]
     assert set(windows.changes) == {tmp_path / "hello" / "clone-worktrees" / "b1",
                                     tmp_path / "gadgets" / "clone-worktrees" / "b2"}
+
+
+class _TimesSearches(FakeGitHub):
+    def __init__(self, account):
+        super().__init__(account=account)
+        self.searching = 0
+        self.most_at_once = 0
+
+    def _searched(self, search):
+        self.searching += 1
+        self.most_at_once = max(self.most_at_once, self.searching)
+        time.sleep(0.05)
+        self.searching -= 1
+        return search()
+
+    def search_mine(self, repos):
+        return self._searched(lambda: super(_TimesSearches, self).search_mine(repos))
+
+    def search_mentions(self, repos, *, updated_since=None):
+        return self._searched(lambda: super(_TimesSearches, self).search_mentions(
+            repos, updated_since=updated_since))
+
+
+def test_a_cycle_runs_its_searches_one_after_another(settings):
+    github = _TimesSearches(settings.config.gh_account)
+    github.repos.update(settings.repos)
+
+    watcher_over(settings, github=github).run_cycle()
+
+    assert github.most_at_once == 1
 
 
 def test_a_tracked_pr_of_a_repo_no_longer_watched_is_not_asked_about(settings):

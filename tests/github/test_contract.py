@@ -17,6 +17,7 @@ from github_orchestrator.github.fake import (
     Check,
     FakeGitHub,
     GhError,
+    Mine,
     PushEvent,
     Reaction,
     ReactionContent,
@@ -84,8 +85,8 @@ def test_my_open_prs_and_the_ones_i_am_asked_to_review_are_found_apart(world, gi
     world.add_pr(a_pr(2, REPO), _state(title="theirs", author="anna"), review_requested=True)
     world.add_pr(a_pr(3, REPO), _state(title="closed"), status="CLOSED")
 
-    assert github.search([Repo.parse(REPO)], "author") == [a_pr(1, REPO)]
-    assert github.search([Repo.parse(REPO)], "review-requested") == [a_pr(2, REPO)]
+    assert github.search_mine([Repo.parse(REPO)]) == Mine(authored=[a_pr(1, REPO)],
+                                                         review_requested=[a_pr(2, REPO)])
 
 
 def test_the_open_prs_that_mention_me_are_found_by_their_own_search(world, github):
@@ -93,7 +94,7 @@ def test_the_open_prs_that_mention_me_are_found_by_their_own_search(world, githu
     world.add_pr(a_pr(2, REPO), _state(title="theirs", author="anna"), mentioned=True)
     world.add_pr(a_pr(3, REPO), _state(author="anna"), status="MERGED", mentioned=True)
 
-    assert github.search([Repo.parse(REPO)], "mentions") == [a_pr(2, REPO)]
+    assert github.search_mentions([Repo.parse(REPO)]) == [a_pr(2, REPO)]
 
 
 def test_every_pr_mentioning_me_updated_since_a_moment_is_found_open_closed_or_merged(world,
@@ -108,8 +109,8 @@ def test_every_pr_mentioning_me_updated_since_a_moment_is_found_open_closed_or_m
     world.add_pr(a_pr(5, REPO), _state(author="anna"), mentioned=True,
                  updated_at="2026-10-22T08:00:00Z")
 
-    found = github.search([Repo.parse(REPO)], "mentions",
-                          updated_since=datetime(2026, 10, 21, tzinfo=UTC))
+    found = github.search_mentions([Repo.parse(REPO)],
+                                   updated_since=datetime(2026, 10, 21, tzinfo=UTC))
 
     assert sorted(found) == [a_pr(2, REPO), a_pr(3, REPO), a_pr(5, REPO)]
 
@@ -118,7 +119,7 @@ def test_a_search_kept_to_one_repo_finds_nothing_in_another(world, github):
     world.add_pr(a_pr(1, "acme/other"), _state())
     world.repos.add(Repo.parse(REPO))
 
-    assert github.search([Repo.parse(REPO)], "author") == []
+    assert github.search_mine([Repo.parse(REPO)]).authored == []
 
 
 def test_one_search_finds_the_prs_of_every_repo_it_names(world, github):
@@ -126,7 +127,7 @@ def test_one_search_finds_the_prs_of_every_repo_it_names(world, github):
     world.add_pr(a_pr(2, "acme/gadgets"), _state(title="gadgets"))
     world.add_pr(a_pr(3, "acme/other"), _state(title="other"))
 
-    found = github.search([Repo.parse(REPO), Repo.parse("acme/gadgets")], "author")
+    found = github.search_mine([Repo.parse(REPO), Repo.parse("acme/gadgets")]).authored
 
     assert sorted(found) == [a_pr(2, "acme/gadgets"), a_pr(1, REPO)]
 
@@ -134,13 +135,13 @@ def test_one_search_finds_the_prs_of_every_repo_it_names(world, github):
 def test_a_search_naming_a_repo_github_cannot_see_still_finds_the_others(world, github):
     world.add_pr(a_pr(1, REPO), _state())
 
-    assert github.search([Repo.parse(REPO), Repo.parse("acme/typo")], "author") == [
+    assert github.search_mine([Repo.parse(REPO), Repo.parse("acme/typo")]).authored == [
         a_pr(1, REPO)]
 
 
 def test_a_search_in_a_repo_github_cannot_see_is_an_error(world, github):
     with pytest.raises(GhError, match="cannot be searched"):
-        github.search([Repo.parse("acme/typo")], "author")
+        github.search_mine([Repo.parse("acme/typo")])
 
 
 def test_a_prs_state_is_its_title_branches_head_and_mergeability(world, github):
