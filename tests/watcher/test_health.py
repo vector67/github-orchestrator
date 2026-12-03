@@ -35,12 +35,11 @@ class Searches(FakeGitHub):
         self.cycles = []
         self._error = error
 
-    def search(self, repo, whose):
-        if whose == "author":
-            self.cycles.append(repo)
+    def search_mine(self, repos):
+        self.cycles.append(repos)
         if self._error is not None:
             raise self._error
-        return super().search(repo, whose)
+        return super().search_mine(repos)
 
 
 def _searches(settings, error=None):

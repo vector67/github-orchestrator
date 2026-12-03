@@ -199,12 +199,20 @@ class Gh:
         return payload
 
     def search_prs(self, repos: Collection[Repo], *filters: str, open_only: bool = True) -> list[Pr]:
+        return [pr for pr, _ in self._searched(repos, "number,repository", *filters,
+                                               open_only=open_only)]
+
+    def search_prs_by_author(self, repos: Collection[Repo], *filters: str) -> list[tuple[Pr, str]]:
+        return self._searched(repos, "number,repository,author", *filters, open_only=True)
+
+    def _searched(self, repos: Collection[Repo], fields: str, *filters: str,
+                  open_only: bool) -> list[tuple[Pr, str]]:
         cmd = [
             "gh", "search", "prs",
-            "--json", "number,repository",
+            *filters,
+            "--json", fields,
             *(("--state", "open") if open_only else ()),
             f"--limit={SEARCH_LIMIT}",
-            *filters,
             *(f"--repo={repo}" for repo in sorted(repos, key=str)),
         ]
 
@@ -225,5 +233,5 @@ class Gh:
                 log.warning("gh search PR %s names a repository that is not owner/name, "
                             "skipping: %r", pr.get("number"), pr)
                 continue
-            prs.append(Pr(found_in, pr["number"]))
+            prs.append((Pr(found_in, pr["number"]), (pr.get("author") or {}).get("login") or ""))
         return prs

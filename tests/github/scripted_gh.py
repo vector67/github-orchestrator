@@ -18,7 +18,6 @@ from github_orchestrator.github.fake import (
     FakeGitHub,
     GhError,
     ReactionContent,
-    Whose,
 )
 from tests.builders import a_pr
 
@@ -329,10 +328,6 @@ def _graphql_failure(error: GhError) -> Failure:
     return Failure(f"gh: {error}")
 
 
-_WHOSE: dict[str, Whose] = {"--author=@me": "author",
-                            "--review-requested=@me": "review-requested"}
-
-
 class _World:
     def __init__(self, world: FakeGitHub) -> None:
         self.world = world
@@ -363,10 +358,14 @@ class _World:
             return Failure(f"{SEARCH_REFUSED} (HTTP 422)")
         updated = next((a.removeprefix("--updated=>=") for a in argv
                         if a.startswith("--updated=>=")), None)
-        found = self.world.search(
-            repos, next((_WHOSE[a] for a in argv if a in _WHOSE), "mentions"),
-            updated_since=None if updated is None else datetime.fromisoformat(updated))
-        return [{"number": pr.number, "repository": {"nameWithOwner": str(pr.repo)}}
+        if "review-requested:@me" in argv:
+            mine = self.world.search_mine(repos)
+            found = mine.authored + mine.review_requested
+        else:
+            found = self.world.search_mentions(
+                repos, updated_since=None if updated is None else datetime.fromisoformat(updated))
+        return [{"number": pr.number, "repository": {"nameWithOwner": str(pr.repo)},
+                 "author": {"login": self.world.prs[pr].state.author}}
                 for pr in found]
 
     def _record(self, repo: str, number: int) -> Any:

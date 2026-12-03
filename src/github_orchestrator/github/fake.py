@@ -34,6 +34,9 @@ from github_orchestrator.github.interface import (
     GhError as GhError,
 )
 from github_orchestrator.github.interface import (
+    Mine as Mine,
+)
+from github_orchestrator.github.interface import (
     PushEvent as PushEvent,
 )
 from github_orchestrator.github.interface import (
@@ -47,9 +50,6 @@ from github_orchestrator.github.interface import (
 )
 from github_orchestrator.github.interface import (
     ThreadAnchor as ThreadAnchor,
-)
-from github_orchestrator.github.interface import (
-    Whose as Whose,
 )
 
 FAKE_NOW = "2026-01-01T00:00:00Z"
@@ -219,21 +219,22 @@ class FakeGitHub:
                     f"nameWithOwner failed (exit 1): GraphQL: Could not resolve to a Repository")
         return None
 
-    def search(self, repos: Collection[Repo], whose: Whose, *,
-               updated_since: datetime | None = None) -> list[Pr]:
+    def search_mine(self, repos: Collection[Repo]) -> Mine:
+        found = [record for record in self._open_in(repos)
+                 if record.state.author == self.account or record.review_requested]
+        return Mine(
+            authored=[record.pr for record in found if record.state.author == self.account],
+            review_requested=[record.pr for record in found
+                              if record.state.author != self.account])
+
+    def search_mentions(self, repos: Collection[Repo], *,
+                        updated_since: datetime | None = None) -> list[Pr]:
         if updated_since is None:
-            return [record.pr for record in self._open_in(repos) if self._found(record, whose)]
+            return [record.pr for record in self._open_in(repos) if record.mentioned]
         seen = self._searchable(repos)
         return [record.pr for record in self.prs.values()
-                if record.pr.repo in seen and self._found(record, whose)
+                if record.pr.repo in seen and record.mentioned
                 and datetime.fromisoformat(record.updated_at) >= updated_since]
-
-    def _found(self, record: FakePullRequest, whose: Whose) -> bool:
-        if whose == "author":
-            return record.state.author == self.account
-        if whose == "mentions":
-            return record.mentioned
-        return record.review_requested
 
     def _searchable(self, repos: Collection[Repo]) -> set[Repo]:
         seen = {repo for repo in repos if repo in self.repos}
