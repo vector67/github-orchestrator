@@ -86,6 +86,7 @@ from github_orchestrator.conversation._domain.events import (
     Rebase,
     ReplyFailed,
     ReplyPosted,
+    RetryCut,
     RunRefused,
     RunTimedOut,
     SessionRefused,
@@ -650,6 +651,8 @@ def accepted(before: Conversation, after: Conversation, command: Change,
         _settle_the_investigation(operations, command, at)
     if kind_of(command) is not None:
         _verb(before, after, operations, command, effects, asked, at, stopped)
+    if isinstance(command, RetryCut):
+        _opened(after, operations, OperationKind.TRY_CUT_AGAIN, at)
     if isinstance(command, First) or (
             isinstance(command, Unpark | Place) and after.fix.state == QUEUED
             and before.fix.state != QUEUED):

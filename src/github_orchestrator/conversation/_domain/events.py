@@ -73,6 +73,11 @@ class CutFailed:
 
 
 @dataclass(frozen=True)
+class RetryCut:
+    pass
+
+
+@dataclass(frozen=True)
 class RunExited:
     at: str
     head: Sha | None = None
@@ -303,6 +308,7 @@ Event = (
     | RunStarted
     | RunWaits
     | CutFailed
+    | RetryCut
     | RunExited
     | RunTimedOut
     | RunLost

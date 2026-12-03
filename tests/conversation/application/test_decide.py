@@ -624,6 +624,22 @@ def test_investigating_a_failed_cut_is_refused_while_agents_are_disabled(setting
     assert denied.code is ErrorCode.AGENTS_DISABLED
 
 
+def test_a_repaired_investigation_opens_the_waiting_session_with_its_steer(settings):
+    s = proposed(settings)
+    _session_cut_failed(s)
+    s.answer("investigate_cut")
+    drain(s.threads)
+    s.answer("investigated", "removed a stale ref lock", repaired=True)
+    s.here.working_copies.refuse_workspace(KEY, GIT_SAID, times=0)
+
+    drain(s.threads)
+
+    stored = s.stored()
+    assert (stored.standing, stored.fix.cut_failure) == (ConversationState.IN_SESSION, None)
+    [session] = s.here.agent_runs.sessions
+    assert session.steer == "not what I meant"
+
+
 def test_stop_trying_a_session_goes_back_to_where_it_was_opened_from(settings):
     s = proposed(settings)
     before = s.stored().fix

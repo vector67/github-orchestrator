@@ -7,6 +7,7 @@ from github_orchestrator.conversation._application.ports import (
 from github_orchestrator.conversation._application.runner import cut_outcome, run
 from github_orchestrator.conversation._domain.change import Change
 from github_orchestrator.conversation._domain.conversation import (
+    CUT_FAILED,
     CUT_RUNS,
     DEFERRED,
     OPEN,
@@ -21,6 +22,7 @@ from github_orchestrator.conversation._domain.conversation import (
 )
 from github_orchestrator.conversation._domain.events import (
     Rebase,
+    RetryCut,
     RunExited,
     RunLost,
     RunStarted,
@@ -160,6 +162,7 @@ class Runs:
     def _schedule(self, pr: Pr, ports: Ports) -> None:
         if not ports.config.agents_enabled:
             return
+        self._retry_repaired_cuts(pr, ports)
         cap = ports.config.max_thread_runs
         live = ports.agents.live_keys()
         if len(live) >= cap:
@@ -180,6 +183,18 @@ class Runs:
                                 RunStarted(at=ports.clock.now()))
             except Exception:
                 log.exception("thread runs %s: starting a run for %s "
+                              "failed", pr, conversation.key)
+
+    def _retry_repaired_cuts(self, pr: Pr, ports: Ports) -> None:
+        for conversation in ports.records.list():
+            failure = conversation.fix.cut_failure
+            if (conversation.state != OPEN or conversation.fix.state != CUT_FAILED
+                    or failure is None or not failure.retry_due):
+                continue
+            try:
+                self._apply(ports, conversation.key, RetryCut())
+            except Exception:
+                log.exception("thread runs %s: cutting %s's worktree again after a repair "
                               "failed", pr, conversation.key)
 
     def _onto_the_head(self, conversation: Conversation, ports: Ports) -> None:

@@ -11,6 +11,7 @@ from github_orchestrator.agent_runs.fake import (
 )
 from github_orchestrator.conversation import (
     ConversationState,
+    OperationKind,
     OperationState,
     ReasonCode,
 )
@@ -419,6 +420,67 @@ def test_an_investigation_waits_its_turn_and_starts_in_the_pr_checkout_with_no_c
 
     assert _read(threads, "PRRT_1").fix.state == "running"
     assert _started_in(agent_runs) == [_checkout(here, "PRRT_2"), WORKTREE]
+    assert tried == []
+
+
+def _investigated(threads, *, repaired: bool) -> None:
+    with threads.editing(KEY) as editable:
+        editable.investigate_cut()
+    threads.tick(FakeNotifications(), on_hold=False)
+    with threads.editing(KEY) as editable:
+        reported = editable.investigated("removed a stale ref lock", repaired=repaired)
+    assert reported.fix.state == "cut_failed", reported
+
+
+def _cut_failed(settings, *outcomes):
+    working_copies = FakeWorkingCopies()
+    working_copies.refuse_workspace(KEY, "fatal: could not lock")
+    agent_runs = _agent_runs().script(*outcomes)
+    here, threads = _ready_world(settings, agent_runs=agent_runs, working_copies=working_copies)
+    threads.tick(FakeNotifications(), on_hold=False)
+    return here, threads, agent_runs
+
+
+def test_a_repaired_investigation_is_cut_again_on_the_next_tick_and_the_run_starts(settings):
+    here, threads, agent_runs = _cut_failed(settings, Outcome(), KEEPS_GOING)
+    _investigated(threads, repaired=True)
+    here.working_copies.refuse_workspace(KEY, times=0)
+
+    threads.tick(FakeNotifications(), on_hold=False)
+
+    stored = _read(threads)
+    assert (stored.fix.state, stored.fix.run.kind, stored.fix.cut_failure) == (
+        "running", OperationKind.FIRST, None)
+    assert _started_in(agent_runs)[-1] == _checkout(here)
+    retried = stored.operations[-1]
+    assert (retried.kind, retried.state) == (OperationKind.TRY_CUT_AGAIN, OperationState.RUNNING)
+    assert stored.operations[-2].text == "removed a stale ref lock"
+
+
+def test_an_investigation_that_repaired_nothing_leaves_the_failed_cut_alone(settings):
+    here, threads, _ = _cut_failed(settings, Outcome())
+    _investigated(threads, repaired=False)
+    tried: list[int] = []
+    here.working_copies.on_cut = lambda: tried.append(1)
+
+    threads.tick(FakeNotifications(), on_hold=False)
+
+    assert _read(threads).fix.state == "cut_failed"
+    assert tried == []
+
+
+def test_a_repaired_investigation_whose_cut_fails_again_is_back_in_the_error_once(settings):
+    here, threads, _ = _cut_failed(settings, Outcome())
+    _investigated(threads, repaired=True)
+    here.working_copies.refuse_workspace(KEY, "fatal: still locked")
+    threads.tick(FakeNotifications(), on_hold=False)
+    tried: list[int] = []
+    here.working_copies.on_cut = lambda: tried.append(1)
+
+    threads.tick(FakeNotifications(), on_hold=False)
+
+    failure = _read(threads).fix.cut_failure
+    assert (failure.failure, failure.retry_due) == ("fatal: still locked", False)
     assert tried == []
 
 

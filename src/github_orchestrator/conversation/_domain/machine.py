@@ -98,6 +98,7 @@ from github_orchestrator.conversation._domain.events import (
     Posted,
     Rebase,
     Reopen,
+    RetryCut,
     RunExited,
     RunLost,
     RunRefused,
@@ -671,6 +672,14 @@ def _a_failed_cut(conversation: Conversation,
                             f"{_a(fix.state)} fix waits on no worktree that failed to cut")
 
 
+def _a_repaired_cut(conversation: Conversation, event: RetryCut) -> Refused | None:
+    failure = conversation.fix.cut_failure
+    if conversation.fix.state == CUT_FAILED and failure is not None and failure.retry_due:
+        return None
+    return Refused(conversation, ErrorCode.NOTHING_IN_FLIGHT,
+                   f"{_a(conversation.fix.state)} fix has no repaired cut to try again")
+
+
 def _agents_enabled_for_a_waiting_session(conversation: Conversation,
                                           command: TryCutAgain) -> Refused | None:
     failure = conversation.fix.cut_failure
@@ -1175,6 +1184,7 @@ RULES: dict[type, tuple[Rule, ...]] = {
     RunStarted: (_queued_for_a_run,),
     RunWaits: (_queued_for_a_run,),
     CutFailed: (_waiting_on_a_cut,),
+    RetryCut: (_open_to("cuts no worktree"), _a_repaired_cut),
     RunExited: (_running_only,),
     RunTimedOut: (_running_only,),
     RunRefused: (_running_only,),

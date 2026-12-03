@@ -166,6 +166,7 @@ from github_orchestrator.conversation._domain.events import (
     Reopen,
     ReplyFailed,
     ReplyPosted,
+    RetryCut,
     RootGone,
     RunExited,
     RunLost,
@@ -1720,7 +1721,7 @@ def _dispatch(conversation: Conversation, command: Change,
             return _stop(conversation)
         case DropQuestion():
             return _drop_question(conversation, at)
-        case TryCutAgain() if conversation.fix.cut_failure is not None:
+        case TryCutAgain() | RetryCut() if conversation.fix.cut_failure is not None:
             return _try_cut_again(conversation, conversation.fix.cut_failure)
         case StopTrying() if conversation.fix.cut_failure is not None:
             return _stop_trying(conversation, conversation.fix.cut_failure)
