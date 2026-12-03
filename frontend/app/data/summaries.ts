@@ -989,7 +989,7 @@ function onTop(state: Move | null, board: Board): Move {
 
 function wallGroupOf(code: Move, muted: boolean): WallGroup | null {
   if (code in GROUPS) return GROUPS[code] ?? null;
-  if (muted && !DRAFT_DECISIONS.includes(code)) return 'parked';
+  if (muted && !DRAFT_DECISIONS.includes(code)) return 'drafts';
   return WAITING.includes(code) ? 'waiting-on-others' : 'needs-you';
 }
 

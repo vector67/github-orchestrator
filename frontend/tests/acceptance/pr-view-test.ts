@@ -399,6 +399,30 @@ module('Acceptance | pr view', function (hooks) {
     );
   });
 
+  test('the switcher lists your drafts in their own group below Needs you', async function (assert) {
+    three();
+    board().held = [
+      ...board().held,
+      heldPr({
+        number: 10,
+        dashboard: { facts: factsFor('fix-ci', { draft: true }) },
+      }),
+    ];
+    await visit('/pr/o/r/7');
+
+    await click('[data-test-switcher-open]');
+
+    assert.deepEqual(texts('[data-test-switcher] [data-test-switcher-group]'), [
+      'Needs you 1',
+      'Drafts 1',
+      'Waiting on others 1',
+      'Parked 1',
+    ]);
+    assert
+      .dom('[data-test-switcher-row="o/r#10"]')
+      .hasAttribute('data-square', 'draft');
+  });
+
   test('the switcher is closed until asked for and lists each pull request’s verb by group', async function (assert) {
     three();
     await visit('/pr/o/r/7');

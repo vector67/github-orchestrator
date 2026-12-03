@@ -247,6 +247,7 @@ module('Acceptance | wall', function (hooks) {
         {
           groups: [
             { group: 'needs-you', name: 'Needs you' },
+            { group: 'drafts', name: 'Drafts' },
             { group: 'agent-working', name: 'Agent working' },
             { group: 'waiting-on-others', name: 'Waiting on others' },
             { group: 'parked', name: 'Parked' },
@@ -259,8 +260,8 @@ module('Acceptance | wall', function (hooks) {
     await visit('/');
 
     assert.deepEqual(texts('[data-test-wall-group]'), [
+      'Drafts 1',
       'Waiting on others 1',
-      'Parked 1',
     ]);
   });
 
@@ -292,8 +293,9 @@ module('Acceptance | wall', function (hooks) {
     assert.strictEqual(currentURL(), '/');
     assert.deepEqual(texts('[data-test-wall-group]'), [
       'Needs you 1',
+      'Drafts 1',
       'Waiting on others 1',
-      'Parked 2',
+      'Parked 1',
     ]);
     assert
       .dom('[data-test-wall-group="needs-you"]')
@@ -301,7 +303,7 @@ module('Acceptance | wall', function (hooks) {
     assert
       .dom('[data-test-wall-group="needs-you"] .group-name + [data-test-count]')
       .hasText('1', 'the count sits right after the name');
-    assert.deepEqual(rows(), ['o/r#8', 'o/r#7', 'o/r#9', 'o/r#10']);
+    assert.deepEqual(rows(), ['o/r#8', 'o/r#10', 'o/r#7', 'o/r#9']);
     const lead = '[data-test-wall-row="o/r#8"] [data-test-wall-lead]';
     assert.deepEqual(
       texts(
@@ -1368,10 +1370,10 @@ module('Acceptance | wall', function (hooks) {
     assert.deepEqual(edges, [
       'ready',
       'failed',
+      'draft',
       'working',
       'waiting-on-others',
       'parked',
-      'draft',
     ]);
     assert.dom('[data-test-wall-row] [data-test-square]').doesNotExist();
     assert.true(

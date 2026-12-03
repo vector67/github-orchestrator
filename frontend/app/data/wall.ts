@@ -5,10 +5,11 @@ export interface Numbered {
   number: number;
 }
 
-export type Level = 'needs' | 'working' | 'waiting' | 'parked';
+export type Level = 'needs' | 'drafts' | 'working' | 'waiting' | 'parked';
 
 const LEVELS: Record<WallGroup, Level> = {
   'needs-you': 'needs',
+  drafts: 'drafts',
   'agent-working': 'working',
   'waiting-on-others': 'waiting',
   parked: 'parked',
@@ -20,6 +21,7 @@ export function levelOf(group: WallGroup): Level {
 
 const NAMES: Record<WallGroup, string> = {
   'needs-you': 'Needs you',
+  drafts: 'Drafts',
   'agent-working': 'Agent working',
   'waiting-on-others': 'Waiting on others',
   parked: 'Parked',

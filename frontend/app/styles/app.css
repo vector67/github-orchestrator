@@ -3234,11 +3234,13 @@ kbd {
   font-size: var(--fs-m);
 }
 
+.lvl-drafts .verb,
 .lvl-working .verb {
   font-size: var(--fs-m);
   font-weight: var(--fw-bold);
 }
 
+.lvl-drafts .ttl,
 .lvl-working .ttl,
 .lvl-waiting .ttl {
   font-size: var(--fs-s);
@@ -4720,6 +4722,7 @@ kbd {
   color: var(--muted);
 }
 
+.switcher-row.lvl-drafts .verb,
 .switcher-row.lvl-working .verb {
   font-size: var(--fs-m);
   font-weight: var(--fw-bold);

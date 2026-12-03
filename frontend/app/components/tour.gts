@@ -18,7 +18,7 @@ const STEPS: Step[] = [
     title: 'The wall',
     says: [
       'One row for each open pull request you are part of, in the repos you watch.',
-      'Rows are grouped by who has the next move. Needs you is at the top: those are waiting on you. Agent working, Waiting on others and On hold come after.',
+      'Rows are grouped by who has the next move. Needs you is at the top: those are waiting on you. Drafts, Agent working, Waiting on others and On hold come after.',
     ],
   },
   {
