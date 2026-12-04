@@ -1,3 +1,4 @@
+import json
 import logging
 from collections import Counter
 from collections.abc import Sequence
@@ -419,8 +420,49 @@ def relevance(gh: Gh, pr: Pr) -> Relevance | None:
     pr_data = (((gql or {}).get("data") or {}).get("repository", {}) or {}).get("pullRequest")
     if not pr_data:
         return None
+    return _relevance_of(pr_data)
+
+
+def _relevance_of(pr_data: dict[str, Any]) -> Relevance:
     return Relevance(
         state=pr_data.get("state"),
         viewer_did_author=bool(pr_data.get("viewerDidAuthor")),
         viewer_reviewed=pr_data.get("viewerLatestReview") is not None,
     )
+
+
+def relevances_query(prs: Sequence[Pr]) -> str:
+    by_repo: dict[Repo, list[int]] = {}
+    for pr in prs:
+        by_repo.setdefault(pr.repo, []).append(pr.number)
+    blocks = []
+    for index, (repo, numbers) in enumerate(by_repo.items()):
+        pulls = "\n".join(f"    pr{n}: pullRequest(number: {n}) {{ state viewerDidAuthor "
+                          "viewerLatestReview { state } }" for n in numbers)
+        blocks.append(f"  repo{index}: repository(owner: {json.dumps(repo.owner)}, "
+                      f"name: {json.dumps(repo.name)}) {{\n{pulls}\n  }}")
+    return "query PullRequestRelevances {\n" + "\n".join(blocks) + "\n}\n"
+
+
+def relevances(gh: Gh, prs: Sequence[Pr]) -> dict[Pr, Relevance | None]:
+    if not prs:
+        return {}
+    repos = list(dict.fromkeys(pr.repo for pr in prs))
+    try:
+        result = gh.graphql(relevances_query(prs))
+    except GhError as e:
+        log.warning("could not tell how %d PRs stand in one query, so asking one by one: %s",
+                    len(prs), e)
+        return {pr: relevance(gh, pr) for pr in prs}
+    if not isinstance(result, dict):
+        raise GhError(f"the relevance query answered {type(result).__name__}, not an object")
+    errors = _error_text(result)
+    if errors:
+        log.warning("the relevance query carried errors beside it: %s", errors)
+    data = result.get("data") or {}
+    found: dict[Pr, Relevance | None] = {}
+    for pr in prs:
+        repository = data.get(f"repo{repos.index(pr.repo)}") or {}
+        pr_data = repository.get(f"pr{pr.number}")
+        found[pr] = _relevance_of(pr_data) if isinstance(pr_data, dict) else None
+    return found

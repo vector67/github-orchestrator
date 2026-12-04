@@ -19,6 +19,7 @@ from github_orchestrator.github.fake import (
     GhError,
     Mine,
     PushEvent,
+    Relevance,
     Review,
 )
 from tests.builders import a_pr
@@ -610,6 +611,28 @@ def test_a_pr_github_will_not_describe_is_logged_with_what_gh_said(caplog):
     assert relevance is None
     assert f"{REPO}#7" in caplog.text
     assert "Bad credentials" in caplog.text
+
+
+def test_the_relevance_of_prs_in_several_repos_is_one_request():
+    world = FakeGitHub(account=ME)
+    for pr in (a_pr(1, REPO), a_pr(2, REPO), a_pr(3, "acme/gadgets")):
+        world.add_pr(pr, PullRequestState(author="anna"))
+    gh = ScriptedGh(world)
+
+    real_github(world, gh=gh).relevances([a_pr(1, REPO), a_pr(2, REPO), a_pr(3, "acme/gadgets")])
+
+    assert len(gh.calls) == 1
+
+
+def test_a_pr_github_cannot_find_costs_only_its_own_relevance_not_the_others():
+    world = FakeGitHub(account=ME)
+    world.add_pr(a_pr(1, REPO), PullRequestState(author="anna"))
+    gh = ScriptedGh(world).answer(
+        "graphql", Failure("gh: Could not resolve to a PullRequest with the number of 40."))
+
+    found = real_github(world, gh=gh).relevances([a_pr(1, REPO), a_pr(40, REPO)])
+
+    assert found == {a_pr(1, REPO): Relevance("OPEN", False, False), a_pr(40, REPO): None}
 
 
 def test_login_and_access_without_gh_installed_say_gh_is_not_on_path():

@@ -272,9 +272,23 @@ class _CountsSearches(FakeGitHub):
         self.searched.append((sorted(str(repo) for repo in repos), "mentions"))
         return super().search_mentions(repos, updated_since=updated_since)
 
-    def relevance(self, pr):
-        self.asked.append(pr)
-        return super().relevance(pr)
+    def relevances(self, prs):
+        self.asked.append(sorted(prs, key=str))
+        return super().relevances(prs)
+
+
+def test_one_cycle_asks_once_about_every_pr_that_left_the_search(tmp_path):
+    settings = _two_repos(tmp_path)
+    github = _CountsSearches(settings.config.gh_account)
+    left = [a_pr(3, GADGETS), a_pr(4, REPO), a_pr(5, REPO)]
+    for pr in left:
+        github.add_pr(pr, _state("alice", branch=f"b{pr.number}"), viewer_reviewed=True)
+        disk_change_detection(settings.state_dir).advance(
+            pr, Poll(_state("alice", branch=f"b{pr.number}"), POLLED_AT), set())
+
+    watcher_over(settings, github=github).run_cycle()
+
+    assert github.asked == [sorted(left, key=str)]
 
 
 def test_one_cycle_searches_every_watched_repo_at_once_and_cuts_each_worktree_by_its_clone(

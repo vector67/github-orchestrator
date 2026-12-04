@@ -336,6 +336,9 @@ class FakeGitHub:
                          viewer_did_author=record.state.author == self.account,
                          viewer_reviewed=record.viewer_reviewed)
 
+    def relevances(self, prs: Sequence[Pr]) -> dict[Pr, Relevance | None]:
+        return {pr: self.relevance(pr) for pr in prs}
+
     def threads(self, pr: Pr) -> list[Thread]:
         return sorted(
             (thread for thread in self._pr(pr).threads

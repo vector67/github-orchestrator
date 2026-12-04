@@ -380,6 +380,22 @@ def test_the_relevance_of_a_pr_github_does_not_know_is_nothing(github):
     assert github.relevance(a_pr(40, REPO)) is None
 
 
+def test_relevances_answer_for_prs_of_several_repos_and_nothing_for_one_github_does_not_know(
+        world, github):
+    world.add_pr(a_pr(1, REPO), _state(), status="MERGED")
+    world.add_pr(a_pr(2, "acme/gadgets"), _state(author="anna"), viewer_reviewed=True)
+
+    assert github.relevances([a_pr(1, REPO), a_pr(2, "acme/gadgets"), a_pr(40, REPO)]) == {
+        a_pr(1, REPO): Relevance("MERGED", True, False),
+        a_pr(2, "acme/gadgets"): Relevance("OPEN", False, True),
+        a_pr(40, REPO): None,
+    }
+
+
+def test_relevances_of_no_prs_are_none(github):
+    assert github.relevances([]) == {}
+
+
 def test_prs_fetched_ahead_read_what_github_holds_and_afresh_once_read(world, github):
     world.add_pr(a_pr(7, REPO), _state(checks=(Check("tests", "completed", "success"),)))
     world.add_pr(a_pr(8, REPO), _state(author="anna", title="theirs"))

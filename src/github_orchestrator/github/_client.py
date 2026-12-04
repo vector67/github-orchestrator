@@ -201,6 +201,9 @@ class GhCliGitHub:
     def relevance(self, pr: Pr) -> Relevance | None:
         return _pull_requests.relevance(self._gh, pr)
 
+    def relevances(self, prs: Sequence[Pr]) -> dict[Pr, Relevance | None]:
+        return _pull_requests.relevances(self._gh, prs)
+
     def threads(self, pr: Pr) -> list[Thread]:
         ahead = self._threads_ahead.pop(pr, None)
         if ahead is not None:

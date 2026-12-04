@@ -270,14 +270,18 @@ class PollingWatcher:
     def _left_the_search(self, searched: set[Pr]) -> tuple[list[Pr], dict[Pr, PrClosed]]:
         engaged: list[Pr] = []
         ended: dict[Pr, PrClosed] = {}
-        for pr in self._tracked_in_watched_repos():
-            if pr in searched or self._change_detection.closing(pr):
-                continue
-            try:
-                relevance = self._pull_requests.relevance(pr)
-            except Exception:
-                log.exception("Failed to verify state for %s; skipping", pr)
-                continue
+        left = [pr for pr in self._tracked_in_watched_repos()
+                if pr not in searched and not self._change_detection.closing(pr)]
+        if not left:
+            return engaged, ended
+        try:
+            relevances = self._pull_requests.relevances(left)
+        except Exception:
+            log.exception("Failed to verify state for %s; skipping",
+                          ", ".join(str(pr) for pr in left))
+            return engaged, ended
+        for pr in left:
+            relevance = relevances.get(pr)
             if relevance is None:
                 log.warning("GraphQL returned no PR data for %s; skipping", pr)
                 continue

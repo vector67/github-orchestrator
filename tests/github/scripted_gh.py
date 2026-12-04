@@ -572,6 +572,8 @@ class _World:
             return self._add_to_pending_review(variables)
         if "states: PENDING" in query:
             return self._pending_review(variables)
+        if "PullRequestRelevances" in query:
+            return self._relevances(query)
         if "viewerDidAuthor" in query:
             return self._relevance(variables)
         if "mergeStateStatus" in query:
@@ -634,11 +636,26 @@ class _World:
         record = self._pull_of(variables)
         if record is None:
             return {"data": {"repository": {"pullRequest": None}}}
-        return {"data": {"repository": {"pullRequest": {
+        return {"data": {"repository": {"pullRequest": self._relevance_node(record)}}}
+
+    def _relevance_node(self, record: Any) -> dict[str, Any]:
+        return {
             "state": record.status,
             "viewerDidAuthor": record.state.author == self.world.account,
             "viewerLatestReview": {"state": "COMMENTED"} if record.viewer_reviewed else None,
-        }}}}
+        }
+
+    def _relevances(self, query: str) -> Any:
+        data: dict[str, Any] = {}
+        blocks = re.findall(r'(\w+): repository\(owner: "([^"]+)", name: "([^"]+)"\) \{(.*?)\n  \}',
+                            query, re.DOTALL)
+        for alias, owner, name, body in blocks:
+            pulls: dict[str, Any] = {}
+            for pull_alias, number in re.findall(r"(\w+): pullRequest\(number: (\d+)\)", body):
+                record = self._record(f"{owner}/{name}", int(number))
+                pulls[pull_alias] = None if record is None else self._relevance_node(record)
+            data[alias] = pulls
+        return {"data": data}
 
     def _asked_to_review(self, variables: dict[str, Any]) -> Any:
         repo = Repo.parse(f"{variables['owner']}/{variables['name']}")
