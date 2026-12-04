@@ -2047,6 +2047,23 @@ class RerequestReviewRequest(BaseModel):
                     "first request went to a team.")
 
 
+class DismissRerequestCancellationRequest(BaseModel):
+    thread: str = Field(
+        min_length=1,
+        description="The key of the thread whose failed landing cancelled the re-request, "
+                    "as `system.rerequest_cancelled` names it.")
+
+
+class RerequestCancellation(BaseModel):
+    reviewer: str = Field(description="The login whose queued re-request was cancelled.")
+    thread: str = Field(
+        description="The key of the reviewer's thread whose approved comment failed to "
+                    "land, or whose approve was refused, which cancelled the re-request.")
+    comment_url: str = Field(
+        description="Where that thread's comment is on github.com, or the pull request "
+                    "where the thread has no comment there.")
+
+
 class IgnoreCiRequest(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
@@ -2089,6 +2106,10 @@ class DashboardSystem(BaseModel):
         description="The reviewers queued to be asked again once the accepted fixes "
                     "have pushed and CI is green, oldest first, and those already asked "
                     "until the next poll lists them as pending. Empty when none wait.")
+    rerequest_cancelled: list[RerequestCancellation] = Field(
+        description="Queued re-requests that one of the reviewer's comments failing to "
+                    "land cancelled, oldest first, kept until "
+                    "`manager:dismiss-rerequest-cancellation` dismisses each. Empty when none.")
     unpushed_commits: list[UnpushedCommit] | None = Field(
         description="Commits on the worktree's branch that are not on the "
                     "pull request yet, newest first. Null where git could not say.")

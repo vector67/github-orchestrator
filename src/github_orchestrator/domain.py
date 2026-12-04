@@ -74,6 +74,13 @@ class ReviewerPick:
 
 
 @dataclass(frozen=True)
+class RerequestCancellation:
+    reviewer: str
+    thread: str
+    comment_url: str
+
+
+@dataclass(frozen=True)
 class DescriptionMoved:
     title: str
     body: str

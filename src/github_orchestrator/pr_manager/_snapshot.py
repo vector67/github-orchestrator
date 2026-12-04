@@ -14,7 +14,7 @@ from github_orchestrator.change_detection import (
     ReviewerStatus,
 )
 from github_orchestrator.conversation import ConversationManager
-from github_orchestrator.domain import ReviewerPick
+from github_orchestrator.domain import RerequestCancellation, ReviewerPick
 from github_orchestrator.pr_manager._config import ManagerConfig
 from github_orchestrator.working_copies import WrongBranch
 
@@ -52,6 +52,7 @@ def dashboard_of(config: ManagerConfig, facts: Facts | None, *, run: Run | None,
                  notice: Notice | None, hidden: bool,
                  assign_when_ready: ReviewerPick | None,
                  rerequest_queued: tuple[str, ...],
+                 rerequest_cancelled: tuple[RerequestCancellation, ...],
                  agent_settings: HeldAgentSettings | None) -> Dashboard:
     counts = threads.counts()
     facts = None if facts is None else _as_sent(facts, threads, config.account)
@@ -112,6 +113,7 @@ def dashboard_of(config: ManagerConfig, facts: Facts | None, *, run: Run | None,
         on_hold=on_hold,
         assign_when_ready=assign_when_ready,
         rerequest_queued=rerequest_queued,
+        rerequest_cancelled=rerequest_cancelled,
         unpushed_commits=None,
         diverged=False,
         reset_to_origin=None,

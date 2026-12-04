@@ -8,6 +8,7 @@ from github_orchestrator.domain import (
     IgnoreFor,
     Pr,
     Repo,
+    RerequestCancellation,
     ReviewerPick,
 )
 from github_orchestrator.settings._config import (
@@ -84,28 +85,51 @@ class FakeRerequests:
     def __init__(self) -> None:
         self._queued: dict[Pr, tuple[str, ...]] = {}
         self._asked: dict[Pr, dict[str, str | None]] = {}
+        self._queued_at: dict[Pr, dict[str, str]] = {}
+        self._cancelled: dict[Pr, tuple[RerequestCancellation, ...]] = {}
 
     def queued(self, pr: Pr) -> tuple[str, ...]:
         return self._queued.get(pr, ())
 
-    def queue(self, pr: Pr, login: str) -> None:
+    def queue(self, pr: Pr, login: str, at: str) -> None:
         if login not in self.queued(pr):
             self._queued[pr] = (*self.queued(pr), login)
+            self._queued_at[pr] = {**self.queued_at(pr), login: at}
+
+    def queued_at(self, pr: Pr) -> dict[str, str]:
+        return dict(self._queued_at.get(pr, {}))
 
     def asked(self, pr: Pr) -> dict[str, str | None]:
         return dict(self._asked.get(pr, {}))
 
     def mark_asked(self, pr: Pr, login: str, polled_at: str | None) -> None:
-        self.queue(pr, login)
+        if login not in self.queued(pr):
+            self._queued[pr] = (*self.queued(pr), login)
         self._asked[pr] = {**self.asked(pr), login: polled_at}
 
     def drop(self, pr: Pr, login: str) -> None:
         self._queued[pr] = tuple(each for each in self.queued(pr) if each != login)
         self._asked.get(pr, {}).pop(login, None)
+        self._queued_at.get(pr, {}).pop(login, None)
+
+    def cancel(self, pr: Pr, cancellation: RerequestCancellation) -> None:
+        self.drop(pr, cancellation.reviewer)
+        kept = tuple(each for each in self.cancellations(pr)
+                     if each.thread != cancellation.thread)
+        self._cancelled[pr] = (*kept, cancellation)
+
+    def cancellations(self, pr: Pr) -> tuple[RerequestCancellation, ...]:
+        return self._cancelled.get(pr, ())
+
+    def dismiss_cancellation(self, pr: Pr, thread: str) -> None:
+        self._cancelled[pr] = tuple(each for each in self.cancellations(pr)
+                                    if each.thread != thread)
 
     def forget(self, pr: Pr) -> bool:
         self._queued.pop(pr, None)
         self._asked.pop(pr, None)
+        self._queued_at.pop(pr, None)
+        self._cancelled.pop(pr, None)
         return True
 
 

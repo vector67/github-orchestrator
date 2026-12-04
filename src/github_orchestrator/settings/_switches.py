@@ -1,6 +1,7 @@
 import json
 import logging
 from collections.abc import Set
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -11,6 +12,7 @@ from github_orchestrator.domain import (
     IgnoreFor,
     Pr,
     Repo,
+    RerequestCancellation,
     ReviewerPick,
 )
 from github_orchestrator.settings._paths import repo_subdir
@@ -196,51 +198,88 @@ class JsonFileReviewerPicks:
         return repo_subdir(self._picks_dir, pr.repo) / f"{pr.number}.json"
 
 
+@dataclass(frozen=True)
+class _RerequestQueue:
+    reviewers: tuple[str, ...] = ()
+    asked: dict[str, str | None] = field(default_factory=dict)
+    queued_at: dict[str, str] = field(default_factory=dict)
+    cancelled: tuple[RerequestCancellation, ...] = ()
+
+    def without(self, login: str) -> "_RerequestQueue":
+        return replace(self, reviewers=tuple(each for each in self.reviewers if each != login),
+                       asked={each: at for each, at in self.asked.items() if each != login},
+                       queued_at={each: at for each, at in self.queued_at.items()
+                                  if each != login})
+
+
 class JsonFileRerequests:
     def __init__(self, rerequests_dir: Path) -> None:
         self._rerequests_dir = rerequests_dir
 
     def queued(self, pr: Pr) -> tuple[str, ...]:
-        return self._read(pr)[0]
+        return self._read(pr).reviewers
 
-    def queue(self, pr: Pr, login: str) -> None:
-        queued, asked = self._read(pr)
-        if login not in queued:
-            self._write(pr, (*queued, login), asked)
+    def queue(self, pr: Pr, login: str, at: str) -> None:
+        held = self._read(pr)
+        if login not in held.reviewers:
+            self._write(pr, replace(held, reviewers=(*held.reviewers, login),
+                                    queued_at={**held.queued_at, login: at}))
+
+    def queued_at(self, pr: Pr) -> dict[str, str]:
+        return self._read(pr).queued_at
 
     def asked(self, pr: Pr) -> dict[str, str | None]:
-        return self._read(pr)[1]
+        return self._read(pr).asked
 
     def mark_asked(self, pr: Pr, login: str, polled_at: str | None) -> None:
-        queued, asked = self._read(pr)
-        self._write(pr, queued if login in queued else (*queued, login),
-                    {**asked, login: polled_at})
+        held = self._read(pr)
+        self._write(pr, replace(
+            held, reviewers=held.reviewers if login in held.reviewers else (*held.reviewers, login),
+            asked={**held.asked, login: polled_at}))
 
     def drop(self, pr: Pr, login: str) -> None:
-        queued, asked = self._read(pr)
-        if login in queued or login in asked:
-            self._write(pr, tuple(each for each in queued if each != login),
-                        {each: at for each, at in asked.items() if each != login})
+        held = self._read(pr)
+        if login in held.reviewers or login in held.asked:
+            self._write(pr, held.without(login))
+
+    def cancel(self, pr: Pr, cancellation: RerequestCancellation) -> None:
+        held = self._read(pr).without(cancellation.reviewer)
+        kept = tuple(each for each in held.cancelled if each.thread != cancellation.thread)
+        self._write(pr, replace(held, cancelled=(*kept, cancellation)))
+
+    def cancellations(self, pr: Pr) -> tuple[RerequestCancellation, ...]:
+        return self._read(pr).cancelled
+
+    def dismiss_cancellation(self, pr: Pr, thread: str) -> None:
+        held = self._read(pr)
+        self._write(pr, replace(held, cancelled=tuple(
+            each for each in held.cancelled if each.thread != thread)))
 
     def forget(self, pr: Pr) -> bool:
         return _remove(pr, self._path(pr))
 
-    def _read(self, pr: Pr) -> tuple[tuple[str, ...], dict[str, str | None]]:
+    def _read(self, pr: Pr) -> _RerequestQueue:
         try:
             fields = json.loads(self._path(pr).read_text())
-            return tuple(fields["reviewers"]), dict(fields.get("asked", {}))
+            return _RerequestQueue(
+                reviewers=tuple(fields["reviewers"]), asked=dict(fields.get("asked", {})),
+                queued_at=dict(fields.get("queued_at", {})),
+                cancelled=tuple(RerequestCancellation(**each)
+                                for each in fields.get("cancelled", [])))
         except FileNotFoundError:
-            return (), {}
+            return _RerequestQueue()
         except (OSError, ValueError, KeyError, TypeError):
             log.warning("%s: unreadable re-request queue at %s", pr, self._path(pr), exc_info=True)
-            return (), {}
+            return _RerequestQueue()
 
-    def _write(self, pr: Pr, reviewers: tuple[str, ...], asked: dict[str, str | None]) -> None:
-        if not reviewers:
+    def _write(self, pr: Pr, held: _RerequestQueue) -> None:
+        if not held.reviewers and not held.cancelled:
             self.forget(pr)
             return
         write_atomically(self._path(pr), json.dumps(
-            {"reviewers": list(reviewers), "asked": asked}).encode())
+            {"reviewers": list(held.reviewers), "asked": held.asked,
+             "queued_at": held.queued_at,
+             "cancelled": [asdict(each) for each in held.cancelled]}).encode())
 
     def _path(self, pr: Pr) -> Path:
         return repo_subdir(self._rerequests_dir, pr.repo) / f"{pr.number}.json"

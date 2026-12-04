@@ -245,6 +245,20 @@ def test_the_rerequest_preview_holds_one_comment_from_the_reviewer_who_commented
     assert [(one["opened_by"], one["state"]) for one in listed] == [("jo", "ready")]
 
 
+def test_the_cancelled_rerequest_preview_shows_the_cancellation_until_it_is_dismissed(tmp_path):
+    _, web, board = served_preview(tmp_path, shape="rerequest-cancelled")
+
+    [listed] = web.get(f"{board}/conversations").json()["conversations"]
+    shown = web.get(f"{board}/dashboard").json()["system"]["rerequest_cancelled"]
+    web.post(f"{board}/manager:dismiss-rerequest-cancellation", json={"thread": listed["key"]})
+    after = web.get(f"{board}/dashboard").json()["system"]["rerequest_cancelled"]
+
+    assert shown == [{"reviewer": "jo", "thread": listed["key"],
+                      "comment_url": f"https://github.com/{preview.PR.repo}/pull/"
+                                     f"{preview.PR.number}#discussion_r9000004"}]
+    assert after == []
+
+
 def served_preview(tmp_path, reviewer=False, shape=None):
     pr_processes = FakePrProcesses()
     github = preview.preview_github()

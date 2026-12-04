@@ -16,6 +16,7 @@ from github_orchestrator.domain import (
     DismissUntil,
     IgnoredChecks,
     IgnoreFor,
+    RerequestCancellation,
     ReviewerPick,
 )
 from github_orchestrator.github import PullRequestState
@@ -722,6 +723,7 @@ PASSING_CHECKS = (Check("tests", "completed", "success", "https://ci/tests", "te
 
 
 LATER_POLL = "2026-06-10T11:05:00Z"
+QUEUED_AT = "2026-06-10T10:40:00+00:00"
 
 
 class CountingGitHub(FakeGitHub):
@@ -775,7 +777,7 @@ def test_a_re_request_from_the_board_waits_in_the_queue_then_is_asked_once_it_is
 def test_an_asked_re_request_stays_queued_and_is_not_asked_again_until_a_poll(
         settings, tmp_path):
     seed_state(settings, checks=PASSING_CHECKS)
-    disk_rerequests(settings.data_dir).queue(THE_PR, "carol")
+    disk_rerequests(settings.data_dir).queue(THE_PR, "carol", QUEUED_AT)
     github = _counting_github()
     board = ServerPanel()
     seen = []
@@ -791,7 +793,7 @@ def test_an_asked_re_request_stays_queued_and_is_not_asked_again_until_a_poll(
 def test_an_asked_re_request_leaves_the_queue_when_a_later_poll_does_not_list_them(
         settings, tmp_path):
     seed_state(settings, checks=PASSING_CHECKS)
-    disk_rerequests(settings.data_dir).queue(THE_PR, "carol")
+    disk_rerequests(settings.data_dir).queue(THE_PR, "carol", QUEUED_AT)
     github = _counting_github()
     board = ServerPanel()
     seen = []
@@ -806,7 +808,7 @@ def test_an_asked_re_request_leaves_the_queue_when_a_later_poll_does_not_list_th
                                      "send_rerequest_now"])
 def test_a_re_request_command_is_refused_on_someone_elses_pr(settings, tmp_path, command):
     seed_state(settings, is_author=False)
-    disk_rerequests(settings.data_dir).queue(THE_PR, "dave")
+    disk_rerequests(settings.data_dir).queue(THE_PR, "dave", QUEUED_AT)
     github = FakeGitHub()
     github.add_pr(THE_PR, PullRequestState())
     board = ServerPanel()
@@ -822,8 +824,8 @@ def test_a_re_request_command_is_refused_on_someone_elses_pr(settings, tmp_path,
 def test_cancel_takes_a_reviewer_off_the_queue_and_asks_nothing(settings, tmp_path):
     seed_state(settings, checks=RUNNING_CHECKS)
     rerequests = disk_rerequests(settings.data_dir)
-    rerequests.queue(THE_PR, "carol")
-    rerequests.queue(THE_PR, "dave")
+    rerequests.queue(THE_PR, "carol", QUEUED_AT)
+    rerequests.queue(THE_PR, "dave", QUEUED_AT)
     github = FakeGitHub()
     github.add_pr(THE_PR, PullRequestState())
     board = ServerPanel()
@@ -837,7 +839,7 @@ def test_cancel_takes_a_reviewer_off_the_queue_and_asks_nothing(settings, tmp_pa
 
 def test_cancelling_a_reviewer_not_queued_does_nothing(settings, tmp_path):
     seed_state(settings, checks=RUNNING_CHECKS)
-    disk_rerequests(settings.data_dir).queue(THE_PR, "dave")
+    disk_rerequests(settings.data_dir).queue(THE_PR, "dave", QUEUED_AT)
     board = ServerPanel()
     seen = []
     _on_the_browser_front(settings, tmp_path, lambda: board.panel.cancel_rerequest("carol"),
@@ -847,6 +849,26 @@ def test_cancelling_a_reviewer_not_queued_does_nothing(settings, tmp_path):
     assert seen == [(("dave",), None)]
 
 
+def test_dismissing_a_cancelled_re_request_takes_it_off_the_dashboard(settings, tmp_path):
+    seed_state(settings, checks=RUNNING_CHECKS)
+    carols = RerequestCancellation("carol", "t1", "https://github.com/o/n/pull/1#discussion_r1")
+    daves = RerequestCancellation("dave", "t2", "https://github.com/o/n/pull/1#discussion_r2")
+    rerequests = disk_rerequests(settings.data_dir)
+    rerequests.cancel(THE_PR, carols)
+    rerequests.cancel(THE_PR, daves)
+    board = ServerPanel()
+    seen = []
+
+    def look():
+        seen.append(board.panel.dashboard().rerequest_cancelled)
+
+    _on_the_browser_front(settings, tmp_path, look,
+                          lambda: board.panel.dismiss_rerequest_cancellation("t1"), look,
+                          board=board)
+    assert seen == [(carols, daves), (daves,)]
+    assert rerequests.cancellations(THE_PR) == (daves,)
+
+
 def test_send_now_asks_at_once_while_an_accept_is_still_landing(settings, tmp_path):
     seed_state(settings, checks=PASSING_CHECKS)
     keep(disk_thread_records(settings.threads_dir).of(THE_PR), thread(
@@ -854,7 +876,7 @@ def test_send_now_asks_at_once_while_an_accept_is_still_landing(settings, tmp_pa
         comment_created_at="2026-06-10T10:00:00Z",
         operations=[{"id": "t1.1", "kind": "approve", "state": "running",
                      "requested_at": "2026-06-10T10:30:00Z"}]))
-    disk_rerequests(settings.data_dir).queue(THE_PR, "carol")
+    disk_rerequests(settings.data_dir).queue(THE_PR, "carol", QUEUED_AT)
     github = FakeGitHub()
     github.add_pr(THE_PR, PullRequestState())
     board = ServerPanel()
@@ -876,7 +898,7 @@ def test_send_now_asks_at_once_while_an_accept_is_still_landing(settings, tmp_pa
 
 def test_a_send_now_github_refuses_says_why_and_leaves_the_queue(settings, tmp_path):
     seed_state(settings, checks=RUNNING_CHECKS)
-    disk_rerequests(settings.data_dir).queue(THE_PR, "carol")
+    disk_rerequests(settings.data_dir).queue(THE_PR, "carol", QUEUED_AT)
     board = ServerPanel()
     seen = []
     _on_the_browser_front(settings, tmp_path, lambda: board.panel.send_rerequest_now("carol"),

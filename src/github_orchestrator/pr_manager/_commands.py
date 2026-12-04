@@ -5,14 +5,21 @@ from typing import Any
 from github_orchestrator.agent_runs import PrWork, Run
 from github_orchestrator.board_api.interface import Notice, NoticeCode
 from github_orchestrator.change_detection import ChangeDetection, Facts, ReviewRequested
-from github_orchestrator.conversation import Conversation
-from github_orchestrator.domain import IgnoredChecks, IgnoreFor, Monotonic, ReviewerPick
+from github_orchestrator.conversation import Conversation, ConversationManager
+from github_orchestrator.domain import (
+    IgnoredChecks,
+    IgnoreFor,
+    Monotonic,
+    RerequestCancellation,
+    ReviewerPick,
+    UtcClock,
+)
 from github_orchestrator.github import PullRequests
 from github_orchestrator.pr_event_queue import Intake, Worklist
 from github_orchestrator.pr_manager._command_file import Command, CommandFiles
 from github_orchestrator.pr_manager._config import ManagerConfig
 from github_orchestrator.pr_manager._refusals import Conditions, refusal
-from github_orchestrator.pr_manager._rerequest import due
+from github_orchestrator.pr_manager._rerequest import cancelled, due
 from github_orchestrator.settings import (
     CiIgnores,
     Dismissals,
@@ -28,7 +35,8 @@ CLOSE_UNDO_SECONDS = 10.0
 
 
 class ManagerCommands:
-    def __init__(self, config: ManagerConfig, monotonic: Monotonic, *, holds: Holds, dismissals: Dismissals,
+    def __init__(self, config: ManagerConfig, monotonic: Monotonic, clock: UtcClock, *,
+                 holds: Holds, dismissals: Dismissals,
                  worklist: Worklist,
                  pull_requests: PullRequests, pr_work: PrWork,
                  change_detection: ChangeDetection, intake: Intake,
@@ -39,6 +47,7 @@ class ManagerCommands:
         self._picks = picks
         self._rerequests = rerequests
         self._monotonic = monotonic
+        self._clock = clock
         self._holds = holds
         self._dismissals = dismissals
         self._worklist = worklist
@@ -136,6 +145,10 @@ class ManagerCommands:
                 self._cancel_rerequest(fields["reviewer"])
             case Command.SEND_REREQUEST_NOW:
                 self._send_rerequest_now(fields["reviewer"])
+            case Command.DISMISS_REREQUEST_CANCELLATION:
+                self._rerequests.dismiss_cancellation(self._config.pr, fields["thread"])
+                log.info("%s: cancelled re-request for %s dismissed", self._config.pr,
+                         fields["thread"])
             case Command.IGNORE_CI:
                 self._ignore_ci(IgnoredChecks(frozenset(fields["checks"]), fields["every"]),
                                 IgnoreFor(fields["ignore_for"]),
@@ -247,12 +260,14 @@ class ManagerCommands:
         self._picks.forget(pr)
 
     def rerequest_once_due(self, facts: Facts | None,
-                           conversations: list[Conversation]) -> None:
+                           conversations: ConversationManager) -> None:
         pr = self._config.pr
-        queued = self._rerequests.queued(pr)
-        if not queued or facts is None or not facts.is_author:
+        if not self._rerequests.queued(pr) or facts is None or not facts.is_author:
             return
-        answer = due(facts, conversations, queued, self._rerequests.asked(pr))
+        threads = conversations.all()
+        self._cancel_failed(facts, threads, conversations)
+        queued = self._rerequests.queued(pr)
+        answer = due(facts, threads, queued, self._rerequests.asked(pr))
         for login in answer.drop:
             log.info("%s: %s is already asked to review on GitHub — off the re-request queue",
                      pr, login)
@@ -260,6 +275,18 @@ class ManagerCommands:
         for login in answer.ask:
             log.info("%s: pushed and green — re-requesting %s's review", pr, login)
             self._ask_again(login)
+
+    def _cancel_failed(self, facts: Facts, threads: list[Conversation],
+                       conversations: ConversationManager) -> None:
+        pr = self._config.pr
+        for login, failed in cancelled(facts, threads, self._rerequests.queued(pr),
+                                       self._rerequests.asked(pr),
+                                       self._rerequests.queued_at(pr)):
+            log.info("%s: %s failed to land — re-request of %s cancelled",
+                     pr, failed.key, login)
+            url = (self._pull_requests.url(pr) if failed.comment_id is None
+                   else conversations.comment_url(failed, failed.comment_id))
+            self._rerequests.cancel(pr, RerequestCancellation(login, failed.key, url))
 
     def _ignore_ci(self, checks: IgnoredChecks, ignore_for: IgnoreFor,
                    count_again: frozenset[str]) -> None:
@@ -277,7 +304,7 @@ class ManagerCommands:
     def _rerequest_review(self, login: str) -> None:
         if not self._yours_to_assign():
             return
-        self._rerequests.queue(self._config.pr, login)
+        self._rerequests.queue(self._config.pr, login, self._clock().isoformat())
         log.info("%s: %s queued to be asked again once the fixes are pushed and CI is green",
                  self._config.pr, login)
 

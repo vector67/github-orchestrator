@@ -25,6 +25,7 @@ from github_orchestrator.domain import (
     IgnoredChecks,
     IgnoreFor,
     Mention,
+    RerequestCancellation,
     ThreadRow,
 )
 from tests.board_api.support import BOARD_PATH, board_contract, client_for
@@ -73,6 +74,7 @@ def test_the_dashboard_read_answers_what_the_manager_last_drew():
             "on_hold": True,
             "assign_when_ready": None,
             "rerequest_queued": [],
+            "rerequest_cancelled": [],
             "unpushed_commits": [{"sha": "c0ffee1", "subject": "handle empty input"},
                                  {"sha": "badf00d", "subject": "add parser tests"}],
             "diverged": True,
@@ -448,6 +450,40 @@ def test_sending_a_re_request_now_hands_the_reviewer_to_the_manager():
     assert client.get("/api/dashboard").json()["system"]["rerequest_queued"] == []
 
 
+CAROLS_T1 = RerequestCancellation("carol", "t1", "https://github.com/acme/widgets/pull/7#discussion_r1")
+
+
+def test_the_dashboard_shows_each_cancelled_re_request():
+    panel = FakeManagerPanel(now=replace(IDLE, rerequest_cancelled=(CAROLS_T1,)))
+
+    system = client_for(manager=panel).get("/api/dashboard").json()["system"]
+
+    assert system["rerequest_cancelled"] == [
+        {"reviewer": "carol", "thread": "t1",
+         "comment_url": "https://github.com/acme/widgets/pull/7#discussion_r1"}]
+
+
+def test_dismissing_a_cancelled_re_request_is_handed_to_the_manager_and_leaves_the_dashboard():
+    panel = FakeManagerPanel(now=replace(IDLE, rerequest_cancelled=(CAROLS_T1,)))
+    client = client_for(manager=panel)
+
+    answer = client.post("/api/manager:dismiss-rerequest-cancellation", json={"thread": "t1"})
+
+    assert answer.status_code == 202
+    assert client.get("/api/dashboard").json()["system"]["rerequest_cancelled"] == []
+
+
+@pytest.mark.parametrize("body", [{"thread": ""}, {}])
+def test_dismissing_a_cancelled_re_request_without_a_thread_is_malformed(body):
+    panel = FakeManagerPanel(now=replace(IDLE, rerequest_cancelled=(CAROLS_T1,)))
+
+    answer = client_for(manager=panel).post("/api/manager:dismiss-rerequest-cancellation",
+                                            json=body)
+
+    assert answer.status_code == 400
+    assert panel.dashboard().rerequest_cancelled == (CAROLS_T1,)
+
+
 def test_ignoring_ci_hands_the_checks_and_how_long_to_the_manager():
     panel = FakeManagerPanel()
 
@@ -529,6 +565,7 @@ def test_a_re_request_command_without_a_reviewer_is_malformed(path, body):
     ("/api/manager:rerequest-review", {"reviewer": "carol"}),
     ("/api/manager:cancel-rerequest", {"reviewer": "carol"}),
     ("/api/manager:send-rerequest", {"reviewer": "carol"}),
+    ("/api/manager:dismiss-rerequest-cancellation", {"thread": "t1"}),
 ])
 def test_a_command_the_manager_rules_out_is_refused_with_the_code_for_why(path, body):
     panel = FakeManagerPanel(refusal=ManagerRefusal.AGENT_RUNNING)
@@ -563,6 +600,7 @@ def test_every_manager_command_declares_the_hand_over_and_where_to_poll():
                              "/api/manager:rerequest-review",
                              "/api/manager:cancel-rerequest",
                              "/api/manager:send-rerequest",
+                             "/api/manager:dismiss-rerequest-cancellation",
                              "/api/manager:ignore-ci",
                              "/api/manager:stop-ignoring-ci"}
     assert all(command["responses"]["202"]["headers"]["Location"]

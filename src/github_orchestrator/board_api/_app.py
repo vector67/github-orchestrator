@@ -50,6 +50,7 @@ from github_orchestrator.board_api._contract import (
     DiffAnchors,
     DiffSource,
     DismissRequest,
+    DismissRerequestCancellationRequest,
     DraftBody,
     EditPartRequest,
     ErrorCode,
@@ -1012,6 +1013,17 @@ def send_rerequest_now(board: Serving, asked: RerequestReviewRequest) -> Respons
     notice and drops them at once.
     """
     return _handed_over(board, board.manager.send_rerequest_now(asked.reviewer))
+
+
+@writes.post("/manager:dismiss-rerequest-cancellation", status_code=202, tags=["manager"],
+             operation_id="dismissRerequestCancellation", responses=HANDED_TO_THE_MANAGER,
+             summary="Dismiss a re-request that a failed landing cancelled.")
+def dismiss_rerequest_cancellation(board: Serving,
+                                   asked: DismissRerequestCancellationRequest) -> Response:
+    """The manager drops the thread's entry from `system.rerequest_cancelled`, so the
+    board stops showing it. A thread with no entry changes nothing.
+    """
+    return _handed_over(board, board.manager.dismiss_rerequest_cancellation(asked.thread))
 
 
 @writes.post("/manager:ignore-ci", status_code=202, tags=["manager"],

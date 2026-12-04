@@ -22,6 +22,7 @@ from github_orchestrator.domain import (
     Mention,
     Pr,
     Repo,
+    RerequestCancellation,
     ReviewerPick,
     ThreadRow,
 )
@@ -264,6 +265,7 @@ class Dashboard:
     on_hold: bool
     assign_when_ready: ReviewerPick | None
     rerequest_queued: tuple[str, ...]
+    rerequest_cancelled: tuple[RerequestCancellation, ...]
     unpushed_commits: tuple[UnpushedCommit, ...] | None
     diverged: bool
     reset_to_origin: ResetToOrigin | None
@@ -318,6 +320,8 @@ class ManagerPanel(Protocol):
     def cancel_rerequest(self, reviewer: str) -> ManagerRefusal | None: ...
 
     def send_rerequest_now(self, reviewer: str) -> ManagerRefusal | None: ...
+
+    def dismiss_rerequest_cancellation(self, thread: str) -> ManagerRefusal | None: ...
 
     def ignore_ci(self, checks: IgnoredChecks, ignore_for: IgnoreFor, *,
                   count_again: frozenset[str]) -> ManagerRefusal | None: ...

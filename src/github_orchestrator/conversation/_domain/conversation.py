@@ -688,6 +688,10 @@ class Conversation:
         return state_of(self)
 
     @property
+    def landing_failed(self) -> bool:
+        return _landing_failed(self.fix)
+
+    @property
     def awaits_you(self) -> bool:
         standing = state_of(self)
         return standing is ConversationState.READY or (

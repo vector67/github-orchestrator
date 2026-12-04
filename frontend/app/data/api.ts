@@ -318,6 +318,7 @@ export interface DashboardSystem {
   on_hold: boolean;
   assign_when_ready: AssignReviewersRequest | null;
   rerequest_queued: string[];
+  rerequest_cancelled: RerequestCancellation[];
   unpushed_commits: UnpushedCommit[] | null;
   reset_to_origin: ResetToOrigin | null;
   diverged: boolean;
@@ -414,6 +415,10 @@ export interface DismissMentionRequest {
 
 export interface DismissRequest {
   until: DismissUntil;
+}
+
+export interface DismissRerequestCancellationRequest {
+  thread: string;
 }
 
 export type DismissUntil = 'next-event' | 'ready-for-review' | 'ci-passes' | 'forever';
@@ -1085,6 +1090,12 @@ export interface RequestChangeBody {
   start_side?: DiffSide | null;
   side?: DiffSide;
   visible: boolean;
+}
+
+export interface RerequestCancellation {
+  reviewer: string;
+  thread: string;
+  comment_url: string;
 }
 
 export interface RerequestReviewRequest {

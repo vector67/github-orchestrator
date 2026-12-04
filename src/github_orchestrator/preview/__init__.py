@@ -52,7 +52,7 @@ from github_orchestrator.conversation import (
     EditableConversation,
 )
 from github_orchestrator.desktop.fake import FakeDesktop
-from github_orchestrator.domain import Location, Pr, Side
+from github_orchestrator.domain import Location, Pr, RerequestCancellation, Side
 from github_orchestrator.domain import Repo as RepoName
 from github_orchestrator.github import (
     CommentKind,
@@ -378,7 +378,7 @@ def _move_main_on(root: Path) -> None:
 STACK_BRANCH = "split-out-the-header-writer"
 
 SHAPES = ("merge", "stacked", "far-behind", "long", "local", "rebased", "diverged",
-          "agent-settings", "clean-up", "rerequest")
+          "agent-settings", "clean-up", "rerequest", "rerequest-cancelled")
 
 LEFT_BEHIND = {
     ".env": "DATABASE_URL=postgres://localhost/widgets\n",
@@ -511,7 +511,8 @@ class PreviewPanel(FakeManagerPanel):
     working_copies: WorkingCopies | None = None
 
     def dashboard(self) -> Dashboard:
-        return dataclasses.replace(self.drawn(), rerequest_queued=self.now.rerequest_queued)
+        return dataclasses.replace(self.drawn(), rerequest_queued=self.now.rerequest_queued,
+                                   rerequest_cancelled=self.now.rerequest_cancelled)
 
     def answer_agent_settings(self, digest: str, *, allowed: bool) -> bool:
         held = self.drawn().agent_settings
@@ -972,7 +973,7 @@ def seed(conversation_managers: ConversationManagerFactory, outside: Outside, vi
     outside.pr_processes.open(PR, Path(repo.worktree))
     outside.agent_runs.ran(PR, "ci-failed", 48.0, LAST_RUN_ENDED)
     seeding = _Seeding(conversation_managers, outside, repo)
-    if shape == "rerequest":
+    if shape in ("rerequest", "rerequest-cancelled"):
         _rerequest_board(seeding)
     elif reviewer:
         _reviewer_board(seeding, viewer)
@@ -1057,6 +1058,9 @@ def serve(directory: Path, viewer: str, outside: Outside, reviewer: bool = False
                          repo.head if rebased or shape == "diverged" else None, shape)
     panels.panel = manager_panel(lambda: running(dashboards.dashboard(PR)), sessions=sessions,
                                  worktree=repo.worktree, working_copies=working_copies)
+    if shape == "rerequest-cancelled":
+        panels.panel.now = dataclasses.replace(
+            panels.panel.now, rerequest_cancelled=(_cancelled_by(conversations, FAILED),))
     if shape == "clean-up":
         leave_files_behind(directory, repo, outside, working_copies)
     if not rebased:
@@ -1066,6 +1070,13 @@ def serve(directory: Path, viewer: str, outside: Outside, reviewer: bool = False
     reviews.keep(PR, repo.head, repo.base_branch)
     rebase_onto_main(worktree_in(directory))
     return seen, conversations
+
+
+def _cancelled_by(conversations: ConversationManager, card: Card) -> RerequestCancellation:
+    failed = next(conversation for conversation in conversations.all()
+                  if conversation.comment_id == card.comment_id)
+    return RerequestCancellation(card.author, failed.key,
+                                 conversations.comment_url(failed, card.comment_id))
 
 
 def _mark_read_once_serving(port: int, shas: list[str]) -> None:

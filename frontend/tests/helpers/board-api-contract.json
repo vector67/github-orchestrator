@@ -1138,6 +1138,17 @@
     }
    }
   },
+  "/api/manager:dismiss-rerequest-cancellation": {
+   "post": {
+    "202": {},
+    "400": {
+     "$ref": "#/components/schemas/Errors"
+    },
+    "409": {
+     "$ref": "#/components/schemas/Errors"
+    }
+   }
+  },
   "/api/manager:hand-back": {
    "post": {
     "202": {},
@@ -4134,6 +4145,12 @@
      },
      "type": "array"
     },
+    "rerequest_cancelled": {
+     "items": {
+      "$ref": "#/components/schemas/RerequestCancellation"
+     },
+     "type": "array"
+    },
     "rerequest_queued": {
      "items": {
       "type": "string"
@@ -4171,6 +4188,7 @@
     "on_hold",
     "assign_when_ready",
     "rerequest_queued",
+    "rerequest_cancelled",
     "unpushed_commits",
     "reset_to_origin",
     "diverged",
@@ -4596,6 +4614,18 @@
    },
    "required": [
     "until"
+   ],
+   "type": "object"
+  },
+  "DismissRerequestCancellationRequest": {
+   "properties": {
+    "thread": {
+     "minLength": 1,
+     "type": "string"
+    }
+   },
+   "required": [
+    "thread"
    ],
    "type": "object"
   },
@@ -8714,6 +8744,25 @@
     "path",
     "line",
     "visible"
+   ],
+   "type": "object"
+  },
+  "RerequestCancellation": {
+   "properties": {
+    "comment_url": {
+     "type": "string"
+    },
+    "reviewer": {
+     "type": "string"
+    },
+    "thread": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "reviewer",
+    "thread",
+    "comment_url"
    ],
    "type": "object"
   },

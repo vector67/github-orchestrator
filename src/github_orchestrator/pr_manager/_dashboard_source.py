@@ -93,6 +93,7 @@ class DashboardSource:
                                               ci_passing=facts is not None and facts.ci_passed),
             assign_when_ready=self._picks.saved(pr),
             rerequest_queued=self._rerequests.queued(pr),
+            rerequest_cancelled=self._rerequests.cancellations(pr),
             agent_settings=self.agent_settings(pr, config.worktree),
         )
         asked = self._working_copies.clean_up(pr)

@@ -602,6 +602,9 @@ def dashboard_of(dashboard: Dashboard) -> contract.Dashboard:
                 reviewers=list(dashboard.assign_when_ready.reviewers),
                 detailed=dashboard.assign_when_ready.detailed),
             rerequest_queued=list(dashboard.rerequest_queued),
+            rerequest_cancelled=[contract.RerequestCancellation(
+                reviewer=each.reviewer, thread=each.thread, comment_url=each.comment_url)
+                for each in dashboard.rerequest_cancelled],
             unpushed_commits=None if dashboard.unpushed_commits is None
             else [contract.UnpushedCommit(sha=commit.sha, subject=commit.subject)
                   for commit in dashboard.unpushed_commits],

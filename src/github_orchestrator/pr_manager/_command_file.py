@@ -33,6 +33,7 @@ class Command(StrEnum):
     REREQUEST_REVIEW = "rerequest-review"
     CANCEL_REREQUEST = "cancel-rerequest"
     SEND_REREQUEST_NOW = "send-rerequest-now"
+    DISMISS_REREQUEST_CANCELLATION = "dismiss-rerequest-cancellation"
     IGNORE_CI = "ignore-ci"
     STOP_IGNORING_CI = "stop-ignoring-ci"
     TAKE_OVER = "take-over"
