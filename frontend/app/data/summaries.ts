@@ -11,6 +11,7 @@ import type {
   MentionDeferred,
   Mentions,
   Operation,
+  OperationKind,
   OutstandingMention,
   Person,
   PrEnded,
@@ -59,6 +60,7 @@ import {
 } from 'frontend/data/timeline';
 import {
   operationKey,
+  type HeldState,
   type StoredOperation,
   type Thread,
 } from 'frontend/data/entities';
@@ -402,6 +404,45 @@ function stillOpen(one: Thread): boolean {
   return !CLOSED.includes(one.state);
 }
 
+const CLOSES_ON_THE_BOARD: OperationKind[] = [
+  'approve',
+  'resolve',
+  'reject',
+  'confirm',
+  'place',
+];
+
+const UNDER_WAY: HeldState[] = ['sent', 'pending', 'running', 'requeued'];
+
+interface Landing {
+  kind: OperationKind;
+  lands: ProposalKind | null;
+}
+
+function landingOf(one: Thread, operations: Operations): Landing | null {
+  const stored = storedOf(one, operations);
+  const underWay = stored.find(
+    (operation) =>
+      operation.kind !== undefined &&
+      CLOSES_ON_THE_BOARD.includes(operation.kind) &&
+      operation.state !== undefined &&
+      UNDER_WAY.includes(operation.state),
+  );
+  if (underWay?.kind) {
+    return { kind: underWay.kind, lands: underWay.lands ?? null };
+  }
+  if (one.state !== 'landing') return null;
+  const approve = stored
+    .filter((operation) => operation.kind === 'approve')
+    .at(-1);
+  if (approve?.state === 'refused') return null;
+  return { kind: 'approve', lands: approve?.lands ?? null };
+}
+
+function openInRound(one: Thread, operations: Operations): boolean {
+  return stillOpen(one) && landingOf(one, operations) === null;
+}
+
 function aPerson(all: Thread[], reviewer: string): boolean {
   return all.every(
     (one) => one.opened_by !== reviewer || one.author_kind === 'human',
@@ -412,16 +453,17 @@ function roundsOf(
   facts: PrFacts | null,
   all: Thread[],
   queued: string[],
+  operations: Operations,
 ): Rounds {
   if (!facts) return { addressing: [], owed: [], deferred: [], queued };
   const notPending = (login: string) =>
     !facts.pending_reviewers.includes(login);
   const requesters = facts.changes_requested_by.filter(notPending);
   const holdsOpen = (login: string) =>
-    roundOf(all, login, facts).some(stillOpen);
+    roundOf(all, login, facts).some((one) => openInRound(one, operations));
   const holdsWorkNow = (login: string) =>
     roundOf(all, login, facts).some(
-      (one) => stillOpen(one) && one.state !== 'deferred',
+      (one) => openInRound(one, operations) && one.state !== 'deferred',
     );
   const owed = unique([...requesters, ...facts.commented_by]).filter(
     (login) =>
@@ -473,6 +515,7 @@ export type Outcome =
 const FIRST_THAT_APPLIES: Outcome[] = [
   'rejected',
   'pushed',
+  'ticket filed',
   'replied',
   'resolved',
   'marked done',
@@ -481,6 +524,7 @@ const FIRST_THAT_APPLIES: Outcome[] = [
 const COUNTED_IN_ORDER: Outcome[] = [
   'pushed',
   'replied',
+  'ticket filed',
   'resolved',
   'marked done',
   'rejected',
@@ -514,10 +558,33 @@ export interface Badge {
   alarm: boolean;
 }
 
+export interface Chip {
+  text: string;
+  warn: boolean;
+}
+
 export interface PromptComment {
   key: string;
   where: string;
-  outcomes: Outcome[];
+  chips: Chip[];
+}
+
+export type PromptGroupKind = 'unanswered' | 'rejected' | 'landing';
+
+export interface PromptGroup {
+  kind: PromptGroupKind;
+  title: string;
+  square: 'attention' | 'queued';
+  alarm: boolean;
+  note: string | null;
+  comments: PromptComment[];
+}
+
+export interface Said {
+  who: string;
+  at: string;
+  when: string;
+  body: string;
 }
 
 export interface HistoryEntry {
@@ -528,6 +595,7 @@ export interface HistoryEntry {
 
 export interface CommentStory {
   what: string | null;
+  said: Said | null;
   history: HistoryEntry[];
 }
 
@@ -608,20 +676,42 @@ function operationTold(one: Operation, thread: Thread): HistoryEntry[] {
   return said ? told(one.settled_at, said) : [];
 }
 
+function saidBy(
+  one: Thread,
+  names: Record<string, string | null>,
+): Said | null {
+  const theirs = (one.comments ?? []).filter(
+    (said): said is Comment => said.author === one.opened_by && 'body' in said,
+  );
+  const first = theirs[0];
+  if (!first) return null;
+  const at = first.created_at ?? '';
+  return {
+    who: personNameOf(one.opened_by, names),
+    at,
+    when: at ? whenOf(new Date(at)) : '',
+    body: theirs.map((said) => said.body).join('\n\n'),
+  };
+}
+
 export function commentStoryOf(
   thread: Thread | undefined,
   operations: Operations,
   author: string | null,
   names: Record<string, string | null>,
 ): CommentStory {
-  if (!thread) return { what: null, history: [] };
+  if (!thread) return { what: null, said: null, history: [] };
   const history = [
     ...commentsTold(thread, author, names),
     ...operationsOf(thread, operations).flatMap((one) =>
       operationTold(one, thread),
     ),
   ].sort((one, other) => one.at.localeCompare(other.at));
-  return { what: thread.gist ?? firstSaid(thread), history };
+  return {
+    what: thread.gist ?? firstSaid(thread),
+    said: saidBy(thread, names),
+    history,
+  };
 }
 
 function leftAt(one: Thread): string {
@@ -637,8 +727,9 @@ export interface RerequestPrompt {
   badge: Badge;
   summary: string;
   flag: string | null;
-  listed: string;
-  comments: PromptComment[];
+  groups: PromptGroup[];
+  rest: PromptComment[];
+  restNoun: string;
 }
 
 function acceptedOn(
@@ -666,6 +757,39 @@ function repliedOn(one: Thread, author: string | null): boolean {
   );
 }
 
+function landsAs(landing: Landing): Outcome[] {
+  if (landing.kind === 'reject') return ['rejected'];
+  if (landing.kind === 'resolve') return ['resolved'];
+  if (landing.kind !== 'approve') return ['marked done'];
+  if (landing.lands === 'commit' || landing.lands === 'split') {
+    return ['pushed'];
+  }
+  if (landing.lands === 'ticket') return ['replied', 'ticket filed'];
+  return ['replied'];
+}
+
+const APPROVED_AS: Partial<Record<ProposalKind, string>> = {
+  commit: 'change approved',
+  split: 'change approved',
+  reply: 'reply approved',
+  ticket: 'ticket approved',
+};
+
+const LANDING_AS: Partial<Record<OperationKind, string>> = {
+  resolve: 'resolved',
+  reject: 'rejected',
+  confirm: 'marked done',
+  place: 'moved',
+};
+
+function landingChipOf(landing: Landing): Chip {
+  const said =
+    landing.kind === 'approve'
+      ? (APPROVED_AS[landing.lands ?? 'reply'] ?? 'approved')
+      : (LANDING_AS[landing.kind] ?? 'closed');
+  return { text: `${said}, landing`, warn: true };
+}
+
 function outcomesOf(
   one: Thread,
   operations: Operations,
@@ -673,6 +797,7 @@ function outcomesOf(
 ): Outcome[] {
   const rejected = one.record_state === 'rejected';
   const resolved = one.github_resolved === true;
+  const landing = landingOf(one, operations);
   const holds: [Outcome, boolean][] = [
     ['rejected', rejected],
     ['pushed', acceptedOn(one, operations, 'commit')],
@@ -684,7 +809,8 @@ function outcomesOf(
       !stillOpen(one) && !rejected && !resolved && !acceptedOn(one, operations),
     ],
   ];
-  return holds.filter(([, held]) => held).map(([outcome]) => outcome);
+  const held = holds.filter(([, kept]) => kept).map(([outcome]) => outcome);
+  return landing ? [...new Set([...held, ...landsAs(landing)])] : held;
 }
 
 function resolvesOnGitHub(action: Closing, gathered: Gathered): boolean {
@@ -764,9 +890,14 @@ function flagLineOf(
         : bare
           ? `${comments(bare)} ${unanswered}.`
           : null;
-  return said
-    ? `${said} Open the list to see them before ${reviewer} does.`
-    : null;
+  const them = rejected + bare === 1 ? 'it' : 'them';
+  return said ? `${said} Look at ${them} before ${reviewer} does.` : null;
+}
+
+function landingNoteOf(count: number): string {
+  return count === 1
+    ? 'You approved this on the board, but it has not reached GitHub. The re-request waits until it lands.'
+    : 'You approved these on the board, but they have not reached GitHub. The re-request waits until they land.';
 }
 
 export function rerequestPromptOf(
@@ -790,6 +921,7 @@ export function rerequestPromptOf(
     facts,
     all,
     pr.drawn?.system.rerequest_queued ?? [],
+    operations,
   ).owed;
   const round = roundOf(all, reviewer, facts);
   if (!owed.includes(reviewer) || !round.some((one) => one.key === key)) {
@@ -805,7 +937,10 @@ export function rerequestPromptOf(
         ]
       : outcomesOf(one, operations, pr.author),
   );
-  return promptOf(pr, facts, reviewer, round, outcomes, true);
+  const landings = round.map((one) =>
+    one.key === key ? null : landingOf(one, operations),
+  );
+  return promptOf(pr, facts, reviewer, round, outcomes, landings, true);
 }
 
 export function owedPromptOf(
@@ -818,10 +953,47 @@ export function owedPromptOf(
   if (!pr || !facts) return null;
   const all = Object.values(threads ?? {});
   const queued = pr.drawn?.system.rerequest_queued ?? [];
-  if (!roundsOf(facts, all, queued).owed.includes(reviewer)) return null;
+  if (!roundsOf(facts, all, queued, operations).owed.includes(reviewer)) {
+    return null;
+  }
   const round = roundOf(all, reviewer, facts);
   const outcomes = round.map((one) => outcomesOf(one, operations, pr.author));
-  return promptOf(pr, facts, reviewer, round, outcomes, false);
+  const landings = round.map((one) => landingOf(one, operations));
+  return promptOf(pr, facts, reviewer, round, outcomes, landings, false);
+}
+
+type GroupedAs = PromptGroupKind | 'rest';
+
+function placedIn(held: Outcome[], landing: Landing | null): GroupedAs {
+  if (landing) return 'landing';
+  if (firstOf(held) === 'rejected') return 'rejected';
+  if (!held.includes('pushed') && !held.includes('replied')) {
+    return 'unanswered';
+  }
+  return 'rest';
+}
+
+const GROUPS_IN_ORDER: Omit<PromptGroup, 'comments' | 'note'>[] = [
+  {
+    kind: 'unanswered',
+    title: 'Not replied, not pushed',
+    square: 'attention',
+    alarm: true,
+  },
+  { kind: 'rejected', title: 'Rejected', square: 'attention', alarm: true },
+  {
+    kind: 'landing',
+    title: 'Approved, not landed yet',
+    square: 'queued',
+    alarm: false,
+  },
+];
+
+function chipsOf(outcomes: Outcome[], landing: Landing | null): Chip[] {
+  if (landing) return [landingChipOf(landing)];
+  return CHIPS_IN_ORDER.filter((outcome) => outcomes.includes(outcome)).map(
+    (text) => ({ text, warn: false }),
+  );
 }
 
 function promptOf(
@@ -830,16 +1002,29 @@ function promptOf(
   reviewer: string,
   round: Thread[],
   outcomes: Outcome[][],
+  landings: (Landing | null)[],
   closing: boolean,
 ): RerequestPrompt {
   const counted = outcomes.map(firstOf);
-  const rejected = counted.filter((one) => one === 'rejected').length;
-  const bare = outcomes.filter(
-    (held) =>
-      firstOf(held) !== 'rejected' &&
-      !held.includes('pushed') &&
-      !held.includes('replied'),
-  ).length;
+  const listed = round.map((one, at) => ({
+    placed: placedIn(outcomes[at] ?? [], landings[at] ?? null),
+    comment: {
+      key: one.key,
+      where: leftAt(one),
+      chips: chipsOf(outcomes[at] ?? [], landings[at] ?? null),
+    },
+  }));
+  const placedAs = (kind: GroupedAs): PromptComment[] =>
+    listed.filter((one) => one.placed === kind).map((one) => one.comment);
+  const groups = GROUPS_IN_ORDER.map((group) => {
+    const comments = placedAs(group.kind);
+    return {
+      ...group,
+      note: group.kind === 'landing' ? landingNoteOf(comments.length) : null,
+      comments,
+    };
+  }).filter((group) => group.comments.length > 0);
+  const rest = placedAs('rest');
   const requested = facts.changes_requested_by.includes(reviewer);
   return {
     reviewer,
@@ -850,15 +1035,14 @@ function promptOf(
       alarm: requested,
     },
     summary: summaryLineOf(counted, closing, reviewer),
-    flag: flagLineOf(rejected, bare, reviewer),
-    listed: `${round.length === 1 ? 'comment' : 'comments'} from ${reviewer}`,
-    comments: round.map((one, at) => ({
-      key: one.key,
-      where: leftAt(one),
-      outcomes: CHIPS_IN_ORDER.filter((outcome) =>
-        outcomes[at]?.includes(outcome),
-      ),
-    })),
+    flag: flagLineOf(
+      placedAs('rejected').length,
+      placedAs('unanswered').length,
+      reviewer,
+    ),
+    groups,
+    rest,
+    restNoun: rest.length === 1 ? 'comment' : 'comments',
   };
 }
 
@@ -957,6 +1141,7 @@ function onYourPr(state: Move, board: Board): Move {
   if (state === 'address-feedback') return state;
   if (board.asking) return 'agent-question';
   if (board.human.toDecide) return 'human-comments';
+  if (state === 'rerequest-review') return state;
   if (board.human.agentOn) return 'agent-on-human-comments';
   if (board.bot.toDecide) return 'bot-comments';
   if (board.bot.agentOn) return 'agent-on-bot-comments';
@@ -1069,7 +1254,12 @@ function summarised(
     bot,
     atWork: atWorkOf(all),
     move: nextMoveOf(facts, {
-      rounds: roundsOf(facts, all, pr?.drawn?.system.rerequest_queued ?? []),
+      rounds: roundsOf(
+        facts,
+        all,
+        pr?.drawn?.system.rerequest_queued ?? [],
+        operations,
+      ),
       flags: pr?.flags ?? null,
       isAuthor: role === 'author',
       drafts,
