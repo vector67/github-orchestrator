@@ -862,6 +862,13 @@ const PR_WRITES = {
       leftTheQueue(system, reviewer),
     refusedBy: ['assign-reviewers-refused', 'not-yours-to-assign'],
   },
+  'dismiss-rerequest-cancellation': {
+    doing: 'dismissing the cancelled re-request',
+    square: null,
+    slot: 'reviewers',
+    until: (_facts, system, thread) =>
+      !system?.rerequest_cancelled.some((one) => one.thread === thread),
+  },
   'ignore-ci': {
     doing: 'ignoring the checks',
     square: null,

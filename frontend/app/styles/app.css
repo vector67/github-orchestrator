@@ -1842,6 +1842,46 @@ button.copy-directory {
   border-radius: 0;
 }
 
+.toast.toast-alarm {
+  align-items: flex-start;
+  max-width: 460px;
+  cursor: default;
+  color: var(--red-text);
+  background: var(--red-fill);
+  border: 1px solid var(--red);
+}
+
+.toast-alarm .square {
+  width: 12px;
+  height: 12px;
+  margin-top: 5px;
+}
+
+.toast-alarm .toast-words {
+  display: grid;
+  gap: 6px;
+  line-height: 1.5;
+}
+
+.toast-alarm a {
+  justify-self: start;
+  font-weight: var(--fw-strong);
+  color: inherit;
+  text-underline-offset: 2px;
+}
+
+.toast-alarm .toast-close {
+  flex: none;
+  padding: 0 2px;
+  font: inherit;
+  font-size: var(--fs-xl);
+  line-height: 1;
+  color: inherit;
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+
 #key-help {
   position: fixed;
   inset: 0;

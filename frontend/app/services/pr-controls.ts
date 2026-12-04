@@ -358,6 +358,19 @@ export default class PrControlsService extends Service {
 
   sendRerequestNow = this.aboutAReviewer('send-rerequest');
 
+  dismissRerequestCancellation = (
+    on: Controlled,
+    thread: string,
+  ): Promise<boolean> =>
+    waitForPromise(
+      this.throughTheManager(
+        on,
+        'dismiss-rerequest-cancellation',
+        { thread },
+        thread,
+      ),
+    );
+
   ignoreCi = (on: Controlled, asked: IgnoreCiRequest): Promise<void> =>
     waitForPromise(
       this.throughTheManager(

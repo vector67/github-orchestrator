@@ -1,10 +1,14 @@
 import Component from '@glimmer/component';
+import { tracked } from '@glimmer/tracking';
 import { service } from '@ember/service';
 import { on } from '@ember/modifier';
 import { fn } from '@ember/helper';
 import type KeysService from 'frontend/services/keys';
 import type ReachabilityService from 'frontend/services/reachability';
 import type ToastsService from 'frontend/services/toasts';
+import type PrControlsService from 'frontend/services/pr-controls';
+import type StoreService from 'frontend/services/store';
+import type { RerequestCancellation } from 'frontend/data/api';
 import modal from 'frontend/modifiers/modal';
 import { SHORTCUTS } from 'frontend/data/shortcuts';
 import { moves } from 'frontend/motion';
@@ -13,6 +17,36 @@ export default class ToastRail extends Component {
   @service declare toasts: ToastsService;
   @service declare keys: KeysService;
   @service declare reachability: ReachabilityService;
+  @service('pr-controls') declare controls: PrControlsService;
+  @service declare store: StoreService;
+
+  @tracked private closing: ReadonlySet<string> = new Set();
+
+  get cancelled(): RerequestCancellation[] {
+    const all = this.controls.onPage?.shown.drawn.system.rerequest_cancelled;
+    return (all ?? []).filter((one) => !this.closing.has(one.thread));
+  }
+
+  refusedDismissing = (thread: string): string | null => {
+    const on = this.controls.onPage;
+    if (!on) return null;
+    const pressing = this.store.summary(on.shown.repo, on.number)?.pressing
+      .reviewers;
+    return pressing?.on === thread ? pressing.refused : null;
+  };
+
+  cancelledSaying = (cancellation: RerequestCancellation): string => {
+    const name = this.store.nameFor(cancellation.reviewer);
+    return `You re-requested ${name}'s review, but one of your queued comments failed to land, and that cancelled the re-request, since not all of ${name}'s comments are addressed.`;
+  };
+
+  dismissCancelled = async (thread: string): Promise<void> => {
+    const on = this.controls.onPage;
+    if (!on) return;
+    this.closing = new Set([...this.closing, thread]);
+    if (await this.controls.dismissRerequestCancellation(on, thread)) return;
+    this.closing = new Set([...this.closing].filter((one) => one !== thread));
+  };
 
   closeHelp = () => {
     this.keys.helping = false;
@@ -63,6 +97,33 @@ export default class ToastRail extends Component {
       </div>
     {{/if}}
     <div id="toasts" aria-live="polite" {{moves}}>
+      {{#each this.cancelled key="thread" as |cancellation|}}
+        <div
+          class="toast toast-alarm"
+          role="alert"
+          data-flip-key="cancelled:{{cancellation.thread}}"
+          data-test-cancelled-rerequest={{cancellation.thread}}
+        ><span class="square" data-square="failed"></span><span
+            class="toast-words"
+          ><span data-test-cancelled-words>{{this.cancelledSaying
+                cancellation
+              }}</span>{{#let
+              (this.refusedDismissing cancellation.thread)
+              as |refused|
+            }}{{#if refused}}<span
+                  data-test-cancelled-refused
+                >{{refused}}</span>{{/if}}{{/let}}<a
+              href={{cancellation.comment_url}}
+              target="_blank"
+              rel="noopener noreferrer"
+            >Open the comment that failed</a></span><button
+            type="button"
+            class="toast-close"
+            aria-label="dismiss"
+            data-test-cancelled-close
+            {{on "click" (fn this.dismissCancelled cancellation.thread)}}
+          >×</button></div>
+      {{/each}}
       {{#each this.toasts.bars key="id" as |bar|}}
         {{#if bar.undo}}
           <div

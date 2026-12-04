@@ -1,6 +1,7 @@
 import type {
   ThreadNamesMigration,
   AskedReviewer,
+  DismissRerequestCancellationRequest,
   RerequestReviewRequest,
   IgnoreCiRequest,
   Investigation,
@@ -564,6 +565,7 @@ export function dashboard(over: DashboardOver = {}): Dashboard {
       on_hold: false,
       assign_when_ready: null,
       rerequest_queued: [],
+      rerequest_cancelled: [],
       unpushed_commits: [],
       diverged: false,
       reset_to_origin: null,
@@ -2477,6 +2479,26 @@ export class FakeBoard {
     }
     if (this.manager && verb === 'stop-ignoring-ci') {
       this.countChecks(() => false);
+    }
+    if (this.manager && verb === 'dismiss-rerequest-cancellation') {
+      const { thread } = body as DismissRerequestCancellationRequest;
+      const dismissing = (shown: Dashboard): Dashboard => ({
+        ...shown,
+        system: {
+          ...shown.system,
+          rerequest_cancelled: shown.system.rerequest_cancelled.filter(
+            (one) => one.thread !== thread,
+          ),
+        },
+      });
+      this.manager = dismissing(this.manager);
+      this.held = this.held.map((one) =>
+        one.repo === this.pullRequest.repo &&
+        one.number === this.pullRequest.number
+          ? { ...one, dashboard: dismissing(one.dashboard) }
+          : one,
+      );
+      this.streamed();
     }
     if (this.manager && verb === 'cancel-rerequest') {
       const { reviewer } = body as RerequestReviewRequest;
