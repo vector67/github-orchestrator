@@ -32,6 +32,7 @@ from github_orchestrator.mentions._listing import (
     dismissal,
     dismissed,
     listed,
+    start_before,
     started_before,
     write_listing,
 )
@@ -116,9 +117,10 @@ class GitHubMentionsInbox:
         if self._searched_at is not None and began - self._searched_at < SEARCH_EVERY:
             return
         try:
-            start = self._start_line.mentions_start(began)
+            config_start = self._start_line.mentions_start()
         except ValueError as unread:
             raise StartUnread(str(unread)) from unread
+        start = self._start(began, config_start)
         self._searched_at = began
         started = self._started(began, start)
         self._building_before = building_since(self._path)
@@ -140,9 +142,14 @@ class GitHubMentionsInbox:
         except _Unread as unread:
             log.warning("mentions not searched: the threads of %s will not read", unread.pr)
             return
-        write_listing(self._path, began, started, mentions, self._building)
-        if not mentions and not held:
-            self._start_line.move_mentions_start(began)
+        moved = began if not mentions and not held else start
+        write_listing(self._path, began, started, moved, config_start, mentions, self._building)
+
+    def _start(self, began: datetime, config_start: datetime | None) -> datetime:
+        start, config_start_before = start_before(self._path)
+        if start is None or config_start != config_start_before:
+            return config_start or began
+        return start
 
     def _configured(self, found: list[Pr]) -> list[Pr]:
         spelled = {str(repo).casefold(): repo for repo in self._repos}

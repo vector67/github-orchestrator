@@ -40,6 +40,16 @@ def started_before(path: Path) -> dict[str, str] | None:
     return started if isinstance(started, dict) else None
 
 
+def start_before(path: Path) -> tuple[datetime | None, datetime | None]:
+    try:
+        document = json.loads(path.read_text())
+        start, config_start = document["start"], document["config_start"]
+        return (datetime.fromisoformat(start),
+                None if config_start is None else datetime.fromisoformat(config_start))
+    except (OSError, ValueError, KeyError, TypeError):
+        return None, None
+
+
 def building_since(path: Path) -> dict[str, str]:
     try:
         building: dict[str, str] = json.loads(path.read_text())["building_since"]
@@ -194,9 +204,13 @@ def _opened(openings: Mapping[Pr, _Opening],
 
 
 def write_listing(path: Path, searched_at: datetime, started: Mapping[str, str],
+                  start: datetime, config_start: datetime | None,
                   mentions: Sequence[ListedMention], building: Mapping[str, str]) -> None:
     write_atomically(path, json.dumps({"searched_at": searched_at.isoformat(),
                                        "started": dict(started),
+                                       "start": start.isoformat(),
+                                       "config_start": (None if config_start is None
+                                                        else config_start.isoformat()),
                                        "building_since": dict(building),
                                        "mentions": [_entry(mention) for mention in mentions]}
                                       ).encode())

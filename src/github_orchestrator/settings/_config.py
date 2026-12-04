@@ -525,16 +525,9 @@ def _tidied(data_dir: Path) -> list[Path]:
 
 
 _MENTIONS_START = "mentions_start"
-_MENTIONS_START_LINE = re.compile(
-    rf"""^[ \t]*(?:{_MENTIONS_START}|"{_MENTIONS_START}"|'{_MENTIONS_START}')[ \t]*=.*$""",
-    re.MULTILINE)
 
 
 _TABLE_HEADER = re.compile(r"^[ \t]*\[{1,2}[^\[\]]+\]{1,2}[ \t]*(?:#.*)?$")
-
-
-def _mentions_start_line(at: datetime) -> str:
-    return f"{_MENTIONS_START} = {_toml_string(at.isoformat())}"
 
 
 def _first_table(lines: list[str]) -> int | None:
@@ -550,10 +543,6 @@ def _with_top_level_line(text: str, added: str) -> str:
     while opening > 0 and lines[opening - 1].lstrip().startswith("#"):
         opening -= 1
     return "".join(lines[:opening]) + added + "\n\n" + "".join(lines[opening:])
-
-
-def _with_mentions_start(text: str, at: datetime) -> str:
-    return _with_top_level_line(text, _mentions_start_line(at))
 
 
 _PR_SKILL = "pr_skill"
@@ -643,17 +632,9 @@ class TomlConfigFile:
              **policies.get(repo, {})}
             for repo, clone in repos.items()])
 
-    def mentions_start(self, now: datetime) -> datetime:
-        with self._locked():
-            data = _read(self._path)
-            written = data.get(_MENTIONS_START)
-            if written:
-                return _zoned(written)
-            if _MENTIONS_START in data:
-                self._move_mentions_start(now)
-            else:
-                self._replace(_with_mentions_start(self._path.read_text(), now))
-            return now
+    def mentions_start(self) -> datetime | None:
+        written = _read(self._path).get(_MENTIONS_START)
+        return _zoned(written) if written else None
 
     def pr_skill(self) -> str:
         try:
@@ -666,14 +647,6 @@ class TomlConfigFile:
         with self._locked():
             text = self._path.read_text() if self._path.exists() else ""
             self._replace(_with_pr_skill(text, name))
-
-    def move_mentions_start(self, to: datetime) -> None:
-        with self._locked():
-            self._move_mentions_start(to)
-
-    def _move_mentions_start(self, to: datetime) -> None:
-        self._replace(_MENTIONS_START_LINE.sub(_mentions_start_line(to), self._path.read_text(),
-                                               count=1))
 
     @contextlib.contextmanager
     def _locked(self) -> Iterator[None]:

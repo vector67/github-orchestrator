@@ -1,7 +1,6 @@
 import json
 import os
 import shutil
-import tomllib
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
@@ -156,7 +155,56 @@ def test_a_mention_in_the_body_of_a_pr_opened_before_the_start_is_cleared(tmp_pa
 
 
 def _start(here):
-    return tomllib.loads(here.settings.config_path.read_text())["mentions_start"]
+    return json.loads((here.settings.data_dir / "mentions.json").read_text())["start"]
+
+
+def test_a_search_that_moves_the_start_leaves_the_config_as_written(tmp_path):
+    here = _here(tmp_path)
+    here.github.repos.add(Repo.parse(REPO))
+    written = here.settings.config_path.read_text()
+
+    _searched(here)
+
+    assert here.settings.config_path.read_text() == written
+
+
+def _searched_before(here, start, config_start):
+    (here.settings.data_dir / "mentions.json").write_text(json.dumps({
+        "searched_at": "2026-10-22T09:00:00+00:00", "started": {REPO: START.isoformat()},
+        "start": start, "config_start": config_start, "mentions": []}))
+
+
+def test_the_start_a_search_moved_holds_while_the_config_keeps_its_start(tmp_path):
+    here = _here(tmp_path)
+    _searched_before(here, "2026-10-22T11:00:00+00:00", START.isoformat())
+    _mentioned(here, _issue("IC_1", 1, "anna", "@octocat ping", "2026-10-22T10:00:00Z"))
+
+    assert _listed_threads(here) == []
+
+
+def test_a_start_changed_in_the_config_since_the_last_search_is_taken(tmp_path):
+    here = _here(tmp_path)
+    _searched_before(here, "2026-10-22T11:00:00+00:00", "2026-10-01T00:00:00+00:00")
+    _mentioned(here, _issue("IC_1", 1, "anna", "@octocat ping", "2026-10-22T10:00:00Z"))
+
+    listed = _searched(here)
+
+    assert [mention["thread"] for mention in listed["mentions"]] == ["IC_1"]
+    assert (listed["start"], listed["config_start"]) == (START.isoformat(), START.isoformat())
+
+
+@pytest.mark.parametrize("written", ["", 'mentions_start = ""\n'])
+def test_a_config_with_no_start_starts_at_the_first_search_and_is_left_as_written(
+        tmp_path, written):
+    here = _here(tmp_path)
+    here.settings.config_path.write_text(written)
+    _mentioned(here, _issue("IC_1", 1, "anna", "@octocat ping", "2026-10-22T10:00:00Z"))
+
+    listed = _searched(here)
+
+    assert listed["mentions"] == []
+    assert listed["start"] == datetime.fromisoformat(SEARCHED).isoformat()
+    assert here.settings.config_path.read_text() == written
 
 
 def test_a_search_finding_nothing_outstanding_moves_the_start_to_when_it_began(tmp_path):
@@ -219,7 +267,6 @@ def test_a_pr_whose_threads_will_not_read_leaves_the_last_list_and_the_start_alo
     here.container.get(MentionsInbox).search_if_due()
 
     assert listed.read_text() == "the last list"
-    assert datetime.fromisoformat(_start(here)) == START
 
 
 def test_the_inbox_searches_again_only_once_half_an_hour_has_passed(tmp_path):

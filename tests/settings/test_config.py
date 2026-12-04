@@ -1,6 +1,6 @@
 import stat
 import threading
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
 
 import pytest
@@ -695,96 +695,11 @@ def test_the_watched_repos_are_listed_as_the_file_writes_them(tmp_path):
                                      ("acme/gadgets", "/src/gadgets", None)]
 
 
-FIRST_START = datetime(2026, 10, 23, 9, 0, tzinfo=timezone.utc)
-LATER = datetime(2026, 10, 24, 9, 30, tzinfo=timezone.utc)
-
-
-def test_a_config_with_no_mentions_start_is_stamped_now_below_its_keys_and_above_its_repos(tmp_path):
-    toml_file = write_config(tmp_path, "hub_port = 8721\n")
-
-    started = read_from(toml_file).get(StartLine).mentions_start(FIRST_START)
-
-    assert started == FIRST_START
-    assert toml_file.read_text() == ('gh_account = "octocat"\nhub_port = 8721\n\n'
-                                     f'mentions_start = "{FIRST_START.isoformat()}"\n\n'
-                                     '[[repos]]\nrepo = "octocat/hello"\nlocal_path = "/tmp/hello"\n')
-    assert load_config(toml_file).hub_port == 8721
-
-
-def test_a_stamped_mentions_start_stays_above_the_comment_that_opens_the_repos(tmp_path):
-    toml_file = write_config(tmp_path, 'hub_port = 8721\n\n# what to watch\n[[repos]]\n'
-                                       'repo = "octocat/hello"\nlocal_path = "/tmp/hello"\n')
-
-    read_from(toml_file).get(StartLine).mentions_start(FIRST_START)
-
-    assert toml_file.read_text().splitlines()[2:6] == [
-        "", f'mentions_start = "{FIRST_START.isoformat()}"', "", "# what to watch"]
-
-
-def test_a_config_with_no_tables_is_stamped_at_its_end(tmp_path):
-    toml_file = tmp_path / "config.toml"
-    toml_file.write_text('watch_repo = "octocat/hello"\nlocal_path = "/tmp/hello"')
-
-    read_from(toml_file).get(StartLine).mentions_start(FIRST_START)
-
-    assert toml_file.read_text().splitlines()[-1] == f'mentions_start = "{FIRST_START.isoformat()}"'
-    assert read_from(toml_file).get(StartLine).mentions_start(LATER) == FIRST_START
-
-
-def test_a_stamped_mentions_start_is_read_back_and_not_stamped_again(tmp_path):
-    toml_file = write_config(tmp_path)
-    read_from(toml_file).get(StartLine).mentions_start(FIRST_START)
-
-    assert read_from(toml_file).get(StartLine).mentions_start(LATER) == FIRST_START
-
-
-def test_moving_the_mentions_start_rewrites_its_one_line(tmp_path):
-    toml_file = write_config(tmp_path)
-    config_file = read_from(toml_file).get(StartLine)
-    config_file.mentions_start(FIRST_START)
-
-    config_file.move_mentions_start(LATER)
-
-    assert config_file.mentions_start(FIRST_START) == LATER
-    assert toml_file.read_text().count("mentions_start") == 1
-
-
-def test_stamping_the_mentions_start_keeps_the_config_private(tmp_path):
-    toml_file = write_config(tmp_path)
-    toml_file.chmod(0o600)
-
-    read_from(toml_file).get(StartLine).mentions_start(FIRST_START)
-
-    assert stat.S_IMODE(toml_file.stat().st_mode) == 0o600
-
-
-def test_stamping_the_mentions_start_writes_through_a_symlinked_config(tmp_path):
-    dotfiles = tmp_path / "dotfiles"
-    dotfiles.mkdir()
-    kept = write_config(dotfiles, "hub_port = 8721\n")
-    toml_file = tmp_path / "config.toml"
-    toml_file.symlink_to(kept)
-
-    read_from(toml_file).get(StartLine).mentions_start(FIRST_START)
-
-    assert toml_file.readlink() == kept
-    assert load_config(kept).hub_port == 8721
-    assert read_from(toml_file).get(StartLine).mentions_start(LATER) == FIRST_START
-
-
-def test_an_empty_mentions_start_is_stamped_in_its_own_line(tmp_path):
-    toml_file = write_config(tmp_path, 'mentions_start = ""\nhub_port = 8721\n')
-
-    assert read_from(toml_file).get(StartLine).mentions_start(FIRST_START) == FIRST_START
-    assert read_from(toml_file).get(StartLine).mentions_start(LATER) == FIRST_START
-    assert toml_file.read_text().count("mentions_start") == 1
-
-
 @pytest.mark.parametrize("written", ["2026-10-21", "2026-10-21T09:00:00"])
 def test_a_mentions_start_written_without_a_time_zone_is_read_in_local_time(tmp_path, written):
     toml_file = write_config(tmp_path, f'mentions_start = "{written}"\n')
 
-    assert read_from(toml_file).get(StartLine).mentions_start(LATER) == datetime.fromisoformat(
+    assert read_from(toml_file).get(StartLine).mentions_start() == datetime.fromisoformat(
         written).astimezone()
 
 
@@ -808,17 +723,6 @@ def test_a_mentions_start_written_without_quotes_is_refused_with_the_line_to_wri
 
     assert "in quotes" in str(e.value)
     assert quoted in str(e.value)
-
-
-@pytest.mark.parametrize("line", ['  mentions_start = ""', '"mentions_start" = ""',
-                                  "'mentions_start' = \"\""])
-def test_an_empty_mentions_start_written_indented_or_quoted_is_stamped_in_place(tmp_path, line):
-    toml_file = write_config(tmp_path, f"{line}\nhub_port = 8721\n")
-
-    read_from(toml_file).get(StartLine).mentions_start(FIRST_START)
-
-    assert read_from(toml_file).get(StartLine).mentions_start(LATER) == FIRST_START
-    assert toml_file.read_text().count("mentions_start") == 1
 
 
 def test_a_config_that_will_not_parse_lists_no_repos(tmp_path):

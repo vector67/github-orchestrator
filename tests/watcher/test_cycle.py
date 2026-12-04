@@ -305,7 +305,7 @@ def test_one_cycle_searches_every_watched_repo_at_once_and_cuts_each_worktree_by
     watcher_over(settings, github=github, working_copies=copies, pr_processes=windows).run_cycle()
 
     both = [GADGETS, REPO]
-    assert sorted(github.searched) == [(both, "mentions"), (both, "mine")]
+    assert sorted(github.searched) == [(both, "mentions"), (both, "mentions"), (both, "mine")]
     assert set(windows.changes) == {tmp_path / "hello" / "clone-worktrees" / "b1",
                                     tmp_path / "gadgets" / "clone-worktrees" / "b2"}
 

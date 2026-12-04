@@ -11,9 +11,7 @@ class StartUnread(Exception):
 
 
 class StartLine(Protocol):
-    def mentions_start(self, now: datetime) -> datetime: ...
-
-    def move_mentions_start(self, to: datetime) -> None: ...
+    def mentions_start(self) -> datetime | None: ...
 
 
 @dataclass(frozen=True)
