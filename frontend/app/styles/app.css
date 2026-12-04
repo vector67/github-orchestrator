@@ -1658,6 +1658,86 @@ button.copy-directory {
   flex: none;
 }
 
+.decide-dialog .rerequest-groups {
+  display: grid;
+  gap: 20px;
+  padding-top: 16px;
+}
+
+.decide-dialog .rerequest-group {
+  display: grid;
+  gap: 8px;
+}
+
+.decide-dialog .rerequest-group .outstanding-items {
+  margin: 0;
+}
+
+.decide-dialog .rerequest-group.outstanding-kind {
+  gap: 0;
+  border-top: 1px solid var(--hairline);
+}
+
+.decide-dialog .rerequest-group.outstanding-kind .outstanding-items {
+  margin: 0 0 10px 22px;
+}
+
+.decide-dialog .rerequest-group-title {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-strong);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.decide-dialog .rerequest-group-square {
+  margin-top: 0;
+}
+
+.decide-dialog .rerequest-group.flagged .rerequest-group-title {
+  color: var(--red-text);
+}
+
+.decide-dialog .rerequest-group-count {
+  font-weight: var(--fw-regular);
+  letter-spacing: 0;
+  color: var(--muted);
+}
+
+.decide-dialog .rerequest-group-note {
+  margin: 0;
+  font-size: var(--fs-m);
+  line-height: 1.5;
+}
+
+.decide-dialog .rerequest-said {
+  display: grid;
+  gap: 2px;
+  margin: 2px 0 4px;
+  padding: 9px 12px;
+  background: var(--card);
+  border: 1px solid var(--hairline);
+}
+
+.decide-dialog .rerequest-who {
+  font-size: var(--fs-s);
+  font-weight: var(--fw-strong);
+}
+
+.decide-dialog .rerequest-body {
+  margin: 0;
+  font-size: var(--fs-m);
+  line-height: 1.5;
+  white-space: pre-line;
+}
+
+.decide-dialog .outstanding-item .rerequest-history-entries {
+  margin: 2px 0 4px;
+}
+
 .decide-dialog textarea {
   box-sizing: border-box;
   width: 100%;
@@ -5052,6 +5132,10 @@ kbd {
   padding: 12px 16px;
   font-size: var(--fs-s);
   color: var(--muted);
+}
+
+#dashboard .decide-dialog > form.hold-warning .note {
+  color: var(--text);
 }
 
 .actionband {

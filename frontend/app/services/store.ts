@@ -206,6 +206,7 @@ export type {
   PrHeader,
   Closing,
   CommentStory,
+  PromptComment,
   RerequestPrompt,
   ResetStanding,
   Reviewer,

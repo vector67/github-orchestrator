@@ -8,7 +8,13 @@ import {
   triggerEvent,
   visit,
 } from '@ember/test-helpers';
-import type { Conversation, Notice, PrFacts } from 'frontend/data/api';
+import type {
+  Conversation,
+  Notice,
+  OperationState,
+  PrFacts,
+  ProposalKind,
+} from 'frontend/data/api';
 import {
   comment,
   dashboard,
@@ -536,7 +542,7 @@ module('Acceptance | re-request review', function (hooks) {
     assert
       .dom('[data-test-rerequest-flag]')
       .hasText(
-        'You rejected 1 comment, and 2 have no reply and no push. Open the list to see them before carol does.',
+        'You rejected 1 comment, and 2 have no reply and no push. Look at them before carol does.',
       );
   });
 
@@ -553,9 +559,7 @@ module('Acceptance | re-request review', function (hooks) {
 
     assert
       .dom('[data-test-rerequest-flag]')
-      .hasText(
-        'You rejected 3 comments. Open the list to see them before carol does.',
-      );
+      .hasText('You rejected 3 comments. Look at them before carol does.');
   });
 
   test('the flag line stands on comments with no reply and no push alone', async function (assert) {
@@ -564,7 +568,7 @@ module('Acceptance | re-request review', function (hooks) {
     assert
       .dom('[data-test-rerequest-flag]')
       .hasText(
-        '1 comment has no reply and no push. Open the list to see them before carol does.',
+        '1 comment has no reply and no push. Look at it before carol does.',
       );
   });
 
@@ -609,32 +613,33 @@ module('Acceptance | re-request review', function (hooks) {
       .hasText('This is the last one open: 1 replied');
   });
 
-  test('the list of carol’s comments is one closed row counting the round', async function (assert) {
+  function said(key: string): string {
+    return `[data-test-rerequest-comment="${key}"]`;
+  }
+
+  test('the comments replied to or pushed fold into one closed row counting them', async function (assert) {
     await markedDone([PUSHED, REPLIED]);
 
     assert
       .dom('[data-test-rerequest-comments]')
-      .includesText('3 comments from carol');
+      .includesText('2 comments from carol, replied or pushed');
     assert
       .dom('[data-test-rerequest-comments]')
       .hasAttribute('aria-expanded', 'false');
-    assert.dom('[data-test-rerequest-comment]').doesNotExist();
+    assert.dom(said('PRRT_c2')).doesNotExist();
+    assert.dom(said('PRRT_c3')).doesNotExist();
 
     await click('[data-test-rerequest-comments]');
 
-    assert.dom('[data-test-rerequest-comment]').exists({ count: 3 });
+    assert.dom(said('PRRT_c2')).exists();
+    assert.dom(said('PRRT_c3')).exists();
   });
-
-  function said(key: string): string {
-    return `[data-test-rerequest-comment="${key}"]`;
-  }
 
   test('each comment says where it was left: a line, the review body or the PR at large', async function (assert) {
     await markedDone([
       closed('PRRT_c8', { kind: 'review-summary' }),
       closed('PRRT_c9', { kind: 'issue' }),
     ]);
-    await click('[data-test-rerequest-comments]');
 
     assert
       .dom(`${said('PRRT_c8')} [data-test-rerequest-where]`)
@@ -662,7 +667,6 @@ module('Acceptance | re-request review', function (hooks) {
     ];
     await visit('/pr/o/r/7/conversations/PRRT_c1');
     await click('[data-test-decision="mark-done"]');
-    await click('[data-test-rerequest-comments]');
 
     assert
       .dom(`${said('PRRT_c1')} [data-test-rerequest-what]`)
@@ -702,6 +706,202 @@ module('Acceptance | re-request review', function (hooks) {
     assert.deepEqual(chipsOf('PRRT_c7'), ['ticket filed']);
   });
 
+  function landing(
+    key: string,
+    state: OperationState,
+    lands: ProposalKind = 'reply',
+    over: Partial<Conversation> = {},
+  ): Conversation {
+    return closed(key, {
+      state: 'landing',
+      record_state: 'open',
+      operations: [summary({ id: `${key}.1`, kind: 'approve', state, lands })],
+      ...over,
+    });
+  }
+
+  function groupOf(key: string): string | null {
+    return (
+      find(said(key))
+        ?.closest('[data-test-rerequest-group]')
+        ?.getAttribute('data-test-rerequest-group') ?? null
+    );
+  }
+
+  function groupsShown(): string[] {
+    return [...document.querySelectorAll('[data-test-rerequest-group]')].map(
+      (one) => one.getAttribute('data-test-rerequest-group') ?? '',
+    );
+  }
+
+  test('the last click opens the prompt while another approve from carol is still landing', async function (assert) {
+    await markedDone([landing('PRRT_c2', 'running')]);
+
+    assert.dom('[data-test-rerequest-prompt]').exists();
+    assert.deepEqual(verbs(), []);
+  });
+
+  for (const state of ['pending', 'running', 'requeued'] as const) {
+    for (const kind of [
+      'approve',
+      'resolve',
+      'reject',
+      'confirm',
+      'place',
+    ] as const) {
+      test(`a ${kind} still ${state} on another thread counts it closed`, async function (assert) {
+        await markedDone([
+          closed('PRRT_c2', {
+            state: 'ready',
+            record_state: 'open',
+            operations: [summary({ id: 'PRRT_c2.1', kind, state })],
+          }),
+        ]);
+
+        assert.dom('[data-test-rerequest-prompt]').exists();
+        assert.strictEqual(groupOf('PRRT_c2'), 'landing');
+      });
+    }
+  }
+
+  test('a refused approve leaves the thread open, so the last click asks nothing', async function (assert) {
+    await markedDone([
+      closed('PRRT_c2', {
+        state: 'ready',
+        record_state: 'open',
+        operations: [
+          summary({ id: 'PRRT_c2.1', kind: 'approve', state: 'refused' }),
+        ],
+      }),
+    ]);
+
+    assert.dom('[data-test-rerequest-prompt]').doesNotExist();
+    assert.deepEqual(verbs(), ['mark-done']);
+  });
+
+  test('a landing whose approve was refused leaves the thread open', async function (assert) {
+    await markedDone([landing('PRRT_c2', 'refused')]);
+
+    assert.dom('[data-test-rerequest-prompt]').doesNotExist();
+  });
+
+  test('a comment still landing sits in its own group with a warning that the re-request waits for it', async function (assert) {
+    await markedDone([landing('PRRT_c6', 'running'), PUSHED]);
+
+    assert.strictEqual(groupOf('PRRT_c6'), 'landing');
+    assert
+      .dom('[data-test-rerequest-group="landing"] [data-test-group-title]')
+      .hasText('Approved, not landed yet 1');
+    assert
+      .dom('[data-test-rerequest-landing]')
+      .hasText(
+        'You approved this on the board, but it has not reached GitHub. The re-request waits until it lands.',
+      );
+    assert.deepEqual(chipsOf('PRRT_c6'), ['reply approved, landing']);
+  });
+
+  test('two comments landing are told about together', async function (assert) {
+    await markedDone([
+      landing('PRRT_c2', 'running'),
+      landing('PRRT_c3', 'pending', 'commit'),
+    ]);
+
+    assert
+      .dom('[data-test-rerequest-landing]')
+      .hasText(
+        'You approved these on the board, but they have not reached GitHub. The re-request waits until they land.',
+      );
+    assert.deepEqual(chipsOf('PRRT_c3'), ['change approved, landing']);
+  });
+
+  test('the summary counts a landing comment by what it will do', async function (assert) {
+    await markedDone([
+      landing('PRRT_c2', 'running'),
+      landing('PRRT_c3', 'pending', 'commit'),
+    ]);
+
+    assert
+      .dom('[data-test-rerequest-summary]')
+      .hasText('This is the last one open: 1 pushed, 1 replied, 1 marked done');
+  });
+
+  test('the summary counts a filed ticket on its own', async function (assert) {
+    const filed = closed('PRRT_c7', {
+      comments: [
+        { id: 1, author: 'carol', created_at: OPENED_AT, review_state: null },
+        { id: 2, author: 'dave', created_at: LATER, review_state: null },
+      ],
+      operations: [
+        summary({
+          id: 'PRRT_c7.1',
+          kind: 'approve',
+          state: 'applied',
+          lands: 'ticket',
+        }),
+      ],
+    });
+    await markedDone([PUSHED, REPLIED, filed]);
+
+    assert
+      .dom('[data-test-rerequest-summary]')
+      .hasText(
+        'This is the last one open: 1 pushed, 1 replied, 1 ticket filed, 1 marked done',
+      );
+  });
+
+  test('comments group as not replied, rejected, landing, then the folded rest', async function (assert) {
+    await markedDone([
+      PUSHED,
+      REPLIED,
+      RESOLVED,
+      REJECTED,
+      landing('PRRT_c6', 'running'),
+    ]);
+    await click('[data-test-rerequest-comments]');
+
+    assert.deepEqual(groupsShown(), [
+      'unanswered',
+      'rejected',
+      'landing',
+      'rest',
+    ]);
+    assert.strictEqual(groupOf('PRRT_c1'), 'unanswered');
+    assert.strictEqual(groupOf('PRRT_c4'), 'unanswered');
+    assert.strictEqual(groupOf('PRRT_c5'), 'rejected');
+    assert.strictEqual(groupOf('PRRT_c6'), 'landing');
+    assert.strictEqual(groupOf('PRRT_c2'), 'rest');
+    assert.strictEqual(groupOf('PRRT_c3'), 'rest');
+    assert
+      .dom('[data-test-rerequest-group="unanswered"] [data-test-group-title]')
+      .hasText('Not replied, not pushed 2');
+    assert
+      .dom('[data-test-rerequest-group="rejected"] [data-test-group-title]')
+      .hasText('Rejected 1');
+  });
+
+  test('a group with nothing in it does not show', async function (assert) {
+    await markedDone([PUSHED]);
+
+    assert.deepEqual(groupsShown(), ['unanswered', 'rest']);
+  });
+
+  test('the Dashboard offers "Re-request review" while carol\'s last approve is still landing', async function (assert) {
+    serve({ facts: CAROL_COMMENTED });
+    board().conversations = [
+      closed('PRRT_c1', {}),
+      landing('PRRT_c2', 'running'),
+    ];
+    await visit('/pr/o/r/7/dashboard');
+
+    assert.dom('[data-test-band-move]').hasText('Re-request review from carol');
+    await click('[data-test-control="rerequest-review"]');
+
+    assert.strictEqual(groupOf('PRRT_c2'), 'landing');
+    assert
+      .dom('[data-test-rerequest-summary]')
+      .hasText('Every comment is closed: 1 replied, 1 marked done');
+  });
+
   const AT = (hour: number): string =>
     `2026-09-12T${String(hour).padStart(2, '0')}:00:00Z`;
 
@@ -717,18 +917,78 @@ module('Acceptance | re-request review', function (hooks) {
   }
 
   async function historyOpened(key: string): Promise<void> {
-    await click('[data-test-rerequest-comments]');
+    if (!find(said(key))) await click('[data-test-rerequest-comments]');
     await click(`${said(key)} [data-test-history]`);
   }
 
-  test('History stays closed until opened', async function (assert) {
+  test('Full comment and Board history stay closed until opened', async function (assert) {
     await markedDone([PUSHED]);
     await click('[data-test-rerequest-comments]');
 
     assert
+      .dom(`${said('PRRT_c2')} [data-test-full-comment]`)
+      .hasText('▶ Full comment');
+    assert
+      .dom(`${said('PRRT_c2')} [data-test-full-comment]`)
+      .hasAttribute('aria-expanded', 'false');
+    assert
+      .dom(`${said('PRRT_c2')} [data-test-history]`)
+      .hasText('▶ Board history');
+    assert
       .dom(`${said('PRRT_c2')} [data-test-history]`)
       .hasAttribute('aria-expanded', 'false');
+    assert.dom(`${said('PRRT_c2')} [data-test-said]`).doesNotExist();
     assert.dom(`${said('PRRT_c2')} [data-test-history-entry]`).doesNotExist();
+  });
+
+  test('Full comment and Board history open on their own', async function (assert) {
+    const told = closed('PRRT_c2', {
+      comments: [
+        { id: 1, author: 'carol', created_at: AT(10), review_state: null },
+        { id: 2, author: 'carol', created_at: AT(11), review_state: null },
+      ],
+    });
+    board().comments['PRRT_c2'] = [
+      comment({
+        id: 1,
+        author: 'carol',
+        created_at: AT(10),
+        body: 'Split this function.',
+      }),
+      comment({
+        id: 2,
+        author: 'carol',
+        created_at: AT(11),
+        body: 'It does two things.',
+      }),
+    ];
+    serve({ facts: CAROL_COMMENTED, names: { carol: 'Carol Danvers' } });
+    await markedDone([told]);
+
+    await click(`${said('PRRT_c2')} [data-test-full-comment]`);
+
+    assert
+      .dom(`${said('PRRT_c2')} [data-test-full-comment]`)
+      .hasAttribute('aria-expanded', 'true');
+    assert
+      .dom(`${said('PRRT_c2')} [data-test-said-who]`)
+      .includesText('Carol Danvers');
+    assert.strictEqual(
+      find(`${said('PRRT_c2')} [data-test-said-body]`)?.textContent,
+      'Split this function.\n\nIt does two things.',
+    );
+    assert.dom(`${said('PRRT_c2')} [data-test-history-entry]`).doesNotExist();
+    assert.dom(`${said('PRRT_c1')} [data-test-said]`).doesNotExist();
+
+    await click(`${said('PRRT_c2')} [data-test-history]`);
+
+    assert.dom(`${said('PRRT_c2')} [data-test-said]`).exists();
+    assert.dom(`${said('PRRT_c2')} [data-test-history-entry]`).exists();
+
+    await click(`${said('PRRT_c2')} [data-test-full-comment]`);
+
+    assert.dom(`${said('PRRT_c2')} [data-test-said]`).doesNotExist();
+    assert.dom(`${said('PRRT_c2')} [data-test-history-entry]`).exists();
   });
 
   test('History reads the thread and tells its story oldest first, each step with its time', async function (assert) {
@@ -854,8 +1114,8 @@ module('Acceptance | re-request review', function (hooks) {
     await markedDone([deferred, rejected, resolved]);
 
     await historyOpened('PRRT_c6');
-    await click(`${said('PRRT_c5')} [data-test-history]`);
-    await click(`${said('PRRT_c4')} [data-test-history]`);
+    await historyOpened('PRRT_c5');
+    await historyOpened('PRRT_c4');
 
     assert.deepEqual(
       historyOf('PRRT_c6').map((one) => one.what),
@@ -920,9 +1180,7 @@ module('Acceptance | re-request review', function (hooks) {
     assert
       .dom('[data-test-rerequest-summary]')
       .hasText('Every comment is closed: 1 marked done');
-    assert
-      .dom('[data-test-rerequest-comments]')
-      .includesText('1 comment from carol');
+    assert.dom(said('PRRT_c1')).exists();
     assert.dom('[data-test-rerequest-and]').hasText('Re-request review r');
     assert.dom('[data-test-rerequest-only]').hasText('Not yet n');
     assert.deepEqual(verbs(), []);
@@ -984,6 +1242,7 @@ module('Acceptance | re-request review', function (hooks) {
       .dom('[data-test-rerequest-summary]')
       .hasText('carol left no comments to close.');
     assert.dom('[data-test-rerequest-comments]').doesNotExist();
+    assert.dom('[data-test-rerequest-group]').doesNotExist();
   });
 
   test('with two reviewers owed, each "Re-request review" names its login', async function (assert) {
