@@ -14,6 +14,7 @@ from github_orchestrator.desktop.fake import FakeDesktop
 from github_orchestrator.github.fake import FakeGitHub
 from github_orchestrator.pr_processes import PrProcesses
 from github_orchestrator.pr_processes.fake import FakePrProcesses
+from github_orchestrator.settings import Rerequests
 from github_orchestrator.settings.fake import fake_settings
 from github_orchestrator.terminal_sessions.fake import FakeTerminalSessions
 from github_orchestrator.watcher import KeptReviews
@@ -199,7 +200,8 @@ def test_the_previews_pr_board_draws_its_dashboard_as_the_wall_does_after_a_queu
                   conversation_managers=container.get(ConversationManagerFactory),
                   dashboards=container.get(Dashboards), panels=panels,
                   sessions=FakeTerminalSessions(), reviews=container.get(KeptReviews),
-                  working_copies=container.get(WorkingCopies), shape="diverged")
+                  working_copies=container.get(WorkingCopies),
+                  rerequests=container.get(Rerequests), shape="diverged")
     web = OneLoopClient(container.get(ServerApp).app(8720, 1), base_url="http://127.0.0.1:8720")
     board = f"/pr/{preview.PR.repo}/{preview.PR.number}/api"
 
@@ -250,12 +252,14 @@ def test_the_cancelled_rerequest_preview_shows_the_cancellation_until_it_is_dism
 
     [listed] = web.get(f"{board}/conversations").json()["conversations"]
     shown = web.get(f"{board}/dashboard").json()["system"]["rerequest_cancelled"]
+    [row] = web.get("/api/pull-requests").json()["pull_requests"]
     web.post(f"{board}/manager:dismiss-rerequest-cancellation", json={"thread": listed["key"]})
     after = web.get(f"{board}/dashboard").json()["system"]["rerequest_cancelled"]
 
     assert shown == [{"reviewer": "jo", "thread": listed["key"],
                       "comment_url": f"https://github.com/{preview.PR.repo}/pull/"
                                      f"{preview.PR.number}#discussion_r9000004"}]
+    assert row["dashboard"]["system"]["rerequest_cancelled"] == shown
     assert after == []
 
 
@@ -277,7 +281,7 @@ def served_preview(tmp_path, reviewer=False, shape=None):
         conversation_managers=container.get(ConversationManagerFactory),
         dashboards=container.get(Dashboards), panels=panels, sessions=FakeTerminalSessions(),
         reviews=container.get(KeptReviews), working_copies=container.get(WorkingCopies),
-        shape=shape)
+        rerequests=container.get(Rerequests), shape=shape)
     web = OneLoopClient(container.get(ServerApp).app(8720, 1), base_url="http://127.0.0.1:8720")
     return conversations, web, f"/pr/{preview.PR.repo}/{preview.PR.number}/api"
 

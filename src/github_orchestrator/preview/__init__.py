@@ -38,6 +38,7 @@ from github_orchestrator.board_api.fake import (
 from github_orchestrator.board_api.interface import (
     Dashboards,
     Held,
+    ManagerRefusal,
     ManagerStanding,
     ServerApp,
 )
@@ -64,6 +65,7 @@ from github_orchestrator.github import (
 from github_orchestrator.github.fake import FakeGitHub, PushEvent, Review
 from github_orchestrator.notifications.fake import FakeNotifications
 from github_orchestrator.pr_processes.fake import FakePrProcesses
+from github_orchestrator.settings import Rerequests
 from github_orchestrator.terminal_sessions import Terminals, TerminalSessions
 from github_orchestrator.watcher import KeptReviews
 from github_orchestrator.wiring import PreviewHub, preview_container
@@ -509,10 +511,15 @@ class PreviewPanel(FakeManagerPanel):
     sessions: TerminalSessions | None = None
     worktree: str = ""
     working_copies: WorkingCopies | None = None
+    rerequests: Rerequests | None = None
 
     def dashboard(self) -> Dashboard:
-        return dataclasses.replace(self.drawn(), rerequest_queued=self.now.rerequest_queued,
-                                   rerequest_cancelled=self.now.rerequest_cancelled)
+        return dataclasses.replace(self.drawn(), rerequest_queued=self.now.rerequest_queued)
+
+    def dismiss_rerequest_cancellation(self, thread: str) -> ManagerRefusal | None:
+        if self.rerequests is not None:
+            self.rerequests.dismiss_cancellation(PR, thread)
+        return None
 
     def answer_agent_settings(self, digest: str, *, allowed: bool) -> bool:
         held = self.drawn().agent_settings
@@ -1050,17 +1057,17 @@ def page_of(port: int) -> str:
 def serve(directory: Path, viewer: str, outside: Outside, reviewer: bool = False, *,
           conversation_managers: ConversationManagerFactory, dashboards: Dashboards,
           panels: PreviewPanels, sessions: TerminalSessions, reviews: KeptReviews,
-          working_copies: WorkingCopies,
+          working_copies: WorkingCopies, rerequests: Rerequests,
           shape: str | None = None) -> tuple[list[str], ConversationManager]:
     repo = build_repo(worktree_in(directory), reviewer, shape)
     rebased = shape == "rebased"
     conversations = seed(conversation_managers, outside, viewer, repo, reviewer,
                          repo.head if rebased or shape == "diverged" else None, shape)
     panels.panel = manager_panel(lambda: running(dashboards.dashboard(PR)), sessions=sessions,
-                                 worktree=repo.worktree, working_copies=working_copies)
+                                 worktree=repo.worktree, working_copies=working_copies,
+                                 rerequests=rerequests)
     if shape == "rerequest-cancelled":
-        panels.panel.now = dataclasses.replace(
-            panels.panel.now, rerequest_cancelled=(_cancelled_by(conversations, FAILED),))
+        rerequests.cancel(PR, _cancelled_by(conversations, FAILED))
     if shape == "clean-up":
         leave_files_behind(directory, repo, outside, working_copies)
     if not rebased:
@@ -1095,9 +1102,11 @@ def running(dashboard: Dashboard) -> Dashboard:
 
 
 def manager_panel(drawn: Callable[[], Dashboard], *, sessions: TerminalSessions | None = None,
-                  worktree: str = "", working_copies: WorkingCopies | None = None) -> PreviewPanel:
+                  worktree: str = "", working_copies: WorkingCopies | None = None,
+                  rerequests: Rerequests | None = None) -> PreviewPanel:
     return PreviewPanel(
         sessions=sessions, worktree=worktree, drawn=drawn, working_copies=working_copies,
+        rerequests=rerequests,
         changes_text=("# What changed\n\n- Renamed `write_invoice` to `write_invoice_file`.\n"
                       "- Split the header writer out of the body writer.\n"),
         output=[("Reading src/writer.py", False), ("Running the tests", False),
@@ -1178,7 +1187,8 @@ def _serve_from(directory: Path, args: argparse.Namespace, listening: socket.soc
                                 dashboards=seeding.get(Dashboards), panels=panels,
                                 sessions=serving.get(Terminals).of(PR),
                                 reviews=seeding.get(KeptReviews),
-                                working_copies=seeding.get(WorkingCopies), shape=args.shape)
+                                working_copies=seeding.get(WorkingCopies),
+                                rerequests=seeding.get(Rerequests), shape=args.shape)
     port = int(listening.getsockname()[1])
     if seen:
         threading.Thread(target=_mark_read_once_serving, args=(port, seen), daemon=True).start()
