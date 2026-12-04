@@ -1686,9 +1686,9 @@ function authorOffer(
           ...entry.asks,
           ...forProposal(entry, proposal, phase),
           ...(unsent && entry.asks.accept ? { prefill: unsent } : {}),
-          ...entry.dialogFor?.(conversation),
           ...dialog,
           ...(conversation.kind === 'request' ? ON_THE_BOARD_ALONE : {}),
+          ...entry.dialogFor?.(conversation),
           resolving: conversation.author_kind === 'bot',
         }
       : entry.asks;
