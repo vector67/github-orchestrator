@@ -122,9 +122,9 @@ function caretBelow(
   caret.textContent = '​';
   mirror.append(caret);
   document.body.append(mirror);
-  const left = field.offsetLeft + caret.offsetLeft - field.scrollLeft;
-  const top =
-    field.offsetTop + caret.offsetTop + caret.offsetHeight - field.scrollTop;
+  const box = field.getBoundingClientRect();
+  const left = box.left + caret.offsetLeft - field.scrollLeft;
+  const top = box.top + caret.offsetTop + caret.offsetHeight - field.scrollTop;
   mirror.remove();
   return { left, top };
 }
@@ -135,6 +135,7 @@ function completing(field: HTMLTextAreaElement, sources: Sources): () => void {
   list.className = 'suggestions';
   list.setAttribute('role', 'listbox');
   list.dataset['testSuggestions'] = '';
+  list.popover = 'manual';
 
   const close = () => {
     typed = null;
@@ -158,7 +159,14 @@ function completing(field: HTMLTextAreaElement, sources: Sources): () => void {
     const caret = caretBelow(field, shown.start);
     list.style.left = `${caret.left}px`;
     list.style.top = `${caret.top}px`;
-    if (!list.isConnected) field.after(list);
+    if (!list.isConnected) {
+      field.after(list);
+      list.showPopover();
+    }
+  };
+
+  const scrolled = (event: Event) => {
+    if (typed && !list.contains(event.target as Node)) draw(typed);
   };
 
   const put = (shown: Typed, suggestion: Suggestion) => {
@@ -212,8 +220,10 @@ function completing(field: HTMLTextAreaElement, sources: Sources): () => void {
   field.addEventListener('keyup', moved);
   field.addEventListener('click', moved);
   field.addEventListener('blur', close);
+  document.addEventListener('scroll', scrolled, true);
   return () => {
     close();
+    document.removeEventListener('scroll', scrolled, true);
     field.removeEventListener('input', look);
     field.removeEventListener('keydown', press, { capture: true });
     field.removeEventListener('keyup', moved);

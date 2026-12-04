@@ -6867,8 +6867,7 @@ button.tree-row[aria-current="true"] {
 }
 
 .suggestions {
-  position: absolute;
-  z-index: 30;
+  inset: auto;
   min-width: 180px;
   margin: 2px 0 0;
   padding: 4px 0;

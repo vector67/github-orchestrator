@@ -1202,6 +1202,41 @@ module('Acceptance | pr diff', function (hooks) {
       assert.dom('[data-test-comment-box] textarea').hasValue('ship it :tad');
     });
 
+    test('the offered emoji open under the caret in a diff scrolled down to the comment', async function (assert) {
+      board().emojis = {
+        ship: 'https://github.githubassets.com/images/icons/emoji/unicode/1f6a2.png?v8',
+      };
+      board().pullRequestDiff = prDiff(
+        changed('README.md', LONG),
+        changed('src/widgets/changes.py', CHANGES),
+        changed('docs/after.md', LONG),
+      );
+      await visit('/pr/o/r/7/diff?file=src%2Fwidgets%2Fchanges.py');
+      await click(`${row('+20')} [data-test-add]`);
+      await fillIn('[data-test-comment-box] textarea', ':ship');
+
+      const pane = find('[data-test-diff-pane]')!;
+      const field = find('[data-test-comment-box] textarea')!;
+      const below = () =>
+        find('[data-test-suggestions]')!.getBoundingClientRect().top -
+        field.getBoundingClientRect().top;
+      assert.true(pane.scrollTop > 100, 'the diff scrolled');
+      const opened = below();
+      assert.true(
+        opened > 0,
+        `the list opens ${opened}px below the field's top`,
+      );
+      assert.true(
+        opened < 40,
+        `the list opens ${opened}px below the field's top`,
+      );
+
+      pane.scrollTop -= 50;
+      await triggerEvent(pane, 'scroll');
+
+      assert.strictEqual(below(), opened, 'the list moves with the diff');
+    });
+
     test('Add to review creates the draft on the selected lines and adds it to the review, as the board’s Add to review does', async function (assert) {
       board().created = 'draft_00000000000000bb';
       await visit('/pr/o/r/7/diff?file=src%2Fwidgets%2Fchanges.py');
