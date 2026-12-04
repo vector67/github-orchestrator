@@ -365,6 +365,19 @@ def test_a_dead_manager_of_a_repo_no_longer_watched_is_not_revived(settings, tmp
     assert windows.manager(dropped) is ManagerPane.EXITED
 
 
+def test_a_draft_dismissed_until_ready_for_review_keeps_its_events_without_a_warning_each_cycle(
+        settings, caplog):
+    github = watching(settings)
+    _theirs(github, 61, draft=True)
+    disk_dismissals(settings.data_dir).dismiss_until_ready_for_review(a_pr(61, REPO))
+    disk_event_queue(settings.queues_dir).add(a_pr(61, REPO), ci_failed())
+
+    watcher_over(settings, github=github).run_cycle()
+
+    assert "Pending events" not in caplog.text
+    assert ci_failed() in pending_of(disk_event_queue(settings.queues_dir), a_pr(61, REPO))
+
+
 def test_an_exited_manager_whose_worktree_was_deleted_starts_in_a_fresh_one(settings, tmp_path):
     copies = FakeWorkingCopies()
     fresh = checked_out(copies, tmp_path / "PROJ-1-thing", "PROJ-1-thing")

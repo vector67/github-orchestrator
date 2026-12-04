@@ -99,6 +99,8 @@ class WindowPlacement:
                 continue
 
             if manager is ManagerPane.NO_WINDOW:
+                if self._dismissals.dismissal(pr) is not None:
+                    continue
                 log.warning(
                     "Pending events for %s but no agent manager registered; skipping",
                     pr,
