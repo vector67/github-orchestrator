@@ -207,16 +207,14 @@ function operationsOf(thread: Thread, operations: Operations): Operation[] {
   return storedOf(thread, operations) as unknown as Operation[];
 }
 
-function pressedOn(
+function sentOnPr(
   pr: PrEntity | undefined,
   operations: Operations,
-): Pressings {
-  return pressingOf(
-    (pr?.sent ?? []).flatMap((id) => {
-      const one = operations[operationKey({ id, conversation: null })];
-      return one ? [one] : [];
-    }),
-  );
+): StoredOperation[] {
+  return (pr?.sent ?? []).flatMap((id) => {
+    const one = operations[operationKey({ id, conversation: null })];
+    return one ? [one] : [];
+  });
 }
 
 const readSoFar = new WeakMap<Threads, WeakMap<Operations, Conversation[]>>();
@@ -1083,8 +1081,11 @@ function summarised(
     mismatches: mismatchesOf(pr?.mismatches ?? null),
     terminalsWaiting: terminalsWaitingOf(pr?.terminals_waiting ?? 0),
     openMentions,
-    pressing: pressedOn(pr, operations),
-    opening: openingOf(all.flatMap((one) => operationsOf(one, operations))),
+    pressing: pressingOf(sentOnPr(pr, operations)),
+    opening: openingOf([
+      ...sentOnPr(pr, operations),
+      ...all.flatMap((one) => operationsOf(one, operations)),
+    ]),
     answering: answeringOf(all, operations, pr?.author ?? null),
     unranked,
     problems: wrong.length + (unranked ? 1 : 0) + (pr?.flags?.clean_up ? 1 : 0),
@@ -1283,7 +1284,7 @@ function reviewersAsked(pr: PrEntity, operations: Operations): boolean {
   return (
     Boolean(pr.facts?.pending_reviewers.length) ||
     Boolean(pr.drawn?.system.assign_when_ready) ||
-    pressedOn(pr, operations).reviewers.pressed !== null
+    pressingOf(sentOnPr(pr, operations)).reviewers.pressed !== null
   );
 }
 

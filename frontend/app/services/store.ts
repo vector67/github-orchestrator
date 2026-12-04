@@ -1820,19 +1820,33 @@ export default class StoreService extends Service {
     return answer;
   }
 
-  createDraft(pr: Numbered, draft: unknown): Promise<string | null> {
-    return this.minted(pr, 'create-draft', draft);
+  async createDraft(pr: Numbered, draft: unknown): Promise<string | null> {
+    return (await this.minted(pr, 'create-draft', draft))?.conversation ?? null;
   }
 
-  requestChange(pr: Numbered, request: unknown): Promise<string | null> {
-    return this.minted(pr, 'request-change', request);
+  async requestChange(
+    pr: Numbered,
+    request: unknown,
+    visible: boolean,
+  ): Promise<string | null> {
+    const listed = visible ? await this.sessionsBefore(pr) : undefined;
+    const made = await this.minted(pr, 'request-change', request);
+    if (made && visible) {
+      this.hold(pr, {
+        ...this.sending(null, 'request-change-watched', null),
+        listed,
+        answer: made.id,
+        answeredOn: made.conversation,
+      });
+    }
+    return made?.conversation ?? null;
   }
 
   private async minted(
     pr: Numbered,
     verb: 'create-draft' | 'request-change',
     asked: unknown,
-  ): Promise<string | null> {
+  ): Promise<Operation | null> {
     const local = this.hold(pr, this.sending(null, verb, null));
     const made = await tried(
       'write',
@@ -1848,7 +1862,7 @@ export default class StoreService extends Service {
     }
     this.drop(pr, local);
     this.takeAnswer(pr, made.body);
-    return made.body.conversation;
+    return made.body;
   }
 
   async sendReview(pr: Numbered, review: unknown): Promise<void> {
@@ -2035,14 +2049,20 @@ export default class StoreService extends Service {
     pr: Numbered,
     local: StoredOperation,
   ): Promise<StoredOperation> {
+    const before = await this.sessionsBefore(pr);
+    if (before === undefined) return local;
+    const listed = { ...local, listed: before };
+    this.mergeOperations(keyOf(pr.repo, pr.number), [listed]);
+    return listed;
+  }
+
+  private async sessionsBefore(pr: Numbered): Promise<string[] | undefined> {
     try {
       await this.readSessions(pr);
     } catch {
-      return local;
+      return undefined;
     }
-    const listed = { ...local, listed: this.sessionIds(pr) };
-    this.mergeOperations(keyOf(pr.repo, pr.number), [listed]);
-    return listed;
+    return this.sessionIds(pr);
   }
 
   private sessionIds(pr: Numbered): string[] {
@@ -2052,11 +2072,20 @@ export default class StoreService extends Service {
   private settleOpening(pr: Numbered, listing: TerminalSessionList): void {
     const key = keyOf(pr.repo, pr.number);
     const held = this.operations[key] ?? {};
-    for (const conversation of Object.keys(this.threads[key] ?? {})) {
+    for (const conversation of [
+      null,
+      ...Object.keys(this.threads[key] ?? {}),
+    ]) {
       for (const id of this.sentOn(pr, conversation)) {
         const one = held[operationKey({ id, conversation })];
         if (!one || one.state !== 'sent' || one.answer === undefined) continue;
-        const answer = held[operationKey({ id: one.answer, conversation })];
+        const answer =
+          held[
+            operationKey({
+              id: one.answer,
+              conversation: one.answeredOn ?? conversation,
+            })
+          ];
         const fresh = listing.sessions.some(
           ({ id: session }) => one.listed && !one.listed.includes(session),
         );

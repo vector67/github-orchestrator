@@ -149,7 +149,7 @@ export default class BoardService extends Service {
 
   async requestChange(request: ChangeRequest): Promise<boolean> {
     const made = await waitForPromise(
-      this.store.requestChange(this.here.at, request),
+      this.store.requestChange(this.here.at, request, request.visible),
     );
     if (!made) return false;
     if (request.visible) {

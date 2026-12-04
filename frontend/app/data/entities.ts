@@ -32,6 +32,7 @@ export type StoredOperation = { id: string } & Partial<
     local?: boolean;
     listed?: string[];
     answer?: string;
+    answeredOn?: string | null;
   };
 
 export interface HeardLine extends OutputLine {

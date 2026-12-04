@@ -1248,6 +1248,7 @@ export type Kind =
   | 'edit-part'
   | 'create-draft'
   | 'request-change'
+  | 'request-change-watched'
   | 'check-session'
   | 'react'
   | AnswerKind
@@ -1270,6 +1271,12 @@ const CARRIED: Record<Kind, Carrying> = {
   'request-change': {
     doing: 'requesting the change',
     square: null,
+  },
+  'request-change-watched': {
+    doing: 'opening the session with your change',
+    square: null,
+    opensTerminal: true,
+    ring: true,
   },
   'check-session': {
     doing: 'checking the session',

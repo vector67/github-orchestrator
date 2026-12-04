@@ -1544,6 +1544,25 @@ module('Acceptance | pr diff', function (hooks) {
         assert.strictEqual(currentURL(), '/pr/o/r/7/terminal');
       });
 
+      test('answering visible waits in the terminal for the session the board starts later, then shows it', async function (assert) {
+        board().opensLater = true;
+        await visit('/pr/o/r/7/diff?file=src%2Fwidgets%2Fchanges.py');
+        await typed();
+        await click('[data-test-box-request]');
+        await click('[data-test-request-visible="yes"]');
+
+        assert.strictEqual(currentURL(), '/pr/o/r/7/terminal');
+        assert.dom('[data-test-opening]').hasAttribute('data-pending');
+
+        board().openLater();
+        await clock().tick(500);
+
+        assert.dom('[data-test-opening]').doesNotExist();
+        assert
+          .dom('[data-test-session="made-1"]')
+          .hasAttribute('aria-current', 'true');
+      });
+
       test('answering not visible sends it, closes the box and opens the next one empty', async function (assert) {
         await visit('/pr/o/r/7/diff?file=src%2Fwidgets%2Fchanges.py');
         await typed();
