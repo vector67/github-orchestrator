@@ -245,6 +245,17 @@ module('Acceptance | cut failure', function (hooks) {
     );
   });
 
+  test('Stop trying on a change requested on the board still says what the thread goes back to', async function (assert) {
+    board().conversations = [cutFailed(board(), { kind: 'request' })];
+    await visit(`/pr/o/r/7/conversations/${KEY}`);
+
+    await click('[data-test-decision="stop-trying"]');
+
+    assert
+      .dom('[data-test-are-you-sure-consequence]')
+      .includesText('The fix run is dropped');
+  });
+
   test('while an investigation runs the panel says so, keeps the failure, and offers Stop', async function (assert) {
     board().conversations = [investigating(board())];
 
