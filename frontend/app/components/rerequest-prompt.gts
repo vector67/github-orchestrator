@@ -4,6 +4,7 @@ import { service } from '@ember/service';
 import { on } from '@ember/modifier';
 import { waitForPromise } from '@ember/test-waiters';
 import type { TOC } from '@ember/component/template-only';
+import CommentBody from 'frontend/components/comment-body';
 import { REREQUEST_REVIEW } from 'frontend/data/dashboard';
 import modal from 'frontend/modifiers/modal';
 import type StoreService from 'frontend/services/store';
@@ -81,7 +82,11 @@ const CommentItem: TOC<CommentItemSignature> = <template>
             data-test-said-who={{said.who}}
           >{{said.who}}
             <time datetime={{said.at}}>{{said.when}}</time></span>
-          <p class="rerequest-body" data-test-said-body>{{said.body}}</p>
+          <CommentBody
+            class="rerequest-body"
+            data-test-said-body
+            @body={{said.body}}
+          />
         </div>
       {{/each}}
     {{/if}}

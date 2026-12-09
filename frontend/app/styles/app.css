@@ -1734,7 +1734,6 @@ button.copy-directory {
   margin: 0;
   font-size: var(--fs-m);
   line-height: 1.5;
-  white-space: pre-line;
 }
 
 .decide-dialog .outstanding-item .rerequest-history-entries {

@@ -973,9 +973,13 @@ module('Acceptance | re-request review', function (hooks) {
     assert
       .dom(`${said('PRRT_c2')} [data-test-said-who]`)
       .includesText('Carol Danvers');
-    assert.strictEqual(
-      find(`${said('PRRT_c2')} [data-test-said-body]`)?.textContent,
-      'Split this function.\n\nIt does two things.',
+    assert.deepEqual(
+      [
+        ...document.querySelectorAll(
+          `${said('PRRT_c2')} [data-test-said-body] p`,
+        ),
+      ].map((one) => one.textContent),
+      ['Split this function.', 'It does two things.'],
     );
     assert.dom(`${said('PRRT_c2')} [data-test-history-entry]`).doesNotExist();
     assert.dom(`${said('PRRT_c1')} [data-test-said]`).doesNotExist();
@@ -1024,7 +1028,7 @@ module('Acceptance | re-request review', function (hooks) {
           one
             .querySelector('[data-test-said-who]')
             ?.getAttribute('data-test-said-who'),
-          one.querySelector('[data-test-said-body]')?.textContent,
+          one.querySelector('[data-test-said-body]')?.textContent?.trim(),
         ],
       ),
       [
@@ -1032,6 +1036,42 @@ module('Acceptance | re-request review', function (hooks) {
         ['dave', 'It moves into the repo.'],
       ],
     );
+  });
+
+  test("Full comment renders each comment's markdown", async function (assert) {
+    const told = closed('PRRT_c2', {
+      comments: [
+        { id: 1, author: 'carol', created_at: AT(10), review_state: null },
+        { id: 2, author: 'dave', created_at: AT(11), review_state: null },
+      ],
+    });
+    board().comments['PRRT_c2'] = [
+      comment({
+        id: 1,
+        author: 'carol',
+        created_at: AT(10),
+        body: 'Is this **set**?',
+      }),
+      comment({
+        id: 2,
+        author: 'dave',
+        created_at: AT(11),
+        body: 'Moved in [abc1234](https://github.com/acme/widgets/commit/abc1234)',
+      }),
+    ];
+    serve({ facts: CAROL_COMMENTED });
+    await markedDone([told]);
+
+    await click('[data-test-rerequest-comments]');
+    await click(`${said('PRRT_c2')} [data-test-full-comment]`);
+
+    assert
+      .dom(`${said('PRRT_c2')} [data-test-said-body] strong`)
+      .hasText('set');
+    assert
+      .dom(`${said('PRRT_c2')} [data-test-said-body] a`)
+      .hasAttribute('href', 'https://github.com/acme/widgets/commit/abc1234')
+      .hasText('abc1234');
   });
 
   test('History reads the thread and tells its story oldest first, each step with its time', async function (assert) {
