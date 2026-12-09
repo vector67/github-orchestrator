@@ -64,7 +64,7 @@ class _Held:
         self._closed = False
         self._kept = bytearray()
         self._dropped = 0
-        self._connections = 0
+        self._connected_once = False
         self._exit_code: int | None = None
         self._over = False
         self._hung_up = False
@@ -110,7 +110,7 @@ class _Held:
 
     def _hang_up_unless_connected(self) -> None:
         with self._changed:
-            waiting = self._connections == 0
+            waiting = not self._connected_once
         if waiting:
             log.info("terminal session %s: no page connected, so it ends", self._session)
             self._hang_up()
@@ -178,7 +178,7 @@ class _Held:
             connection.close()
             return
         with self._changed:
-            self._connections += 1
+            self._connected_once = True
             offset = max(after, self._dropped)
         gone = threading.Event()
         sending = threading.Lock()
@@ -198,8 +198,6 @@ class _Held:
         except OSError:
             pass
         finally:
-            with self._changed:
-                self._connections -= 1
             connection.close()
 
     def _typed(self, connection: socket.socket, frames: Unframer,
