@@ -1675,6 +1675,9 @@ button.copy-directory {
 
 .decide-dialog .rerequest-group.outstanding-kind {
   gap: 0;
+}
+
+.decide-dialog .rerequest-group + .rerequest-group.outstanding-kind {
   border-top: 1px solid var(--hairline);
 }
 
