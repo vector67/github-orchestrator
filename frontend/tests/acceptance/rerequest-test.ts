@@ -991,6 +991,49 @@ module('Acceptance | re-request review', function (hooks) {
     assert.dom(`${said('PRRT_c2')} [data-test-history-entry]`).exists();
   });
 
+  test("Full comment shows the replies after the reviewer's comment, each with who wrote it", async function (assert) {
+    const told = closed('PRRT_c2', {
+      comments: [
+        { id: 1, author: 'carol', created_at: AT(10), review_state: null },
+        { id: 2, author: 'dave', created_at: AT(11), review_state: null },
+      ],
+    });
+    board().comments['PRRT_c2'] = [
+      comment({
+        id: 1,
+        author: 'carol',
+        created_at: AT(10),
+        body: 'Is this already set?',
+      }),
+      comment({
+        id: 2,
+        author: 'dave',
+        created_at: AT(11),
+        body: 'It moves into the repo.',
+      }),
+    ];
+    serve({ facts: CAROL_COMMENTED, names: { carol: 'Carol Danvers' } });
+    await markedDone([told]);
+
+    await click('[data-test-rerequest-comments]');
+    await click(`${said('PRRT_c2')} [data-test-full-comment]`);
+
+    assert.deepEqual(
+      [...document.querySelectorAll(`${said('PRRT_c2')} [data-test-said]`)].map(
+        (one) => [
+          one
+            .querySelector('[data-test-said-who]')
+            ?.getAttribute('data-test-said-who'),
+          one.querySelector('[data-test-said-body]')?.textContent,
+        ],
+      ),
+      [
+        ['Carol Danvers', 'Is this already set?'],
+        ['dave', 'It moves into the repo.'],
+      ],
+    );
+  });
+
   test('History reads the thread and tells its story oldest first, each step with its time', async function (assert) {
     const told = closed('PRRT_c2', {
       comments: [

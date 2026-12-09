@@ -595,7 +595,7 @@ export interface HistoryEntry {
 
 export interface CommentStory {
   what: string | null;
-  said: Said | null;
+  said: Said[];
   history: HistoryEntry[];
 }
 
@@ -676,22 +676,25 @@ function operationTold(one: Operation, thread: Thread): HistoryEntry[] {
   return said ? told(one.settled_at, said) : [];
 }
 
-function saidBy(
-  one: Thread,
-  names: Record<string, string | null>,
-): Said | null {
-  const theirs = (one.comments ?? []).filter(
-    (said): said is Comment => said.author === one.opened_by && 'body' in said,
+function saidIn(one: Thread, names: Record<string, string | null>): Said[] {
+  const written = (one.comments ?? []).filter(
+    (said): said is Comment => 'body' in said,
   );
-  const first = theirs[0];
-  if (!first) return null;
-  const at = first.created_at ?? '';
-  return {
-    who: personNameOf(one.opened_by, names),
-    at,
-    when: at ? whenOf(new Date(at)) : '',
-    body: theirs.map((said) => said.body).join('\n\n'),
-  };
+  const runs: { first: Comment; bodies: string[] }[] = [];
+  for (const said of written) {
+    const run = runs.at(-1);
+    if (run && run.first.author === said.author) run.bodies.push(said.body);
+    else runs.push({ first: said, bodies: [said.body] });
+  }
+  return runs.map(({ first, bodies }) => {
+    const at = first.created_at ?? '';
+    return {
+      who: personNameOf(first.author, names),
+      at,
+      when: at ? whenOf(new Date(at)) : '',
+      body: bodies.join('\n\n'),
+    };
+  });
 }
 
 export function commentStoryOf(
@@ -700,7 +703,7 @@ export function commentStoryOf(
   author: string | null,
   names: Record<string, string | null>,
 ): CommentStory {
-  if (!thread) return { what: null, said: null, history: [] };
+  if (!thread) return { what: null, said: [], history: [] };
   const history = [
     ...commentsTold(thread, author, names),
     ...operationsOf(thread, operations).flatMap((one) =>
@@ -709,7 +712,7 @@ export function commentStoryOf(
   ].sort((one, other) => one.at.localeCompare(other.at));
   return {
     what: thread.gist ?? firstSaid(thread),
-    said: saidBy(thread, names),
+    said: saidIn(thread, names),
     history,
   };
 }

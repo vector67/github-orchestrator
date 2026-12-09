@@ -74,13 +74,16 @@ const CommentItem: TOC<CommentItemSignature> = <template>
         }}</span>
       Full comment</button>
     {{#if (@isOpen @comment.key "comment")}}
-      {{#if @story.said}}
+      {{#each @story.said key="@index" as |said|}}
         <div class="rerequest-said" data-test-said>
-          <span class="rerequest-who" data-test-said-who>{{@story.said.who}}
-            <time datetime={{@story.said.at}}>{{@story.said.when}}</time></span>
-          <p class="rerequest-body" data-test-said-body>{{@story.said.body}}</p>
+          <span
+            class="rerequest-who"
+            data-test-said-who={{said.who}}
+          >{{said.who}}
+            <time datetime={{said.at}}>{{said.when}}</time></span>
+          <p class="rerequest-body" data-test-said-body>{{said.body}}</p>
         </div>
-      {{/if}}
+      {{/each}}
     {{/if}}
     <button
       type="button"
