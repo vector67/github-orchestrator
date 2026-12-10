@@ -1,5 +1,6 @@
 import json
 import logging
+import os
 from dataclasses import asdict, replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -18,7 +19,8 @@ from github_orchestrator.pr_processes import ManagerPane
 
 log = logging.getLogger(__name__)
 
-STATUS_STALE_SECONDS = 10.0
+HEARTBEAT_SECONDS = 30.0
+STATUS_STALE_SECONDS = 90.0
 
 NOT_RUNNING = frozenset({ManagerPane.NO_WINDOW.value, ManagerPane.EXITED.value})
 
@@ -29,14 +31,18 @@ class StatusFiles:
     def __init__(self, data_dir: Path, clock: UtcClock) -> None:
         self._dir = data_dir / "status"
         self._clock = clock
+        self._last: dict[Path, tuple[dict[str, Any] | None, datetime | None]] = {}
 
     def begin(self, pr: Pr) -> None:
         self.forget(pr)
+        path = self._path(pr)
+        for leftover in path.parent.glob(f"{path.name}.*.writing"):
+            leftover.unlink(missing_ok=True)
 
     def write(self, dashboard: Dashboard) -> None:
         now = self._clock()
         status = {
-            "written_at": now.strftime(STAMP),
+            "pid": os.getpid(),
             "active_run": _active_run(dashboard, now),
             "notice": None if dashboard.notice is None else asdict(dashboard.notice),
             "threads_live": sorted(dashboard.threads_live),
@@ -50,15 +56,25 @@ class StatusFiles:
             "flags_changed_at": dashboard.flags_changed_at,
         }
         path = self._path(dashboard.pr)
+        written, touched = self._last.get(path, (None, None))
+        changed = written != status
+        if not changed and touched is not None and _seconds_since_touch(now, touched) < HEARTBEAT_SECONDS:
+            return
         try:
-            write_atomically(path, json.dumps(status).encode())
+            if changed or not path.exists():
+                write_atomically(path, json.dumps(status).encode())
+            os.utime(path, (now.timestamp(), now.timestamp()))
         except OSError as error:
+            self._last.pop(path, None)
             log.warning("could not write the status file %s: %s", path, error)
+            return
+        self._last[path] = (status, now)
 
     def laid_over(self, dashboard: Dashboard, *, manager: str | None) -> Dashboard:
         path = self._path(dashboard.pr)
         try:
             content = path.read_bytes()
+            touched = _touched_at(path)
         except FileNotFoundError:
             return replace(dashboard, standing=ManagerStanding.GONE if manager in NOT_RUNNING
                            else ManagerStanding.STARTING)
@@ -68,7 +84,7 @@ class StatusFiles:
         now = self._clock()
         try:
             status = json.loads(content)
-            if _seconds_since(now, status["written_at"]) >= STATUS_STALE_SECONDS:
+            if not _alive(status["pid"]) or _seconds_since_touch(now, touched) >= STATUS_STALE_SECONDS:
                 return replace(dashboard, standing=ManagerStanding.GONE, flags_changed_at=_later(
                     dashboard.flags_changed_at, status["flags_changed_at"]))
             return _over(dashboard, status, now)
@@ -80,7 +96,8 @@ class StatusFiles:
         path = self._path(pr)
         try:
             status = json.loads(path.read_bytes())
-            if _seconds_since(self._clock(), status["written_at"]) >= STATUS_STALE_SECONDS:
+            if (not _alive(status["pid"])
+                    or _seconds_since_touch(self._clock(), _touched_at(path)) >= STATUS_STALE_SECONDS):
                 return DOWN
             return Conditions(frozen=status["frozen_on"] is not None,
                               running=status["active_run"] is not None, answering=True,
@@ -115,7 +132,25 @@ def _active_run(dashboard: Dashboard, now: datetime) -> dict[str, str] | None:
 
 
 def _ago(now: datetime, seconds: float | None) -> str:
-    return (now - timedelta(seconds=seconds or 0.0)).strftime(STAMP)
+    return (now - timedelta(seconds=seconds or 0.0)).replace(microsecond=0).strftime(STAMP)
+
+
+def _touched_at(path: Path) -> datetime:
+    return datetime.fromtimestamp(path.stat().st_mtime, UTC)
+
+
+def _seconds_since_touch(now: datetime, touched: datetime) -> float:
+    return (now - touched).total_seconds()
+
+
+def _alive(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        pass
+    return True
 
 
 def _seconds_since(now: datetime, stamp: str) -> float:

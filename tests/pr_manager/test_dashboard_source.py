@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 
 import pytest
 
@@ -36,6 +36,7 @@ from tests.conversation.support import (
     repo_at,
     said,
 )
+from tests.disk_layout import status_file
 from tests.pr_event_queue.support import ci_failed, unmergeable
 from tests.pr_manager.polls import (
     BRANCH,
@@ -410,15 +411,16 @@ def test_the_board_reads_the_same_dashboard_from_disk_as_the_wall(settings, tmp_
 
 
 @pytest.mark.parametrize(("seconds", "standing", "working_on"), [
-    (9.9, ManagerStanding.ANSWERING, "ci-failed"),
-    (10, ManagerStanding.GONE, None),
+    (89.9, ManagerStanding.ANSWERING, "ci-failed"),
+    (90, ManagerStanding.GONE, None),
 ], ids=["just inside the window", "at the window"])
-def test_a_stopped_managers_dashboard_reads_gone_once_its_status_is_ten_seconds_old(
+def test_a_stopped_managers_dashboard_reads_gone_once_its_status_is_ninety_seconds_old(
         settings, tmp_path, seconds, standing, working_on):
     seed(settings, POLLED)
     manager, _ = _working(settings, tmp_path)
+    touched = datetime.fromtimestamp(status_file(settings.data_dir, THE_PR).stat().st_mtime, UTC)
 
-    manager.clock.advance(seconds)
+    manager.clock.advance(seconds - (manager.clock.now() - touched).total_seconds())
     dashboard = manager.container.get(Dashboards).dashboard(THE_PR)
 
     assert (dashboard.standing, dashboard.working_on) == (standing, working_on)
@@ -450,7 +452,7 @@ def test_the_flags_of_a_manager_gone_quiet_are_stamped_no_earlier_than_the_run_i
     manager.run()
 
     answering = hub.dashboard(THE_PR)
-    clock.advance(30)
+    clock.advance(90)
     gone = hub.dashboard(THE_PR)
 
     assert (answering.standing, answering.working_on) == (ManagerStanding.ANSWERING, "ci-failed")
@@ -520,7 +522,7 @@ def test_setting_importance_stamps_the_flags_anew(settings, tmp_path):
     dashboards = manager.container.get(Dashboards)
     before = dashboards.dashboard(THE_PR).flags_changed_at
 
-    clock.advance(10)
+    clock.advance(90)
     PrImportance(Importance.IMPORTANT).keep(manager.container.get(Shelves).of(THE_PR))
     after = dashboards.dashboard(THE_PR).flags_changed_at
 

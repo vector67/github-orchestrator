@@ -940,7 +940,7 @@ PRESSES = {
 def test_a_press_once_the_managers_status_is_stale_is_refused_and_queues_nothing(
         settings, tmp_path, press):
     manager = run_manager(settings, None, worktree=tmp_path, is_author=True)
-    manager.clock.advance(10)
+    manager.clock.advance(90)
 
     assert press(manager.board.panel) == ManagerRefusal.MANAGER_DOWN
     assert list((settings.data_dir / "commands").rglob("*.json")) == []
@@ -971,7 +971,7 @@ def test_a_frozen_status_refuses_while_it_is_fresh(settings, tmp_path, asking):
 def test_a_frozen_status_left_by_a_manager_that_stopped_writing_refuses_nothing(
         settings, tmp_path, asking):
     manager = _frozen_and_managed(settings, tmp_path)
-    manager.clock.advance(10)
+    manager.clock.advance(90)
 
     assert asking(manager.board.panel) is None
 

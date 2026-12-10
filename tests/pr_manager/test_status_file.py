@@ -1,4 +1,6 @@
 import json
+import os
+from datetime import UTC, datetime
 
 import pytest
 
@@ -15,6 +17,7 @@ from tests.pr_manager.support import ServerPanel, manager_over, seed_state
 REPO = "acme/widgets"
 THE_PR = a_pr(7, REPO)
 WORKING = {"type": "assistant", "message": {"content": [{"type": "text", "text": "reading the diff"}]}}
+ENDED_PID = 999_999
 
 
 def _manager(settings, *script, **modules):
@@ -83,15 +86,55 @@ def test_a_new_run_is_starting_until_it_draws_even_after_an_earlier_run_wrote(se
     assert _standing(manager) is ManagerStanding.STARTING
 
 
+def _status_path(settings):
+    return settings.data_dir / "status" / "acme" / "widgets" / "7.json"
+
+
 def _status(settings):
-    return json.loads((settings.data_dir / "status" / "acme" / "widgets" / "7.json").read_text())
+    return json.loads(_status_path(settings).read_text())
+
+
+def _touched_at(settings):
+    return datetime.fromtimestamp(_status_path(settings).stat().st_mtime, UTC)
+
+
+def test_an_idle_manager_leaves_its_status_file_alone_between_heartbeats(settings, tmp_path):
+    _manager(settings, None, None, worktree=tmp_path).run()
+
+    assert _touched_at(settings) == datetime(2026, 9, 24, 12, 0, tzinfo=UTC)
+
+
+def test_an_idle_manager_touches_its_status_file_every_thirty_seconds(settings, tmp_path):
+    clock = ManualClock()
+    _manager(settings, lambda: clock.advance(28), None, None, worktree=tmp_path,
+             clock=clock).run()
+
+    assert _touched_at(settings) == datetime(2026, 9, 24, 12, 0, 30, tzinfo=UTC)
+
+
+def test_a_status_whose_manager_process_has_ended_is_gone(settings, tmp_path):
+    manager = _manager(settings, worktree=tmp_path).run()
+    _status_path(settings).write_text(json.dumps({**_status(settings), "pid": ENDED_PID}))
+
+    assert _standing(manager) is ManagerStanding.GONE
+
+
+def test_a_manager_clears_the_temp_files_a_killed_write_left_behind(settings, tmp_path):
+    folder = _status_path(settings).parent
+    folder.mkdir(parents=True)
+    (folder / "7.json.xqe3d0p_.writing").write_text("")
+    (folder / "8.json.abc123__.writing").write_text("")
+
+    _manager(settings, worktree=tmp_path).run()
+
+    assert sorted(path.name for path in folder.iterdir()) == ["7.json", "8.json.abc123__.writing"]
 
 
 def test_an_idle_manager_writes_that_nothing_is_running_or_frozen(settings, tmp_path):
     _manager(settings, worktree=tmp_path).run()
 
     assert _status(settings) == {
-        "written_at": "2026-09-24T12:00:00.000000Z",
+        "pid": os.getpid(),
         "active_run": None,
         "notice": None,
         "threads_live": [],
@@ -115,9 +158,7 @@ def test_a_live_run_is_written_with_its_event_its_start_and_its_last_output(sett
     manager.event_queue.add(THE_PR, ci_failed("tests", "boom"))
     manager.run()
 
-    status = _status(settings)
-    assert status["written_at"] == "2026-09-24T12:00:12.000000Z"
-    assert status["active_run"] == {
+    assert _status(settings)["active_run"] == {
         "event": "ci-failed",
         "started_at": "2026-09-24T12:00:00.000000Z",
         "last_output_at": "2026-09-24T12:00:06.000000Z",
@@ -177,8 +218,8 @@ def test_a_status_file_that_cannot_be_written_leaves_the_tick_to_do_its_work(set
 @pytest.mark.parametrize("content", [
     "{not json",
     "{}",
-    '{"written_at": "yesterday"}',
-], ids=["bad json", "no written_at", "garbled written_at"])
+    '{"pid": "nobody"}',
+], ids=["bad json", "no pid", "garbled pid"])
 def test_a_status_file_that_cannot_be_read_is_gone(settings, tmp_path, content):
     manager = _manager(settings, worktree=tmp_path)
     path = settings.data_dir / "status" / "acme" / "widgets" / "7.json"
