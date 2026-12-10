@@ -605,6 +605,10 @@ input[type="radio"] {
   border-top: 2px solid var(--border-strong);
 }
 
+#panel-body[data-stoppable] > #panel-work {
+  order: 1;
+}
+
 #panel-talk,
 #panel-fix,
 #panel-diff {
