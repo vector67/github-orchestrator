@@ -11,14 +11,9 @@ deployment's config, and the operator also sets each container's CPU, memory and
 process limits. On the laptop there is no container: runs and terminals start
 directly, as they always have.
 
-Agents start on their own only on pull requests by trusted authors: those whose
-GitHub `author_association` is `OWNER`, `MEMBER` or `COLLABORATOR`, and those on
-the person's own trusted-authors list, which holds GitHub logins and applies
-across all their repositories. Any other pull request is held with two choices:
-**Run agents**, which allows its current head commit only, so a later push holds
-it again, and **Run agents and trust author**, which also adds the author to the
-list. The author gate applies on the laptop and hosted alike, beside the existing
-hold on a pull request that changes agent config.
+Which pull requests agents start on by themselves is
+[ADR 0005](0005-agents-start-on-their-own-only-for-trusted-authors.md), which
+narrows the risk below.
 
 ## Considered Options
 
@@ -53,7 +48,4 @@ hold on a pull request that changes agent config.
   from a network fault, and the skill agents load tells them to ask the operator
   to allow that host. Work that needs a new registry or API fails until the
   operator adds it.
-- Running agents on a held pull request is a choice the person makes with the
-  diff in front of them; an untrusted author's next push waits for that choice
-  again.
 - One person's runaway run hits their own container's limits, not the machine's.
