@@ -1,11 +1,17 @@
-import re
 from collections.abc import Set
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 from typing import ClassVar, Protocol
 
-from github_orchestrator.domain import CiCheck, IgnoredChecks, Mention, Pr, Repo
+from github_orchestrator.domain import (
+    CiCheck,
+    IgnoredChecks,
+    Mention,
+    Pr,
+    Repo,
+    ticket_key,
+)
 from github_orchestrator.github import PullRequestState
 
 
@@ -239,8 +245,7 @@ class Facts:
 
     @property
     def ticket(self) -> str | None:
-        match = re.search(r"[A-Za-z]+-[0-9]+", self.branch or "")
-        return match.group(0) if match else None
+        return ticket_key(self.title, self.branch)
 
 
 @dataclass(frozen=True)

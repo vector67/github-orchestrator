@@ -192,6 +192,29 @@ def test_the_review_of_a_pr_nothing_is_known_about(runs, claude, tmp_path):
 
 
 @pytest.mark.parametrize("additions", [100, 500])
+def test_a_review_names_the_ticket_its_title_carries_over_a_fragment_of_its_branch(
+        runs, claude, tmp_path, additions):
+    prompt = _prompted(runs, claude, runs.review(
+        str(tmp_path), PR_ON_O_N, "review-requested", title="[PROJ-70] Rename order totals",
+        url="https://example.com/pr/1", branch="stress-live-070", additions=additions,
+        deletions=0))
+
+    assert "PROJ-70" in prompt
+    assert "regex" not in prompt
+
+
+@pytest.mark.parametrize("additions", [100, 500])
+def test_a_review_of_a_pr_that_names_no_ticket_asks_for_none(runs, claude, tmp_path, additions):
+    prompt = _prompted(runs, claude, runs.review(
+        str(tmp_path), PR_ON_O_N, "review-requested", title="Ship 0.7.0",
+        url="https://example.com/pr/1", branch="release-0.7.0", additions=additions,
+        deletions=0))
+
+    assert "Atlassian" not in prompt
+    assert "related PRs" in prompt
+
+
+@pytest.mark.parametrize("additions", [100, 500])
 def test_a_review_without_a_jira_tracker_asks_for_no_ticket(world, claude, tmp_path, additions):
     runs = real_agent_runs(world, claude, tmp_path, jira_tickets=False)
 
