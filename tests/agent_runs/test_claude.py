@@ -305,6 +305,27 @@ def test_a_last_line_with_no_newline_is_still_kept(runs, claude, tmp_path):
     assert [event["type"] for event in _transcript(tmp_path)] == ["system", "result"]
 
 
+READS_ITS_PROMPT = r"""
+import json, sys
+sys.stdin.read()
+sys.stdout.write(json.dumps({"type": "result", "subtype": "success"}) + "\n")
+sys.stdout.flush()
+"""
+
+
+def test_a_prompt_holding_a_lone_surrogate_still_reaches_an_agent_that_ends(
+        runs, claude, tmp_path):
+    claude.scripts.append(READS_ITS_PROMPT)
+    fix = ThreadFix(pr=THE_PR, key="PRRT_1", worktree=str(tmp_path), author="octocat",
+                    path="src/foo.py", line=4, body="rename this",
+                    note="do it the other way \ud800")
+
+    finish(runs.rework(fix), within=5.0)
+
+    [prompt] = claude.prompts
+    assert "do it the other way" in prompt
+
+
 STDERR_NOISE = r"""
 import json, sys
 sys.stdin.read()

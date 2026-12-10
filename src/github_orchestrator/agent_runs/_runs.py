@@ -379,9 +379,9 @@ class AgentRuns:
 
             def _write_prompt() -> None:
                 try:
-                    stdin.write(prompt.encode("utf-8"))
+                    stdin.write(prompt.encode("utf-8", "replace"))
                     stdin.close()
-                except (BrokenPipeError, OSError) as exc:
+                except OSError as exc:
                     log.warning("agent_run %s: stdin write failed: %s", pr, exc)
             threading.Thread(target=_write_prompt, daemon=True).start()
 

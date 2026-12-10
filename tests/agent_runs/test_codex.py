@@ -85,6 +85,18 @@ def test_a_codex_run_is_exec_printing_json_and_approving_for_itself_on_the_model
     assert "tests" in prompt
 
 
+def test_a_prompt_holding_a_lone_surrogate_still_reaches_codex_and_it_ends(
+        runs, codex, tmp_path):
+    fix = ThreadFix(pr=THE_PR, key="PRRT_1", worktree=str(tmp_path), author="octocat",
+                    path="src/foo.py", line=4, body="rename this",
+                    note="do it the other way \ud800")
+
+    finish(runs.rework(fix), within=5.0)
+
+    [prompt] = codex.prompts
+    assert "do it the other way" in prompt
+
+
 def test_carrying_on_resumes_the_thread_the_last_run_started(runs, world, codex, tmp_path):
     world.script(Outcome(events=A_TURN))
     finish(_start(runs, tmp_path))
