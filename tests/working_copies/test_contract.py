@@ -976,6 +976,35 @@ def test_a_push_is_held_back_by_a_rewrite_that_lacks_the_landed_fix(
     assert Sha(world.head_of(pr_worktree)) == landed.landed_sha
 
 
+def test_a_fix_is_not_picked_onto_a_branch_origin_dropped_commits_from(
+        world, pr_worktree, cut, pr_checkout):
+    tip = Sha(world.commit(cut.path, {"g": "one\n2\nthree\n"}, "fix"))
+    dropped = world.push_to_branch({"h": "soon dropped\n"}, "soon dropped")
+    assert fetch_and_reset(pr_checkout) is None
+    kept = world.drop_from_branch(1)
+
+    held = cut.pick(tip)
+
+    assert held.diverged == Diverged(origin=Sha(kept), head=Sha(dropped),
+                                     unmatched=(Sha(dropped),))
+    assert world.head_of(pr_worktree) == dropped
+
+
+def test_a_push_is_held_back_when_origin_dropped_commits_the_checkout_still_holds(
+        world, pr_worktree, cut, pr_checkout):
+    dropped = world.push_to_branch({"h": "soon dropped\n"}, "soon dropped")
+    assert fetch_and_reset(pr_checkout) is None
+    landed = cut.pick(Sha(world.commit(cut.path, {"g": "one\n2\nthree\n"}, "fix")))
+    kept = world.drop_from_branch(1)
+
+    held = pr_checkout.push()
+
+    assert isinstance(held, Diverged)
+    assert (held.origin, held.head, set(held.unmatched)) == (
+        Sha(kept), landed.landed_sha, {Sha(dropped), landed.landed_sha})
+    assert Sha(world.head_of(pr_worktree)) == landed.landed_sha
+
+
 def test_a_landed_fix_can_be_pushed(world, pr_worktree, cut, pr_checkout):
     tip = Sha(world.commit(cut.path, {"g": "one\n2\nthree\n"}, "fix"))
     landed = cut.pick(tip)

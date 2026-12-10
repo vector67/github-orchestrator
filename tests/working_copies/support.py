@@ -207,6 +207,14 @@ class GitWorld:
         git(seed, "push", "-q", "origin", BRANCH)
         return pushed
 
+    def drop_from_branch(self, count: int) -> str:
+        seed = self.root / "seed"
+        git(seed, "checkout", "-q", BRANCH)
+        git(seed, "pull", "-q", "--ff-only", "origin", BRANCH)
+        git(seed, "reset", "-q", "--hard", f"HEAD~{count}")
+        git(seed, "push", "-q", "--force", "origin", BRANCH)
+        return git(seed, "rev-parse", "HEAD")
+
     def stop_mid_rebase(self, worktree: Path | str) -> None:
         self.advance_main({"g": "main's own g\n"}, "main adds g too")
         git(Path(worktree), "fetch", "-q", "origin", "main")
@@ -284,6 +292,13 @@ class FakeWorld:
 
     def push_to_branch(self, files: dict[str, str], message: str) -> str:
         return self.fake.publish(BRANCH, self.fake.origin[BRANCH], files, message)
+
+    def drop_from_branch(self, count: int) -> str:
+        head = self.fake.origin[BRANCH]
+        for _ in range(count):
+            head = self.fake.commits[head].parents[0]
+        self.fake.origin[BRANCH] = head
+        return head
 
     def stop_mid_rebase(self, worktree: Path | str) -> None:
         self.fake.stop_mid_rebase(worktree)
