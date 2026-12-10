@@ -435,7 +435,7 @@ mutation($reviewId: ID!, $path: String!, $body: String!, $line: Int!,
     pullRequestReviewId: $reviewId, path: $path, body: $body, line: $line,
     side: $side, startLine: $startLine, startSide: $startSide
   }) {
-    thread { id }
+    thread { id comments(first: 1) { nodes { databaseId } } }
   }
 }
 """
@@ -452,16 +452,37 @@ def _pending_review(gh: Gh, pr: Pr) -> tuple[str, int] | None:
     return nodes[0]["id"], nodes[0]["databaseId"]
 
 
+def _added_to_pending_review(gh: Gh, pr: Pr, node_id: str, where: Location, text: str) -> int:
+    placed = {"reviewId": node_id, "path": where.path, "body": text,
+              "line": where.line, "side": _WORDS[where.side]}
+    if where.start_side is not None:
+        placed |= {"startLine": where.start_line, "startSide": _WORDS[where.start_side]}
+    result = gh.graphql_mutate(_ADD_REVIEW_THREAD, placed)
+    nodes = _answered(result, f"adding a comment to the pending review of {pr}", "comment",
+                      "data", "addPullRequestReviewThread", "thread", "comments", "nodes")
+    return int(nodes[0]["databaseId"])
+
+
+def _taken_back_out(gh: Gh, pr: Pr, added: Sequence[int]) -> None:
+    for comment_id in added:
+        try:
+            delete_comment(gh, pr, CommentKind.REVIEW, comment_id)
+        except (GhError, subprocess.TimeoutExpired) as exc:
+            log.warning("comment %d stays in the pending review of %s: %s",
+                        comment_id, pr, exc)
+
+
 def _submitted_pending_review(gh: Gh, pr: Pr, pending: tuple[str, int], verdict: Verdict,
                               body: str | None,
                               comments: Sequence[tuple[Location, str]]) -> object:
     node_id, review_id = pending
-    for where, text in comments:
-        placed = {"reviewId": node_id, "path": where.path, "body": text,
-                  "line": where.line, "side": _WORDS[where.side]}
-        if where.start_side is not None:
-            placed |= {"startLine": where.start_line, "startSide": _WORDS[where.start_side]}
-        gh.graphql_mutate(_ADD_REVIEW_THREAD, placed)
+    added: list[int] = []
+    try:
+        for where, text in comments:
+            added.append(_added_to_pending_review(gh, pr, node_id, where, text))
+    except (GhError, subprocess.TimeoutExpired):
+        _taken_back_out(gh, pr, added)
+        raise
     submitted: dict[str, Any] = {"event": verdict.value}
     if body is not None:
         submitted["body"] = body
