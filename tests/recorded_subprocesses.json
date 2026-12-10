@@ -142435,7 +142435,7 @@
      ],
      "fs": {
       "calls": {
-       "text": "run pytest tests/test_layering.py -q -p no:randomly --tb=line -rN\nrun ruff check src tests plugins .claude/skills\nrun mypy\n"
+       "text": "run mypy\nrun pytest tests/test_layering.py -q -p no:randomly --tb=line -rN\nrun ruff check src tests plugins .claude/skills\n"
       }
      },
      "returncode": 2,
@@ -169339,21 +169339,6 @@
      "stderr": "",
      "stdout": ""
     }
-   ],
-   "[[\"git\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"rev-parse\", \"HEAD\"], null, null]": [
-    {
-     "argv": [
-      "git",
-      "-C",
-      "<TMP>/repo-worktrees/feature",
-      "rev-parse",
-      "HEAD"
-     ],
-     "fs": {},
-     "returncode": 0,
-     "stderr": "",
-     "stdout": "971346d94231895fcf62bd66bb9b198edde3cf67\n"
-    }
    ]
   },
   "tests/working_copies/test_contract.py::test_a_thread_key_that_names_no_worktree_of_its_own_is_refused[git-.]": {
@@ -169450,21 +169435,6 @@
      "stderr": "",
      "stdout": ""
     }
-   ],
-   "[[\"git\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"rev-parse\", \"HEAD\"], null, null]": [
-    {
-     "argv": [
-      "git",
-      "-C",
-      "<TMP>/repo-worktrees/feature",
-      "rev-parse",
-      "HEAD"
-     ],
-     "fs": {},
-     "returncode": 0,
-     "stderr": "",
-     "stdout": "971346d94231895fcf62bd66bb9b198edde3cf67\n"
-    }
    ]
   },
   "tests/working_copies/test_contract.py::test_a_thread_key_that_names_no_worktree_of_its_own_is_refused[git-]": {
@@ -169560,21 +169530,6 @@
      "returncode": 0,
      "stderr": "",
      "stdout": ""
-    }
-   ],
-   "[[\"git\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"rev-parse\", \"HEAD\"], null, null]": [
-    {
-     "argv": [
-      "git",
-      "-C",
-      "<TMP>/repo-worktrees/feature",
-      "rev-parse",
-      "HEAD"
-     ],
-     "fs": {},
-     "returncode": 0,
-     "stderr": "",
-     "stdout": "971346d94231895fcf62bd66bb9b198edde3cf67\n"
     }
    ]
   },
