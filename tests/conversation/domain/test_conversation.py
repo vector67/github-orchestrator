@@ -1,6 +1,7 @@
 import json
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -1564,6 +1565,28 @@ def test_stop_halts_a_running_agent_and_hands_the_thread_back(settings):
     assert not isinstance(outcome, Denied)
     assert _held(threads).fix.has_failed
     assert len(threads.counts().live) == 0
+
+
+def _runs_failed_since(here, before):
+    return [run.failed for run in here.agent_runs.finished_since(before)]
+
+
+def test_a_run_the_operator_stopped_is_not_a_failed_run(settings):
+    here, threads = _author(settings, _working)
+    before = datetime.now(timezone.utc) - timedelta(seconds=1)
+
+    _asked(threads, "stop")
+
+    assert _runs_failed_since(here, before) == [False]
+
+
+def test_a_run_stopped_by_deferring_the_thread_is_not_a_failed_run(settings):
+    here, threads = _author(settings, _working)
+    before = datetime.now(timezone.utc) - timedelta(seconds=1)
+
+    _asked(threads, "place", ConversationState.DEFERRED)
+
+    assert _runs_failed_since(here, before) == [False]
 
 
 def test_reject_refuses_a_run_still_in_flight(settings):

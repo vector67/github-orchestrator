@@ -657,7 +657,7 @@ def _split_rework_ended(conversation: Conversation, command: Fail | RunExited | 
         case Fail():
             reason, effects, when = command.reason, (), at
         case RunTimedOut():
-            reason, effects, when = command.reason, (StopRun(),), command.at
+            reason, effects, when = command.reason, (StopRun(withdrawn=False),), command.at
         case RunExited():
             reason = _with_detail("the rework ended without reporting a split", command.last_words)
             effects, when = (), command.at
@@ -988,7 +988,8 @@ def _filing_ended(conversation: Conversation, command: Fail | RunExited | RunTim
         case Fail():
             return _filing_failed(conversation, command.reason, at)
         case RunTimedOut():
-            return _filing_failed(conversation, command.reason, command.at, (StopRun(),))
+            return _filing_failed(conversation, command.reason, command.at,
+                                  (StopRun(withdrawn=False),))
         case RunExited():
             return _filing_failed(conversation, f"{run} {unreported}", command.at)
         case RunLost():
@@ -1141,7 +1142,8 @@ def _investigation_ended(conversation: Conversation,
                          command: Fail | RunExited | RunTimedOut | RunRefused | Stop,
                          at: str | None) -> Accepted:
     stops = isinstance(command, RunTimedOut | Stop)
-    return _back_to_the_failed_cut(conversation, at, effects=(StopRun(),) if stops else ())
+    effects = (StopRun(withdrawn=isinstance(command, Stop)),) if stops else ()
+    return _back_to_the_failed_cut(conversation, at, effects=effects)
 
 
 def _reconcile_ended(conversation: Conversation, reason: str,
@@ -1306,7 +1308,7 @@ def _stop(conversation: Conversation) -> Accepted:
     return Accepted(
         with_fix(replace(conversation, replied_during_run=False),
                   state=FAILED, reason=WITHDRAWN, decision_error=None),
-        (StopRun(),))
+        (StopRun(withdrawn=True),))
 
 
 def _resolves_on_github(conversation: Conversation) -> bool:
@@ -1393,7 +1395,7 @@ def _defer(conversation: Conversation, command: Defer) -> Accepted:
     fix = conversation.fix
     parked = replace(conversation, state=DEFERRED, wake_on=command.wake_on,
                      defer_note=command.note)
-    effects = (StopRun(),) if fix.state == RUNNING else ()
+    effects = (StopRun(withdrawn=True),) if fix.state == RUNNING else ()
     return Accepted(with_fix(parked, decision_error=None), effects)
 
 
@@ -1639,7 +1641,7 @@ def _dispatch(conversation: Conversation, command: Change,
         case RunExited() if conversation.fix.run.kind == OperationKind.RECONCILE:
             return _reconcile_ended(conversation, "ended without reporting")
         case RunTimedOut() if conversation.fix.run.kind == OperationKind.RECONCILE:
-            return _reconcile_ended(conversation, command.reason, (StopRun(),))
+            return _reconcile_ended(conversation, command.reason, (StopRun(withdrawn=False),))
         case Fail() | RunExited() | RunTimedOut() | RunLost() if (
                 conversation.fix.run.kind in PART_RUNS):
             return _filing_ended(conversation, command, at)
@@ -1661,7 +1663,7 @@ def _dispatch(conversation: Conversation, command: Change,
             return _run_exited(conversation, command)
         case RunTimedOut():
             return _fail_or_retry(conversation, command.reason, command.at,
-                                  (StopRun(),))
+                                  (StopRun(withdrawn=False),))
         case RunLost():
             return Accepted(with_fix(conversation, state=QUEUED, started_at=None))
         case Land():

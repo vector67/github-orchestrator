@@ -402,6 +402,9 @@ def _perform(ports: Ports, conversation: Conversation, effect: Effect,
                             conversation.key, refused)
                 return RunRefused(refused)
             return None
+        case StopRun(withdrawn=True):
+            ports.agents.withdraw_run(conversation.key)
+            return None
         case StopRun():
             ports.agents.stop_run(conversation.key)
             return None

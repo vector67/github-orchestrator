@@ -165,6 +165,13 @@ class ThreadAgents:
         run.terminate()
         self.runs.pop(key, None)
 
+    def withdraw_run(self, key: str) -> None:
+        run = self.runs.get(key)
+        if run is None:
+            return
+        run.withdraw()
+        self.runs.pop(key, None)
+
     def pump(self, key: str) -> RunProgress:
         run = self.runs[key]
         alive = run.pump()
