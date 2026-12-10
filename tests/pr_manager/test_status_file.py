@@ -1,11 +1,16 @@
 import json
+import logging
 import os
 from datetime import UTC, datetime
 
 import pytest
 
 from github_orchestrator.agent_runs.fake import FakeAgentRuns, Outcome
-from github_orchestrator.board_api.interface import Dashboards, ManagerStanding
+from github_orchestrator.board_api.interface import (
+    Dashboards,
+    ManagerRefusal,
+    ManagerStanding,
+)
 from github_orchestrator.pr_processes.fake import FakePrProcesses
 from github_orchestrator.working_copies.fake import FakeWorkingCopies
 from tests.builders import a_pr
@@ -215,11 +220,42 @@ def test_a_status_file_that_cannot_be_written_leaves_the_tick_to_do_its_work(set
     assert len(agent_runs.started) == 1
 
 
+WRITTEN_BEFORE_THE_PID = {
+    "written_at": "2026-09-24T12:00:00.000000Z", "active_run": None, "notice": None,
+    "threads_live": [], "frozen_on": None, "agents_held": False, "fork": False,
+    "expected_branch": None, "seconds_left": None, "run_working": False,
+    "release_requested": False, "flags_changed_at": None,
+}
+
+
+def _written_before_the_pid(settings):
+    _status_path(settings).parent.mkdir(parents=True)
+    _status_path(settings).write_text(json.dumps(WRITTEN_BEFORE_THE_PID))
+
+
+def _warnings(caplog):
+    return [record for record in caplog.records if record.levelno >= logging.WARNING]
+
+
+def test_a_status_file_written_before_the_pid_is_gone_without_a_warning(settings, tmp_path, caplog):
+    manager = _manager(settings, worktree=tmp_path)
+    _written_before_the_pid(settings)
+
+    assert (_standing(manager), _warnings(caplog)) == (ManagerStanding.GONE, [])
+
+
+def test_a_press_on_a_status_file_written_before_the_pid_is_refused_without_a_warning(
+        settings, tmp_path, caplog):
+    manager = _manager(settings, worktree=tmp_path)
+    _written_before_the_pid(settings)
+
+    assert (manager.board.panel.carry_on(), _warnings(caplog)) == (ManagerRefusal.MANAGER_DOWN, [])
+
+
 @pytest.mark.parametrize("content", [
     "{not json",
-    "{}",
     '{"pid": "nobody"}',
-], ids=["bad json", "no pid", "garbled pid"])
+], ids=["bad json", "garbled pid"])
 def test_a_status_file_that_cannot_be_read_is_gone(settings, tmp_path, content):
     manager = _manager(settings, worktree=tmp_path)
     path = settings.data_dir / "status" / "acme" / "widgets" / "7.json"

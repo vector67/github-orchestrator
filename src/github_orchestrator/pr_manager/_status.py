@@ -84,7 +84,7 @@ class StatusFiles:
         now = self._clock()
         try:
             status = json.loads(content)
-            if not _alive(status["pid"]) or _seconds_since_touch(now, touched) >= STATUS_STALE_SECONDS:
+            if not _alive(status.get("pid")) or _seconds_since_touch(now, touched) >= STATUS_STALE_SECONDS:
                 return replace(dashboard, standing=ManagerStanding.GONE, flags_changed_at=_later(
                     dashboard.flags_changed_at, status["flags_changed_at"]))
             return _over(dashboard, status, now)
@@ -96,7 +96,7 @@ class StatusFiles:
         path = self._path(pr)
         try:
             status = json.loads(path.read_bytes())
-            if (not _alive(status["pid"])
+            if (not _alive(status.get("pid"))
                     or _seconds_since_touch(self._clock(), _touched_at(path)) >= STATUS_STALE_SECONDS):
                 return DOWN
             return Conditions(frozen=status["frozen_on"] is not None,
@@ -143,7 +143,9 @@ def _seconds_since_touch(now: datetime, touched: datetime) -> float:
     return (now - touched).total_seconds()
 
 
-def _alive(pid: int) -> bool:
+def _alive(pid: int | None) -> bool:
+    if pid is None:
+        return False
     try:
         os.kill(pid, 0)
     except ProcessLookupError:
