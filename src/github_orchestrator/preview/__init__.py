@@ -708,6 +708,8 @@ class _Seeding:
 
     def cut_fails(self, card: Card) -> None:
         folder = Path(self._worktree_of(READY)).parent
+        log.warning("seeded: the thread worktrees folder is read-only on purpose for %s, so "
+                    "the failed cuts that follow are part of the preview", card.key)
         folder.chmod(0o555)
         try:
             self.open(card)
@@ -750,7 +752,7 @@ class _Seeding:
         _git(worktree, "commit", "-qam", "a change the fix now conflicts with")
 
 
-def _author_board(seeding: _Seeding) -> None:
+def _author_board(seeding: _Seeding, shape: str | None) -> None:
     seeding.propose(READY, ("Raise instead of continuing past the missing tax rate",
                             "Test: the export raises on a missing tax rate",
                             "Say so in the module docstring"),
@@ -872,7 +874,8 @@ def _author_board(seeding: _Seeding) -> None:
     seeding.ask(PUSH_REJECTED, lambda conversation: conversation.approve(
         reply="Good catch — dropped it."))
     seeding.accept_pushes()
-    seeding.push_elsewhere()
+    if shape == "diverged":
+        seeding.push_elsewhere()
     seeding.accept_a_ticket(TICKET_FILING, "Read units from one table in the reader and writer",
                             filing=True)
     seeding.accept_a_ticket(TICKET_FILED, "One helper for every exporter's header")
@@ -985,7 +988,7 @@ def seed(conversation_managers: ConversationManagerFactory, outside: Outside, vi
     elif reviewer:
         _reviewer_board(seeding, viewer)
     else:
-        _author_board(seeding)
+        _author_board(seeding, shape)
     _record_the_pr(outside, repo, viewer, reviewer, reviewed_on)
     return seeding.conversations
 
