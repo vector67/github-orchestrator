@@ -622,6 +622,29 @@ def test_a_finished_run_whose_result_says_it_errored_failed_though_it_exited_cle
     assert (finished.exit_code, finished.failed) == (0, True)
 
 
+def test_a_run_withdrawn_on_purpose_is_recorded_but_did_not_fail(world):
+    before = datetime.now(timezone.utc) - timedelta(seconds=1)
+    run = world.script(Outcome(events=(INIT,), finishes=False)).start("thread-fix-PRRT_1")
+    pump_until(run, world.started_in)
+
+    run.withdraw()
+
+    assert run.is_alive() is False
+    [finished] = world.runs.finished_since(before)
+    assert (finished.exit_code, finished.failed) == (-15, False)
+
+
+def test_withdrawing_a_run_that_already_failed_keeps_its_failure(world):
+    before = datetime.now(timezone.utc) - timedelta(seconds=1)
+    run = world.script(Outcome(exit_code=3)).start()
+    finish(run)
+
+    run.withdraw()
+
+    [finished] = world.runs.finished_since(before)
+    assert (finished.exit_code, finished.failed) == (3, True)
+
+
 def _costing(cost):
     return Outcome(events=({"type": "result", "is_error": False, "duration_ms": 1000,
                             "total_cost_usd": cost},))

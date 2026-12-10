@@ -243,6 +243,7 @@ class FakeRun:
         self._exit_code: int | None = None
         self._in_flight = in_flight
         self._interrupted = False
+        self._withdrawn = False
         if in_flight:
             world.in_flight[pr] = event_type
 
@@ -266,6 +267,10 @@ class FakeRun:
 
     def interrupt(self) -> None:
         self._interrupted = self._exit_code is None
+        self.terminate()
+
+    def withdraw(self) -> None:
+        self._withdrawn = self._exit_code is None
         self.terminate()
 
     def terminate(self) -> None:
@@ -295,7 +300,8 @@ class FakeRun:
         if self._in_flight and not self._interrupted:
             self._world.in_flight.pop(self._pr, None)
         self._world.ledger.append(ledger_entry(
-            self._pr, self.event_type, self.elapsed(), exit_code, self._reported))
+            self._pr, self.event_type, self.elapsed(), exit_code, self._reported,
+            self._withdrawn))
 
 
 def _claude(yours: bool) -> list[str]:

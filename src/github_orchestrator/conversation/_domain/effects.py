@@ -15,7 +15,7 @@ class StartRun:
 
 @dataclass(frozen=True)
 class StopRun:
-    pass
+    withdrawn: bool
 
 
 @dataclass(frozen=True)
