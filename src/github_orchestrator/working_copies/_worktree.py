@@ -126,11 +126,12 @@ def create_worktree(repo_dir: Path, branch: str, base_branch: str | None,
             raise
     fetch_base(repo_dir, base_branch)
     _git("-C", str(repo_dir), "worktree", "prune")
+    _keep_unpushed_work(repo_dir, branch)
 
     last_error = ""
     for candidate in _candidate_paths(repo_dir, branch, pr):
-        added = _git("-C", str(repo_dir), "worktree", "add", "--end-of-options",
-                     str(candidate), branch)
+        added = _git("-C", str(repo_dir), "worktree", "add", "-B", branch, "--end-of-options",
+                     str(candidate), f"refs/remotes/origin/{branch}")
         if added is None:
             raise RuntimeError(
                 f"git worktree add {candidate} timed out after {GIT_TIMEOUT}s"
@@ -147,6 +148,21 @@ def create_worktree(repo_dir: Path, branch: str, base_branch: str | None,
         f"no free directory in {pull_request_worktrees(repo_dir)} for a {branch} worktree; "
         f"the last attempt said: {last_error}"
     )
+
+
+def _keep_unpushed_work(repo_dir: Path, branch: str) -> None:
+    local = _git("-C", str(repo_dir), "rev-parse", "--verify", "--quiet", f"refs/heads/{branch}")
+    if local is None or local.returncode != 0 or worktree_for_branch(repo_dir, branch):
+        return
+    tip = local.stdout.strip()
+    behind = _git("-C", str(repo_dir), "merge-base", "--is-ancestor", tip,
+                  f"refs/remotes/origin/{branch}")
+    if behind is None or behind.returncode == 0:
+        return
+    kept = f"{branch}-unpushed-{tip[:12]}"
+    _git("-C", str(repo_dir), "branch", "--end-of-options", kept, tip)
+    log.warning("local %s had commits the pull request does not; kept them on %s",
+                branch, kept)
 
 
 def create_pr_worktree(repo_dir: Path, pr: Pr, base_branch: str | None, *,
