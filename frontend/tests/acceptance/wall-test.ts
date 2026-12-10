@@ -2806,15 +2806,48 @@ module('Acceptance | wall', function (hooks) {
     );
   });
 
-  test('a wall whose polls fail shows the error and its fix in place of waiting', async function (assert) {
+  test('a wall whose polls fail because gh holds no token says so plainly in place of waiting', async function (assert) {
+    const noToken =
+      'gh auth token --user octocat failed (exit 1): no oauth token found for github.com account octocat';
     onTheHub();
-    board().unheld = {
-      code: 'watcher-failing',
-      detail: 'gh auth token --user octocat failed (exit 1)',
-    };
+    board().unheld = { code: 'watcher-failing', detail: noToken };
     board().ledger = runLedger({
       watcher: {
-        last_error: 'gh auth token --user octocat failed (exit 1)',
+        last_error: noToken,
+        last_error_cause: 'operator',
+        last_error_fault: 'no-token',
+      },
+    });
+
+    await visit('/');
+    await clock().tick(LIST);
+    await clock().tick(LIST);
+
+    assert
+      .dom('[data-test-wall-unheld="watcher-failing"]')
+      .includesText('The watcher’s polls are failing.')
+      .doesNotIncludeText('turned down')
+      .doesNotIncludeText('exit 1')
+      .doesNotIncludeText('gh auth token');
+    assert
+      .dom('[data-test-wall-fix]')
+      .hasText(
+        'gh on this machine holds no token for octocat, so the watcher cannot reach GitHub. Run `gh auth login` in a terminal and log in as octocat.',
+      );
+    assert.dom('[data-test-wall-error]').doesNotExist();
+    assert.dom('[data-test-wall-unheld="watcher-starting"]').doesNotExist();
+    assert.dom('[data-test-banner]').doesNotExist();
+    assert.dom('[data-test-wall-stale]').doesNotExist();
+  });
+
+  test('a wall whose token GitHub refuses says GitHub turned the login down, with no internals', async function (assert) {
+    const refused =
+      'HTTP 401: Bad credentials (https://api.github.com/graphql)';
+    onTheHub();
+    board().unheld = { code: 'watcher-failing', detail: refused };
+    board().ledger = runLedger({
+      watcher: {
+        last_error: refused,
         last_error_cause: 'operator',
         last_error_fault: 'login',
       },
@@ -2825,19 +2858,13 @@ module('Acceptance | wall', function (hooks) {
     await clock().tick(LIST);
 
     assert
-      .dom('[data-test-wall-unheld="watcher-failing"]')
-      .includesText('The watcher’s polls are failing.');
-    assert
       .dom('[data-test-wall-fix]')
       .hasText(
         'GitHub turned down the login for octocat. Run `gh auth login` as octocat.',
       );
     assert
-      .dom('[data-test-wall-error]')
-      .hasText('gh auth token --user octocat failed (exit 1)');
-    assert.dom('[data-test-wall-unheld="watcher-starting"]').doesNotExist();
-    assert.dom('[data-test-banner]').doesNotExist();
-    assert.dom('[data-test-wall-stale]').doesNotExist();
+      .dom('[data-test-wall-unheld="watcher-failing"]')
+      .doesNotIncludeText('HTTP 401');
   });
 
   test('a wall whose polls cannot reach GitHub says it retries, with no fix', async function (assert) {

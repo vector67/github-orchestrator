@@ -496,7 +496,7 @@ export interface Errors {
   errors: ErrorDetail[];
 }
 
-export type Fault = 'network' | 'rate-limit' | 'login' | 'access' | 'gh-missing' | 'disk' | 'config' | 'unknown';
+export type Fault = 'network' | 'rate-limit' | 'no-token' | 'login' | 'access' | 'gh-missing' | 'disk' | 'config' | 'unknown';
 
 export interface FieldError {
   status: number;

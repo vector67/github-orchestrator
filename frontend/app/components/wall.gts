@@ -589,13 +589,14 @@ export default class Wall extends Component<WallSignature> {
                   through.</p>
               {{else}}
                 <p>The watcher’s polls are failing.</p>
-                {{#if this.watcherFix}}
-                  <p data-test-wall-fix>{{this.watcherFix}}</p>
-                {{/if}}
               {{/if}}
-              <p class="mono" data-test-wall-error>
-                {{this.store.watcher.last_error}}
-              </p>
+              {{#if this.watcherFix}}
+                <p data-test-wall-fix>{{this.watcherFix}}</p>
+              {{else}}
+                <p class="mono" data-test-wall-error>
+                  {{this.store.watcher.last_error}}
+                </p>
+              {{/if}}
             </div>
           {{else if (eq this.store.unheld "waiting-to-migrate")}}{{else if
             (eq this.store.unheld "not-watching")

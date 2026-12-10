@@ -65,6 +65,8 @@ export function theWatcherRetrying(watcher: WatcherHealth): string {
 export function fixOf(watcher: WatcherHealth): string | null {
   const { account, config_path: config, hidden_repo: hidden } = watcher;
   switch (watcher.last_error_fault) {
+    case 'no-token':
+      return `gh on this machine holds no token for ${account}, so the watcher cannot reach GitHub. Run \`gh auth login\` in a terminal and log in as ${account}.`;
     case 'login':
       return `GitHub turned down the login for ${account}. Run \`gh auth login\` as ${account}.`;
     case 'disk':

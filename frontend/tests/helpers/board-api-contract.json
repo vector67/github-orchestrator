@@ -5148,6 +5148,7 @@
    "enum": [
     "network",
     "rate-limit",
+    "no-token",
     "login",
     "access",
     "gh-missing",

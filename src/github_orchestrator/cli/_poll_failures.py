@@ -15,6 +15,9 @@ def one_line(text: str) -> str:
 def watcher_fix(fault: Fault | None, account: str, hidden_repo: Repo | None,
                 config: str) -> str | None:
     match fault:
+        case Fault.NO_TOKEN:
+            return (f"gh on this machine holds no token for {account}, so the watcher cannot "
+                    f"reach GitHub. Run `gh auth login` in a terminal and log in as {account}.")
         case Fault.LOGIN:
             return (f"GitHub turned down the login for {account}. "
                     f"Run `gh auth login` as {account}.")

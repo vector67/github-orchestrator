@@ -423,7 +423,9 @@ class WatcherHealth(BaseModel):
                     "said rather than the repos and account the error names, for the "
                     "board to word what to do about it: `network` for one that clears "
                     "on its own, `rate-limit` for GitHub limiting the account until the "
-                    "limit resets, `login` for GitHub turning down the account's login, "
+                    "limit resets, `no-token` for gh on this machine holding no token for the "
+                    "account, so GitHub was never asked, `login` for GitHub turning down "
+                    "the account's token, "
                     "`access` for a repo the account cannot see, `gh-missing` for a gh "
                     "the watcher cannot run, `disk` for a full disk and `unknown` for "
                     "anything else. Null while cycles succeed.")
