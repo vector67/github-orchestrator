@@ -605,6 +605,11 @@ export default class Wall extends Component<WallSignature> {
               <p>This hub watches nothing until its config is complete.</p>
               <p class="mono">{{this.store.configProblem}}</p>
             </div>
+          {{else if (eq this.store.unheld "watcher-not-running")}}
+            <p class="wall-empty" data-test-wall-unheld="watcher-not-running">
+              The watcher is not running, so the wall cannot fill in. Run
+              `github-orchestrator restart` in a terminal to start it again.
+            </p>
           {{else if (eq this.store.unheld "watcher-starting")}}
             <p class="wall-empty" data-test-wall-unheld="watcher-starting">
               Waiting for the watcher’s first poll. The wall fills in when it

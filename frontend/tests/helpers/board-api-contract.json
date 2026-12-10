@@ -5072,6 +5072,7 @@
     "foreign-origin",
     "watcher-starting",
     "watcher-failing",
+    "watcher-not-running",
     "not-watching",
     "waiting-to-migrate",
     "not-frozen",

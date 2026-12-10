@@ -2785,6 +2785,35 @@ module('Acceptance | wall', function (hooks) {
     assert.dom('[data-test-wall-empty]').doesNotExist();
   });
 
+  test('a wall whose watcher is not running says so and how to start it, in place of waiting', async function (assert) {
+    onTheHub();
+    board().unheld = {
+      code: 'watcher-not-running',
+      detail: 'the watcher is not running',
+    };
+
+    await visit('/');
+
+    assert
+      .dom('[data-test-wall-unheld="watcher-not-running"]')
+      .hasText(
+        'The watcher is not running, so the wall cannot fill in. Run `github-orchestrator restart` in a terminal to start it again.',
+      );
+    assert.dom('[data-test-wall-unheld="watcher-starting"]').doesNotExist();
+    assert.dom('[data-test-wall-empty]').doesNotExist();
+
+    board().unheld = {
+      code: 'watcher-starting',
+      detail: 'the watcher has not finished its first cycle yet',
+    };
+    await clock().tick(LIST);
+
+    assert.dom('[data-test-wall-unheld="watcher-not-running"]').doesNotExist();
+    assert
+      .dom('[data-test-wall-unheld="watcher-starting"]')
+      .includesText('Waiting for the watcher’s first poll');
+  });
+
   test('a hub that restarted and has not finished its first cycle does not pass off the old rows as current', async function (assert) {
     onTheHub(heldPr(), heldPr({ number: 8 }));
     await visit('/');

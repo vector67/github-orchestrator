@@ -27,6 +27,7 @@ export class Abandoned extends Error {}
 const UNHELD = [
   'watcher-starting',
   'watcher-failing',
+  'watcher-not-running',
   'not-watching',
   'waiting-to-migrate',
 ] as const;
