@@ -1,3 +1,5 @@
+import pytest
+
 from github_orchestrator.change_detection import (
     CiStatus,
     PrClosed,
@@ -37,6 +39,22 @@ def test_a_polled_pr_says_what_github_said_of_it(detection):
     assert (facts.ci_status, facts.mergeable, facts.review_decision) == (
         CiStatus.PASSING, True, ReviewDecision.REVIEW_REQUIRED)
     assert facts.is_author is True
+
+
+@pytest.mark.parametrize(("title", "branch", "ticket"), [
+    ("[PROJ-70] Rename order totals", "stress-live-070", "PROJ-70"),
+    ("[PROJ-70] Rename order totals", "PROJ-7-widgets", "PROJ-70"),
+    ("Add widgets", "PROJ-7-widgets", "PROJ-7"),
+    ("Ship 0.7.0", "release-0.7.0", None),
+    ("Rename order totals", "stress-live-070", None),
+    ("Bump lodash", "fix-123-lodash", None),
+    ("Bump the parser to V-2.1", "parser-v2", None),
+])
+def test_the_ticket_comes_from_the_title_before_the_branch_and_only_as_a_jira_key(
+        detection, title, branch, ticket):
+    detection.advance(THE_PR, poll(pr_state(title=title, branch=branch)), set())
+
+    assert detection.facts(THE_PR).ticket == ticket
 
 
 def test_the_checks_are_summed_up_as_failed_names_and_how_many_are_done(detection):

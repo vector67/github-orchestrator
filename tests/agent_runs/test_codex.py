@@ -126,7 +126,7 @@ def _untrusted(worktree):
 
 
 def _review(runs, worktree):
-    return runs.review(str(worktree), THE_PR, "review-requested", title="Fix bug", url="",
+    return runs.review(str(worktree), THE_PR, "review-requested", title="[PROJ-1] Fix bug", url="",
                        branch="fix", additions=1, deletions=1)
 
 

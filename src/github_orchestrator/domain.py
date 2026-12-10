@@ -67,6 +67,17 @@ def fork_pr_number(branch: str) -> int | None:
     return int(number) if number != branch and number.isdecimal() else None
 
 
+_JIRA_KEY = re.compile(r"(?<![A-Za-z0-9_])[A-Z][A-Z0-9_]+-[0-9]+(?![A-Za-z0-9_]|\.[0-9])")
+
+
+def ticket_key(title: str | None, branch: str | None) -> str | None:
+    for text in (title, branch):
+        found = _JIRA_KEY.search(text or "")
+        if found:
+            return found.group(0)
+    return None
+
+
 @dataclass(frozen=True)
 class ReviewerPick:
     reviewers: tuple[str, ...]

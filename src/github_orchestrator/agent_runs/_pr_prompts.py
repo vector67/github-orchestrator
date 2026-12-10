@@ -3,7 +3,7 @@ from collections.abc import Sequence
 from github_orchestrator.agent_runs._report_commands import ReportCommands
 from github_orchestrator.agent_runs._rules import test_parallelism_note
 from github_orchestrator.agent_runs.interface import FixComment, Replied
-from github_orchestrator.domain import Pr
+from github_orchestrator.domain import Pr, ticket_key
 
 LARGE_PR_LOC_THRESHOLD = 400
 
@@ -29,27 +29,28 @@ def _findings_as_drafts(draft_command: str, rest: str, changes_file: str) -> str
     )
 
 
-def _context(jira_tickets: bool) -> str:
-    if not jira_tickets:
+def _context(ticket: str | None) -> str:
+    if ticket is None:
         return "Find related PRs for additional context. "
-    return ("Extract the Jira ticket from the branch using regex ([A-Za-z]+-[0-9]+) "
-            "and fetch its context via the Atlassian MCP tools; also find related PRs "
-            "(especially closed ones on the same Jira ticket) for additional context. ")
+    return (f"Fetch the context of the Jira ticket {ticket} via the Atlassian MCP tools; "
+            "also find related PRs (especially closed ones on the same Jira ticket) for "
+            "additional context. ")
 
 
-def _broader_context(jira_tickets: bool) -> str:
-    if not jira_tickets:
+def _broader_context(ticket: str | None) -> str:
+    if ticket is None:
         return ("Before drawing conclusions, research the broader context: find related PRs "
                 "to understand prior decisions and constraints.")
-    return ("Before drawing conclusions, research the broader context: extract the Jira "
-            "ticket from the branch using regex ([A-Za-z]+-[0-9]+) and fetch it via the "
-            "Atlassian MCP tools, then find related PRs (especially closed ones on the "
-            "same Jira ticket) to understand prior decisions and constraints.")
+    return ("Before drawing conclusions, research the broader context: fetch the Jira "
+            f"ticket {ticket} via the Atlassian MCP tools, then find related PRs (especially "
+            "closed ones on the same Jira ticket) to understand prior decisions and "
+            "constraints.")
 
 
 def review_prompt(commands: ReportCommands, changes_file: str, pr: Pr, title: str, url: str,
                   branch: str, additions: int, deletions: int, *, jira_tickets: bool) -> str:
     draft_command = _draft_command(commands, pr)
+    ticket = ticket_key(title, branch) if jira_tickets else None
     total_loc = additions + deletions
     if total_loc < LARGE_PR_LOC_THRESHOLD:
         return (
@@ -57,7 +58,7 @@ def review_prompt(commands: ReportCommands, changes_file: str, pr: Pr, title: st
             "Start with the tests to understand expected behavior, then walk the "
             "implementation changes against those expectations."
             "\n\n"
-            + _context(jira_tickets)
+            + _context(ticket)
             + _findings_as_drafts(draft_command, "anything that is not about one line",
                                   changes_file)
         )
@@ -74,7 +75,7 @@ def review_prompt(commands: ReportCommands, changes_file: str, pr: Pr, title: st
         "the tests; flag any behavior change that lacks a corresponding test, and "
         "note any abstractions that look premature or hard to reason about."
         "\n\n"
-        + _broader_context(jira_tickets)
+        + _broader_context(ticket)
         + "\n\n"
         + _findings_as_drafts(
             draft_command,
