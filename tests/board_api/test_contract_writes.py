@@ -662,6 +662,55 @@ def test_a_reply_holding_a_lone_surrogate_is_refused_before_it_is_queued(ready):
     assert tag_of(client) == tag
 
 
+LONE = "\ud800"
+
+A_TICKET = {"project": "PROJ", "title": "Split this out", "body": "The rest of it."}
+
+
+@pytest.mark.parametrize("verb,body", [
+    ("approve", {"message": f"land it {LONE}"}),
+    ("approve", {"ticket": {**A_TICKET, "project": f"PROJ{LONE}"}}),
+    ("approve", {"ticket": {**A_TICKET, "title": f"split {LONE}"}}),
+    ("approve", {"ticket": {**A_TICKET, "body": f"rest {LONE}"}}),
+    ("edit-part", {"part": "ticket", "ticket": {**A_TICKET, "body": f"rest {LONE}"}}),
+    ("rework", {"note": f"other way {LONE}"}),
+    ("rework", {"pointed": [{"file": f"src/{LONE}.py", "line": 1, "text": "x"}]}),
+    ("rework", {"pointed": [{"file": "src/a.py", "line": 1, "text": f"x {LONE}"}]}),
+    ("rework", {"note": "read this too", "include": [f"src/{LONE}.py"]}),
+    ("start-session", {"steer": f"steer {LONE}"}),
+    ("start-session", {"pointed": [{"file": "src/a.py", "line": 1, "text": f"x {LONE}"}]}),
+    ("start-session", {"include": [f"src/{LONE}.py"]}),
+    ("answer", {"text": f"the second {LONE}", "visible": False}),
+    ("defer", {"until": "ci", "note": f"after ci {LONE}"}),
+])
+def test_a_private_text_holding_a_lone_surrogate_is_refused_before_it_is_queued(
+        ready, verb, body):
+    client = client_of(ready)
+    tag = tag_of(client)
+
+    answer = client.post(f"/api/conversations/{KEY}/operations:{verb}",
+                         headers={"If-Match": tag, "Content-Type": "application/json"},
+                         content=json.dumps(body))
+
+    assert answer.status_code == 400
+    assert answer.json()["errors"][0]["code"] == "malformed-request"
+    assert tag_of(client) == tag
+
+
+def test_a_refused_rework_note_leaves_the_threads_operations_readable(tmp_path):
+    board = disk_board(tmp_path)
+    heard_on(board)
+    proposed(board)
+    client = client_of(board)
+
+    client.post(f"/api/conversations/{KEY}/operations:rework",
+                headers={"If-Match": tag_of(client), "Content-Type": "application/json"},
+                content=json.dumps({"note": f"other way {LONE}"}))
+    board.threads.tick(FakeNotifications(), on_hold=False)
+
+    assert client.get(f"/api/conversations/{KEY}/operations").status_code == 200
+
+
 def test_a_second_verb_while_the_first_is_queued_is_refused(ready):
     client = client_of(ready)
     asked(client, "approve", reply="landing this")
