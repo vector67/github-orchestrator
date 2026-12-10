@@ -473,6 +473,10 @@ class FakeGitHub:
                 if thread.comments:
                     kept.append(thread)
             record.threads = kept
+            if kind is CommentKind.REVIEW:
+                record.review_comments = {
+                    review: [one for one in listed if one.comment.id != comment_id]
+                    for review, listed in record.review_comments.items()}
 
     def comment_exists(self, pr: Pr, kind: CommentKind,
                        comment_id: int) -> bool | None:
