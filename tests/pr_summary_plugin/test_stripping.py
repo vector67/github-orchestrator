@@ -30,6 +30,14 @@ def test_python_loses_comments_and_docstrings_but_keeps_its_lines() -> None:
     assert result.splitlines()[9] == "        return any(row)"
 
 
+def test_python_keeps_strings_that_only_look_like_docstrings() -> None:
+    source = 'import csv\n"""Not the module docstring."""\nif csv:\n    """Not a block docstring."""\ndef keep(row):\n    return row\n    """Not the first statement."""\n'
+
+    result = stripped(source, "src/rows.py")
+
+    assert result == source
+
+
 def test_typescript_loses_line_block_and_doc_comments() -> None:
     source = "/** Rows. */\nexport function keep(row: string[]) {\n  // empty rows go\n  return row.length > 0; /* inline */\n}\nconst url = 'http://x';\n"
 

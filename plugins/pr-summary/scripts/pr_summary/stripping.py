@@ -2,8 +2,8 @@ import difflib
 import re
 from collections.abc import Iterator
 
-from tree_sitter import Node
-from tree_sitter_language_pack import detect_language_from_path, get_parser
+from tree_sitter import Node, Parser
+from tree_sitter_language_pack import detect_language_from_path, get_language
 
 DOCSTRING_HOMES = {"module", "block"}
 DOCSTRING_OWNERS = {"function_definition", "class_definition"}
@@ -25,9 +25,7 @@ def _remarks(root: Node, language: str) -> Iterator[Node]:
 
 
 def _is_docstring(node: Node) -> bool:
-    bare_string = node.type == "string"
-    wrapped_string = node.type == "expression_statement" and [child.type for child in node.named_children] == ["string"]
-    if not (bare_string or wrapped_string):
+    if node.type != "docstring":
         return False
     home = node.parent
     if home is None or home.type not in DOCSTRING_HOMES:
@@ -43,7 +41,7 @@ def _parsed(source: str, path: str) -> tuple[bytes, list[Node]] | None:
     if language is None or language in UNSTRIPPABLE:
         return None
     data = source.encode()
-    tree = get_parser(language).parse(data)
+    tree = Parser(get_language(language)).parse(data)
     return data, list(_remarks(tree.root_node, language))
 
 

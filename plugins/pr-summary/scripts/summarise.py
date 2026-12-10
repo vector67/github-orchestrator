@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["tree-sitter-language-pack>=1.22"]
+# dependencies = ["tree-sitter-language-pack>2,<3"]
 # ///
 import argparse
 import dataclasses
