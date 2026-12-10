@@ -12,7 +12,7 @@ browser.
   status, review threads, mergeability, review requests, pushes since your
   review.
 - Lists every PR on a wall in the browser by who has to move next, and opens
-  each on a page with its pr-summary, its review board, its dashboard, a
+  each on a page with its pr-summary, its review board, its control panel, a
   terminal in its worktree and its diff.
 - Drafts review comments by selecting lines in the PR's diff, the way GitHub's
   Files changed does, and edits a draft in place while it sits in your review.

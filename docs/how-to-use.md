@@ -408,9 +408,11 @@ is stopped, saying so. A PR the watcher does not hold is not found.
 ### The wall
 
 The wall is the hub's home page, one row per PR the watcher holds, grouped by
-who moves next: **Needs you**, **Agent working**, **Waiting on others** and
-**Parked**. Your own draft PRs join Needs you when they hold fixes to decide;
-otherwise they are parked, with PRs on hold. Someone else's PR you don't review
+who moves next: **Needs you**, **Drafts**, **Agent working**, **Waiting on
+others** and **Parked**. Your own draft PRs join Needs you when they hold fixes
+to decide or a question from the agent, and Agent working while an agent works
+on them; otherwise they sit in Drafts, just below Needs you, on the wall and in
+the PR switcher. Parked holds PRs on hold. Someone else's PR you don't review
 that named you waits on others once you have answered every mention; a mention
 you have not answered, since your review if you gave one, needs you. The
 watcher looks for PRs that mention you at most every 30 minutes and keeps one
@@ -467,9 +469,9 @@ row's **Release** asks first.
 Inside a group, PRs you marked Important come first, then those whose
 importance is not set, then Normal, then Someday, and within each rank the one
 that joined the group first leads; Someday rows are greyed. **Set importance**, on the row or the
-Dashboard, sets it. An Important PR that has waited on others for a day since
+Control panel tab, sets it. An Important PR that has waited on others for a day since
 its last event moves to Needs you, its move reading **Nudge** and the people it
-waits on. **I nudged them**, on the row or the Dashboard, puts the next nudge a
+waits on. **I nudged them**, on the row or the Control panel tab, puts the next nudge a
 day off.
 
 | Key       | What it does                                                            |
@@ -589,8 +591,9 @@ the head it reads, how long it has run and each witness ticked off as it
 finishes; ready, with the head it read, when it finished and **Summarise**; stale
 after a push, naming both heads and how many commits behind, with **Summarise**;
 needing the GitHub API, with the plugin's reason and a button that runs it over
-the API; or failed, with the exit status, the end of what it printed and
-**Summarise**. While a rerun runs, the old summary stays, and the strip says when
+the API; or failed, with one plain sentence that says what went wrong and that
+the details are in the orchestrator's log, and **Summarise**. A failed run is
+tried once more before the strip says it failed. While a rerun runs, the old summary stays, and the strip says when
 the rerun started and how many of its agents have finished. Press **Summarise**
 while another PR's summary is running and yours is queued: the strip says
 **Waiting for another summary to finish** where the button was, and the run
@@ -606,7 +609,7 @@ The switcher slides in from the left with every PR, grouped as on the wall,
 each with its ticket badge, number, move, title and chips, and slides away once
 you pick one.
 
-**Board** is the [review board](#review-board) at full width. A thin strip at
+**Comments** is the [review board](#review-board) at full width. A thin strip at
 the top holds its counts, **New draft** and **Send review**.
 
 **New draft** opens the draft panel with the comment on the left and one changed
@@ -621,7 +624,7 @@ onto lines off the diff is refused, leaving its old text and lines. A draft whos
 diff shows its file with "These lines are no longer in the diff. Select new
 ones." A draft on its way to GitHub cannot change.
 
-**Dashboard** is the PR's state as its agent manager last saw it.
+**Control panel** is the PR's state as its agent manager last saw it.
 The band at the top has your move and why, and the buttons: **Open the Board**
 (`2`) when threads wait for you, **Hold** or **Resume**
 (`h`), **Carry on** (`c`), **Start a review agent** (`a`) when your move is to
@@ -631,7 +634,7 @@ own draft, which first lists what is still outstanding (a description starting
 with 🤖, first, until someone opens it with that list's **Show the description**
 or in the Summary tab's editor; nobody asked to review,
 unsent drafts, Board threads waiting on you, threads unresolved on GitHub that
-the Board has not resolved or does not track, failing CI, a needed rebase,
+the board has not resolved or does not track, failing CI, a needed rebase,
 unpushed commits and agent work) and then marks it ready on GitHub; while
 nobody is asked to review and no pick waits, that item holds an Assign
 reviewers button (`⇧R`), which opens the same dialog over it, **Assign
@@ -658,22 +661,31 @@ the button carries a dot and the Control panel tab's problem count includes it. 
 while the move is Nudge.
 
 On your own PR, a decision that closes the last open thread of a reviewer's
-round asks whether to re-request their review, listing that round's comments and
-what became of each: **<decision> and re-request** (`r`) or **<decision> only**
-(`o`). While a reviewer is owed one, the move reads **Re-request review** and
+round asks whether to re-request their review: **<decision> and re-request**
+(`r`) or **<decision> only** (`o`). A comment you approved, resolved, rejected
+or confirmed counts as closed while it is still landing on GitHub, unless its
+landing failed. The pop-up lists that round's comments grouped by what needs a
+look: **Not replied, not pushed**, then **Rejected**, then **Approved, not
+landed yet**, with a note that the re-request waits until they land, and the
+rest, replied or pushed, folded under one line. Each comment opens **Full
+comment**, the whole thread rendered with your reply under the reviewer's
+comment, and **Board history**, what the board did with it. While a reviewer is owed one, the move reads **Re-request review** and
 the band's button of that name (`e`) asks the same, with **Not yet** (`n`). A
 re-request waits in a queue: the manager asks the reviewer on GitHub once the
 fixes are pushed, CI is green (a PR whose every check is ignored counts as
 green), the PR is not a draft and they hold no open thread, and drops it when
 GitHub already shows them asked. While one waits, the band has **Cancel** (`x`)
-and **Send now** (`s`).
+and **Send now** (`s`). When a decision you queued on one of that reviewer's
+comments fails to land, the queued re-request is cancelled, since not all of their comments are
+addressed, and the PR's page shows a red toast that says so, with **Open the
+comment that failed**. It stays until its `×` dismisses it.
 
 Each button's tooltip says what
 it does, or why it is held back. After Close, Ready for review and Take over,
 the toast offers the way back for eight seconds: **Reopen PR #N**, **Convert to
 draft** or **Hand back**. From the press, by button or key, the band is
 faded, the pressed button says what it is doing and the others wait; Ready for
-review and Close stay that way, with a turning ring, until the dashboard shows
+review and Close stay that way, with a turning ring, until the Control panel tab shows
 the PR ready or closed. A command the manager refuses says why on the band, in
 red; a refused Close or Dismiss says so in a toast instead. The wall's rows do
 the same, with the word among the row's chips. Under it are the Status, Since you last acted, System and Git blocks.
@@ -698,7 +710,7 @@ and status run in the worktree and show their output; force-push asks for a
 second `Enter`. `l` and `d` show the log and the diff, read-only. `a`, `c`,
 `i<N>` and `r` open in the Terminals tab.
 
-**Terminal** is a real terminal in the page: a pty in the PR's worktree, drawn
+**Terminals** is a real terminal in the page: a pty in the PR's worktree, drawn
 by xterm.js. The left side lists this PR's sessions, each with its command, its
 worktree and how it ended, and starts new ones: a login shell (`$SHELL -l`),
 `git add -p`, `git commit`, `git rebase -i HEAD~<N>`, which asks for the count
@@ -824,7 +836,7 @@ typed for the next new draft.
 
 On your own pull request the box also has **Request change**, which hands what
 you typed to an agent as a change to make on the selected lines. It becomes a
-card on the Board, with the fix the agent writes to accept or turn down like
+card on the Comments tab, with the fix the agent writes to accept or turn down like
 any other, and nothing about it is posted to GitHub: Accept lands the commit
 with no reply, and the card offers Mark done where a review thread offers
 Resolve. Whether the agent works in a visible session is the gear's **Agent
@@ -849,7 +861,7 @@ you can select others. A local draft's card also has **Add to review** and
 card; its own **Ask the agent** opens the agent in the Terminals tab as above,
 with the draft's text in its prompt.
 
-Every posted comment, in the Diff tab and on the Board, has a smiley under it
+Every posted comment, in the Diff tab and on the Comments tab, has a smiley under it
 that opens GitHub's eight reactions, and the reactions it already has sit beside
 it with their counts. Clicking one adds yours, or takes it off when it is
 already yours. A reaction posts to
@@ -884,7 +896,7 @@ that is every Claude run that ended in the last seven days, newest first, with
 when it ended, its PR, the event it was for, how long it took, its exit and
 what it cost. A failed run, one that exited non-zero or that Claude reported as
 an error, is red; one Claude reported as an error that still exited 0 says
-`errored`. Clicking a run's PR opens that PR's Dashboard on Claude's output.
+`errored`. Clicking a run's PR opens that PR's Control panel tab on Claude's output.
 A run on a PR the watcher no longer holds has no link.
 
 ### The Terminals page
@@ -901,7 +913,7 @@ branch; and has **Close**, which asks first and hangs up its command.
 
 Clicking a desktop notification about one PR opens that PR at
 `/pr/<owner>/<name>/<number>` on the hub: on its Summary when you review it, on
-its Board when it is yours. One about no PR, or about Claude skipping events on
+its Comments tab when it is yours. One about no PR, or about Claude skipping events on
 several PRs, opens nothing.
 
 A watcher cycle that fails on the network (no such host, a TLS or connection
@@ -947,7 +959,7 @@ Time Tracker installed, the dialog says to add it from the Web Store first.
 
 ### Git palette
 
-`g` on the Dashboard opens the palette. Keys accumulate into a buffer, and
+`g` on the Control panel tab opens the palette. Keys accumulate into a buffer, and
 **Enter** runs whatever the buffer names exactly. A prefix never runs on its
 own, which is the only thing that can tell `g p` from `g p r a`.
 
@@ -972,7 +984,7 @@ session in the Terminals tab.
 
 When the worktree ends up holding a different branch than the PR it manages,
 the usual state after a stacked-PR split, event dispatch freezes and the
-Dashboard says so. Only `w`, **Release**, does anything. It asks first
+Control panel tab says so. Only `w`, **Release**, does anything. It asks first
 (**Release the worktree?**, confirmed with `y`), then tells the watcher to set
 this worktree aside on its next poll and build a fresh one. The
 PR is left alone for an hour first (`mismatch_grace_seconds`), because
@@ -996,7 +1008,7 @@ worktree.
 
 When the worktree holds files of yours, nothing is torn down. The wall keeps
 the PR at the top of Needs you, even when dismissed, with the move **Delete the
-worktree?**, and its Dashboard shows **Your permission is needed to clean up
+worktree?**, and its Control panel tab shows **Your permission is needed to clean up
 this worktree**, listing each file. **Delete this worktree** asks once more,
 then lets the watcher's next poll remove it. **Dismiss for a while** takes the
 PR off the wall until the time you pick, when it asks again.
@@ -1015,13 +1027,13 @@ fork**, and a plain `git push` in the worktree fails.
 No agent that would push starts on it either. **Take over** is held back, its
 tooltip saying **This pull request comes from a fork, so it cannot be taken
 over: the fixes its agents would push belong in the fork.** A failed check on
-your own PR from a fork starts no CI fix that pushes: the Dashboard says **The
+your own PR from a fork starts no CI fix that pushes: the Control panel tab says **The
 CI fix was not started: this pull request comes from a fork, which is pushed
 from the fork, never from here.**, and the agent's notes keep why. **Carry on**
 after a CI fix, and accepting a split's **New PR** (alone or through **Accept
 all**), are refused with the palette's words above. Take over, Carry on and
 New PR asked for through the API answer `409` with the code
-`fork-pull-request`, the code the Dashboard's CI fix notice carries too.
+`fork-pull-request`, the code the Control panel tab's CI fix notice carries too.
 
 ### A PR that changes what agents load
 
@@ -1047,7 +1059,7 @@ runs on it until you answer:
   settings, changed files and all; **Run agents without them** runs agents on
   your user settings only, as if the project had none;
 - every button that starts an agent (Carry on, Start a review agent, Check all
-  threads for fixes, the Terminal's rebase-on-main session, a card's agent
+  threads for fixes, the Terminals tab's rebase-on-main session, a card's agent
   verbs) is held back, its tooltip saying why.
 
 While it waits, events that would start an agent (a review request, a
@@ -1173,7 +1185,9 @@ toasts and say why in red on what you pressed, as below. A failure toasts only w
 press anyway gives its reason, a refused Close or Dismiss, a session from the
 git palette that did not open, and a **Go to the session** whose session is no
 longer running, with a second toast that the comment is back where it was. The
-banner under the header says when the board cannot be reached.
+banner under the header says when the board cannot be reached. The one red
+toast is a cancelled re-request (see the Control panel tab), which stays until
+its `×` dismisses it.
 
 While a decision is on its way, the button you pressed says what it is doing,
 the other buttons wait, and the footer, the thread's row and its card in the diff
@@ -1199,7 +1213,7 @@ and a click opens one too. Clicking the open row again, pressing Escape, or the
 panel's `×` closes it. The decision keys act on the open thread and do nothing
 while the panel is closed, and `c` opens its reply box. A letter that reaches
 GitHub or stops work here never does something harmless on another tab: reject
-is `⇧R`, because `r` is Ready for review on the Dashboard, and post now is `⇧G`, because
+is `⇧R`, because `r` is Ready for review on the Control panel tab, and post now is `⇧G`, because
 `g` is the git palette there. `?` shows the keys, with a capital written `⇧R`.
 
 The rail is grouped, under a heading that carries the group's name and how many
@@ -1229,7 +1243,7 @@ says "not yet read". A reply you post from the board moves it to Waiting on
 author at once, and the agent reads it again. A Waiting on author card on a
 line, whose last comment is yours, also offers **Check for fixes**: an agent
 reads the changes since your comment and puts the card in Assumed done if they
-address it, or My move if not. The Dashboard's **Check all threads for fixes**
+address it, or My move if not. The Control panel tab's **Check all threads for fixes**
 does that for every such card. Only you move a thread to Done:
 an Assumed done card's footer is **Confirm** (`g`) and **Move** (`m`), which
 asks where it stands instead. On a review thread, one left on a line, Confirm
