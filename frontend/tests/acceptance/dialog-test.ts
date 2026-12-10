@@ -252,6 +252,19 @@ module('Acceptance | dialog', function (hooks) {
       .hasText('Reply to Anna Example on GitHub');
   });
 
+  test('the accept dialog’s empty reply box says an empty reply still posts the commit link', async function (assert) {
+    await visit('/pr/o/r/7/conversations/k1');
+
+    await click('[data-test-decision="approve"]');
+
+    const placeholder =
+      document
+        .querySelector('[data-test-dialog-body]')!
+        .getAttribute('placeholder') ?? '';
+    assert.true(placeholder.includes('commit link alone'), placeholder);
+    assert.false(placeholder.includes('silently'), placeholder);
+  });
+
   test('the accept dialog submits with Accept, with or without a reply typed', async function (assert) {
     await visit('/pr/o/r/7/conversations/k1');
     await click('[data-test-decision="approve"]');

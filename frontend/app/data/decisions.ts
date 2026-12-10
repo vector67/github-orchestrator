@@ -218,7 +218,7 @@ const ENTRIES = {
       accept: true,
       placeholder:
         'Optional. Posted to the thread with the commit linked. ' +
-        'Leave empty to push silently.',
+        'Leave it blank to reply with the commit link alone.',
     },
     offeredWhen: proposalWaiting,
     forKind: {
