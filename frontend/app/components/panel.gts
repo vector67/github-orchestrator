@@ -40,6 +40,10 @@ function pressed(panel: Panel) {
   return panel.footer.pressed !== null;
 }
 
+function stoppable(panel: Panel) {
+  return panel.actions.some((offered) => offered.decision === 'stop');
+}
+
 function reviewing(panel: Panel) {
   return panel.role === 'reviewer' && !panel.fix_label;
 }
@@ -53,7 +57,11 @@ function landOn(entry: HTMLElement, mention?: unknown) {
 }
 
 const PanelView: TOC<PanelSignature> = <template>
-  <section id="panel-body" ...attributes>
+  <section
+    id="panel-body"
+    data-stoppable={{if (stoppable @panel) "true"}}
+    ...attributes
+  >
     <div id="panel-top">
       {{#if @panel.draft}}
         <DraftComposer @key={{@panel.id}} @draft={{@panel.draft}}>

@@ -183,6 +183,50 @@ module('Acceptance | polling', function (hooks) {
     );
   });
 
+  test('Stop sits above the run’s output and stays put while the output grows', async function (assert) {
+    board().conversations = [board().threadIn('working', { key: 'k1' })];
+    board().inFlight = [
+      operation({
+        id: 'k1.1',
+        conversation: 'k1',
+        state: 'running',
+        plan: [{ text: 'rename it', file: 'src/foo.py', done: false }],
+      }),
+    ];
+    await visit('/pr/o/r/7/conversations/k1');
+    const stopButton = () =>
+      document
+        .querySelector('[data-test-decision="stop"]')!
+        .getBoundingClientRect();
+    const before = stopButton();
+
+    board().inFlight = [
+      operation({
+        id: 'k1.1',
+        conversation: 'k1',
+        state: 'running',
+        last_action: 'editing src/foo.py',
+        progress: 'renaming the callers one module at a time',
+        plan: [
+          { text: 'rename it', file: 'src/foo.py', done: true },
+          { text: 'update callers', file: 'src/bar.py', done: false },
+          { text: 'update the tests', file: 'tests/test_foo.py', done: false },
+          { text: 'update the docs', file: 'docs/foo.md', done: false },
+          { text: 'drop the old name', file: 'src/foo.py', done: false },
+        ],
+      }),
+    ];
+    await clock().tick(FAST);
+
+    assert.dom('[data-test-plan-step]').exists({ count: 5 });
+    assert.strictEqual(stopButton().top, before.top, 'Stop did not move');
+    assert.true(
+      stopButton().bottom <=
+        document.querySelector('#panel-work')!.getBoundingClientRect().top,
+      'Stop sits above the output',
+    );
+  });
+
   test('work that settles has the list read at once', async function (assert) {
     board().conversations = [board().threadIn('working', { key: 'k1' })];
     board().inFlight = [
