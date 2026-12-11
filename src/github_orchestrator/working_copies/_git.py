@@ -407,6 +407,31 @@ class GitWorkingCopies:
         return tuple(line[2:].strip() for line in cherry.stdout.splitlines()
                      if line.startswith("+ "))
 
+    def _origin_dropped(self, worktree: str, origin: str, head: str) -> bool:
+        before = self._origin_head_before(worktree)
+        if before is None:
+            return False
+        try:
+            gone = _threads.run_git(worktree, "rev-list", "--count", before, f"^{origin}")
+            if gone.returncode != 0 or gone.stdout.strip() in ("", "0"):
+                return False
+            not_held = _threads.run_git(worktree, "rev-list", "--count", before, f"^{origin}",
+                                        f"^{head}")
+        except (OSError, subprocess.TimeoutExpired):
+            return False
+        return not_held.returncode == 0 and not_held.stdout.strip() != gone.stdout.strip()
+
+    def _origin_head_before(self, worktree: str) -> str | None:
+        branch = self._status.current_branch(worktree)
+        if branch is None:
+            return None
+        try:
+            found = _threads.run_git(worktree, "rev-parse", "--verify", "--quiet",
+                                     f"refs/remotes/origin/{branch}@{{1}}^{{commit}}")
+        except (OSError, subprocess.TimeoutExpired):
+            return None
+        return found.stdout.strip() or None if found.returncode == 0 else None
+
     def _branch_head(self, path: str | None, branch: str) -> str | None:
         return _threads.branch_head(path, branch)
 

@@ -502,6 +502,9 @@ class RunLedger(Protocol):
 
 class Pulse(Protocol):
     @property
+    def alive(self) -> bool: ...
+
+    @property
     def polled_at(self) -> datetime | None: ...
 
     @property

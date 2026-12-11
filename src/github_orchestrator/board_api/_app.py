@@ -71,6 +71,7 @@ from github_orchestrator.board_api._contract import (
     Person,
     PersonList,
     PlaceRequest,
+    PointedLine,
     Proposal,
     ProposalList,
     PrSummary,
@@ -101,6 +102,7 @@ from github_orchestrator.board_api._contract import (
     TerminalSession,
     TerminalSessionList,
     ThreadKey,
+    Ticket,
     error_code,
     reaction_word,
     side_of,
@@ -1456,6 +1458,14 @@ def _encodable(*texts: str | None) -> None:
                           "character GitHub can store") from None
 
 
+def _ticket_texts(ticket: Ticket | None) -> tuple[str, ...]:
+    return () if ticket is None else (ticket.project, ticket.title, ticket.body)
+
+
+def _brief_texts(pointed: list[PointedLine], include: list[str]) -> tuple[str, ...]:
+    return (*(line.file for line in pointed), *(line.text for line in pointed), *include)
+
+
 def _within_githubs_limit(board: Board, reply: str | None) -> None:
     _encodable(reply)
     why = None if reply is None else board.conversations.too_long(reply)
@@ -1593,6 +1603,7 @@ def approve_thread(key: ThreadKey, board: Serving, if_match: IfMatch,
     branch cut from the fork's code to origin.
     """
     _within_githubs_limit(board, asked.reply)
+    _encodable(asked.message, *_ticket_texts(asked.ticket))
     conversation = _thread(board, key)
     branch = board.conversations.facts().branch
     if (conversation.fix.split is not None and asked.part in (None, SplitPartName.NEW_PR)
@@ -1625,6 +1636,7 @@ def edit_part(key: ThreadKey, board: Serving, if_match: IfMatch,
     ticket = asked.ticket
     if asked.reply is not None:
         _within_githubs_limit(board, asked.reply)
+    _encodable(*_ticket_texts(ticket))
     return _queued(
         board, _thread(board, key), if_match,
         lambda editable: editable.edit_part(
@@ -1648,6 +1660,7 @@ def rework_thread(key: ThreadKey, board: Serving, if_match: IfMatch,
     """Autonomous. The agent runs on its own with the brief and leaves a
     new proposal. To drive it by hand instead, use `:start-session`.
     """
+    _encodable(brief.note, *_brief_texts(brief.pointed, brief.include))
     pointed = tuple((line.file, line.line, line.text) for line in brief.pointed)
     include = tuple(brief.include)
     return _queued(
@@ -1672,6 +1685,7 @@ def start_session(key: ThreadKey, board: Serving, if_match: IfMatch,
     built from whatever the session committed. A session that is abandoned
     stays `running` until it is stopped, the same as a run that hangs.
     """
+    _encodable(asked.steer, *_brief_texts(asked.pointed, asked.include))
     return _queued(
         board, _thread(board, key), if_match,
         lambda editable: editable.start_session(
@@ -1791,6 +1805,7 @@ def answer_question(key: ThreadKey, board: Serving, if_match: IfMatch,
     unwatched like any run. Either way it ends in a proposal or a new
     question.
     """
+    _encodable(asked.text)
     return _queued(board, _thread(board, key), if_match,
                    lambda editable: editable.answer(asked.text, visible=asked.visible))
 
@@ -1907,6 +1922,7 @@ def defer_thread(key: ThreadKey, board: Serving, if_match: IfMatch,
     saw it, because the point of the condition is the next push after the
     park.
     """
+    _encodable(asked.note)
     return _queued(
         board, _thread(board, key), if_match,
         lambda editable: editable.place(domain.ConversationState.DEFERRED, until=asked.until,

@@ -255,8 +255,10 @@ def test_a_login_fault_notifies_though_a_watched_repo_is_named_like_a_network_fa
 
 
 @pytest.mark.parametrize(("error", "fix"), [
-    (NO_TOKEN, "GitHub turned down the login for {account}. "
-               "Run `gh auth login` as {account}."),
+    (NO_TOKEN, "gh on this machine holds no token for {account}, so the watcher cannot "
+               "reach GitHub. Run `gh auth login` in a terminal and log in as {account}."),
+    ("HTTP 401: Bad credentials", "GitHub turned down the login for {account}. "
+                                  "Run `gh auth login` as {account}."),
     (DISK_FULL, "The disk is full. Free some space and the watcher carries on."),
     ("sh: gh: command not found", "The watcher can't run gh. Install it from "
                                   "https://cli.github.com, or put it on the watcher's PATH."),
@@ -432,10 +434,10 @@ def _fault(settings):
     return reported.last_error_fault, reported.hidden_repo
 
 
-def test_a_cycle_failing_while_gh_has_no_token_for_the_account_is_a_login_fault(settings):
+def test_a_cycle_failing_while_gh_has_no_token_for_the_account_is_a_no_token_fault(settings):
     _forever(settings, _searches(settings, RuntimeError(NO_TOKEN)), 1)
 
-    assert _fault(settings) == (Fault.LOGIN, None)
+    assert _fault(settings) == (Fault.NO_TOKEN, None)
 
 
 def test_a_cycle_failing_on_a_repo_the_account_cannot_see_names_the_repo(settings):

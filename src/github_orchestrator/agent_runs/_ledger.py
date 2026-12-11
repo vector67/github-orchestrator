@@ -18,7 +18,8 @@ def ended_now() -> str:
 
 
 def ledger_entry(pr: Pr, event_type: str, elapsed: float,
-                 exit_code: int | None, outcome: dict[str, Any]) -> dict[str, Any]:
+                 exit_code: int | None, outcome: dict[str, Any],
+                 withdrawn: bool) -> dict[str, Any]:
     entry: dict[str, Any] = {
         "ended_at": ended_now(),
         "repo": str(pr.repo),
@@ -30,6 +31,8 @@ def ledger_entry(pr: Pr, event_type: str, elapsed: float,
     for key in LEDGER_KEYS:
         if key in outcome:
             entry[key] = outcome[key]
+    if withdrawn:
+        entry["withdrawn"] = True
     return entry
 
 
@@ -113,7 +116,8 @@ def finished_in(newest_first: Iterable[str], since: datetime) -> list[FinishedRu
         finished.append(FinishedRun(pr=_pr_of(entry), event=str(entry.get("event", "?")),
                                     elapsed_seconds=_seconds(entry), cost_usd=_cost(entry),
                                     ended_at=ended, exit_code=exit_code,
-                                    failed=exit_code not in (0, None)
-                                    or entry.get("is_error") is True))
+                                    failed=entry.get("withdrawn") is not True
+                                    and (exit_code not in (0, None)
+                                         or entry.get("is_error") is True)))
     finished.reverse()
     return finished

@@ -589,13 +589,14 @@ export default class Wall extends Component<WallSignature> {
                   through.</p>
               {{else}}
                 <p>The watcher’s polls are failing.</p>
-                {{#if this.watcherFix}}
-                  <p data-test-wall-fix>{{this.watcherFix}}</p>
-                {{/if}}
               {{/if}}
-              <p class="mono" data-test-wall-error>
-                {{this.store.watcher.last_error}}
-              </p>
+              {{#if this.watcherFix}}
+                <p data-test-wall-fix>{{this.watcherFix}}</p>
+              {{else}}
+                <p class="mono" data-test-wall-error>
+                  {{this.store.watcher.last_error}}
+                </p>
+              {{/if}}
             </div>
           {{else if (eq this.store.unheld "waiting-to-migrate")}}{{else if
             (eq this.store.unheld "not-watching")
@@ -604,6 +605,11 @@ export default class Wall extends Component<WallSignature> {
               <p>This hub watches nothing until its config is complete.</p>
               <p class="mono">{{this.store.configProblem}}</p>
             </div>
+          {{else if (eq this.store.unheld "watcher-not-running")}}
+            <p class="wall-empty" data-test-wall-unheld="watcher-not-running">
+              The watcher is not running, so the wall cannot fill in. Run
+              `github-orchestrator restart` in a terminal to start it again.
+            </p>
           {{else if (eq this.store.unheld "watcher-starting")}}
             <p class="wall-empty" data-test-wall-unheld="watcher-starting">
               Waiting for the watcher’s first poll. The wall fills in when it

@@ -1,4 +1,5 @@
 import json
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -442,6 +443,8 @@ def test_a_run_killed_for_its_timeout_is_stopped_and_fails_or_retries(bench):
     assert fix.reason.startswith("run exceeded agent_timeout")
     assert len(bench.threads.counts().live) == 0
     assert bench.agent_runs.ledger[-1]["exit_code"] == TERMINATED
+    a_day_ago = datetime.now(timezone.utc) - timedelta(days=1)
+    assert bench.agent_runs.finished_since(a_day_ago)[-1].failed is True
 
 
 def test_a_run_inside_its_timeout_is_left_running(bench):

@@ -4,6 +4,7 @@ import {
   click,
   currentURL,
   fillIn,
+  find,
   findAll,
   visit,
   waitFor,
@@ -253,6 +254,12 @@ module('Acceptance | setup', function (hooks) {
       .dom('[data-test-setup-login-trouble]')
       .hasAttribute('data-refused')
       .includesText('gh auth login');
+    const trouble = find('[data-test-setup-login-trouble]')?.textContent ?? '';
+    assert.strictEqual(
+      trouble.split('gh auth login').length - 1,
+      1,
+      `says to run gh auth login once: ${trouble}`,
+    );
     assert.dom('[data-test-setup-repos]').doesNotExist();
 
     setup.tokens['someone'] = ['repo'];

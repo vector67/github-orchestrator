@@ -495,9 +495,6 @@ export default class SetupPage extends Component {
                   data-test-setup-login-trouble
                 >
                   <p>{{this.pressedCheck.refused}}</p>
-                  <p>Run
-                    <code>gh auth login</code>
-                    in a terminal, then check again.</p>
                   <button
                     type="button"
                     class="btn"

@@ -84,6 +84,8 @@ class Git(Protocol):
 
     def _unmatched(self, worktree: str, upstream: str, head: str) -> tuple[str, ...] | None: ...
 
+    def _origin_dropped(self, worktree: str, origin: str, head: str) -> bool: ...
+
     def _branch_head(self, path: str | None, branch: str) -> str | None: ...
 
     def _progress_of(self, path: str | None, base_sha: str | None) -> str | None: ...
@@ -133,7 +135,9 @@ def _fork_refusal(git: Git, pr: Pr, path: str) -> str | None:
 
 def _caught_up_with_origin(git: Git, path: str, outcome: str) -> str | Diverged | None:
     origin, head = git._origin_head(path), git._head_sha(path)
-    if origin is None or head is None or git._descends(path, origin, head):
+    if origin is None or head is None:
+        return None
+    if git._descends(path, origin, head) and not git._origin_dropped(path, origin, head):
         return None
     if not git._descends(path, head, origin):
         unmatched = git._unmatched(path, origin, head)

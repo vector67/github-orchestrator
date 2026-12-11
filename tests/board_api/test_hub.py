@@ -1,3 +1,4 @@
+import dataclasses
 import logging
 from datetime import datetime, timedelta, timezone
 
@@ -284,6 +285,20 @@ def test_the_list_is_refused_as_failing_with_the_watchers_error_until_a_cycle_su
     assert answer.status_code == 503
     assert answer.json()["errors"][0] == {"status": 503, "code": "watcher-failing",
                                           "detail": "gh auth token failed"}
+
+
+STOPPED = dataclasses.replace(FAILING, alive=False, last_error=None)
+
+
+@pytest.mark.parametrize("stopped", [STOPPED, dataclasses.replace(FAILING, alive=False)])
+def test_the_list_is_refused_as_not_running_while_no_watcher_holds_its_lock(stopped):
+    web = served_hub(pulse=Pulse(stopped), told=FakeTold())
+
+    answer = web.get("/api/pull-requests")
+
+    assert answer.status_code == 503
+    assert answer.json()["errors"][0]["code"] == "watcher-not-running"
+    assert answer.headers["Retry-After"] == "1"
 
 
 @pytest.mark.parametrize("state", [HubState.SETUP, HubState.BROKEN])

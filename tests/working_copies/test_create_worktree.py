@@ -160,6 +160,46 @@ def test_a_pr_whose_branch_is_gone_from_the_remote_is_cut_from_its_pull_head(mer
     assert (created / "f").read_text() == "merged"
 
 
+def _head(cwd, ref="HEAD"):
+    return subprocess.run(["git", "-C", str(cwd), "rev-parse", ref], check=True,
+                          capture_output=True, text=True).stdout.strip()
+
+
+def _push_pr_work(root):
+    seed = root / "seed"
+    _git(seed, "checkout", "-q", "feature-x")
+    (seed / "f").write_text("pr work")
+    _git(seed, "commit", "-q", "-am", "pr work")
+    _git(seed, "push", "-q", "origin", "feature-x")
+    return _head(seed)
+
+
+def test_a_local_branch_behind_the_pr_does_not_become_its_worktree(repo, settings, tmp_path):
+    pushed = _push_pr_work(tmp_path)
+
+    created = _create(settings, repo, "feature-x")
+
+    assert _head(created) == pushed
+    assert branch_at(created) == "feature-x"
+
+
+def test_unpushed_work_on_a_stale_local_branch_is_kept_on_its_own_branch(
+    repo, settings, tmp_path,
+):
+    pushed = _push_pr_work(tmp_path)
+    _git(repo, "checkout", "-q", "feature-x")
+    (repo / "g").write_text("mine")
+    _git(repo, "add", "g")
+    _git(repo, "commit", "-q", "-m", "unpushed")
+    unpushed = _head(repo)
+    _git(repo, "checkout", "-q", "main")
+
+    created = _create(settings, repo, "feature-x")
+
+    assert _head(created) == pushed
+    assert _head(repo, f"feature-x-unpushed-{unpushed[:12]}") == unpushed
+
+
 def test_the_new_worktree_command_initialises_the_worktree_it_just_cut(repo, settings):
     created = _create(settings, repo, "feature-x", command=(
         'printf %s "$GITHUB_ORCHESTRATOR_SOURCE_REPO" > initialised'))
@@ -234,7 +274,8 @@ def test_the_names_from_github_reach_worktree_add_after_its_options_end(
     created = _create(settings, repo, "feature-x")
 
     added = next(argv for argv, _ in ran if argv[3:5] == ["worktree", "add"])
-    assert added[5:] == ["--end-of-options", str(created), "feature-x"]
+    assert added[5:] == ["-B", "feature-x", "--end-of-options", str(created),
+                         "refs/remotes/origin/feature-x"]
     assert branch_at(created) == "feature-x"
 
 

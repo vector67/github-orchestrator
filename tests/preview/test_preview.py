@@ -299,6 +299,18 @@ def test_the_preview_settles_an_operation_the_board_queues(tmp_path):
     assert operation["state"] == "applied"
 
 
+def test_an_accept_on_the_preview_lands_without_an_agent(tmp_path):
+    conversations, web, board = served_preview(tmp_path)
+    tag = web.get(f"{board}/conversations/PRRT_ready").json()["etag"]
+    web.post(f"{board}/conversations/PRRT_ready/operations:approve",
+             headers={"If-Match": tag}, json={})
+
+    for _ in range(3):
+        preview.settle(conversations)
+
+    assert web.get(f"{board}/conversations/PRRT_ready").json()["state"] == "done"
+
+
 @pytest.mark.parametrize("reviewer", [False, True])
 def test_settling_leaves_every_seeded_thread_where_the_preview_put_it(tmp_path, reviewer):
     conversations, web, board = served_preview(tmp_path, reviewer)
@@ -332,6 +344,19 @@ def test_the_preview_says_the_reply_failure_it_logs_while_seeding_is_seeded(tmp_
                   if message.startswith("PostReply failed"))
     assert "seeded" in messages[failed - 1]
     assert "PRRT_reply_refused" in messages[failed - 1]
+
+
+def test_the_preview_says_the_cut_failures_it_logs_while_seeding_are_seeded(tmp_path, caplog):
+    served_preview(tmp_path)
+
+    messages = [record.getMessage() for record in caplog.records]
+    first_cuts = [index for index, message in enumerate(messages)
+                  if message.startswith("cut 1 of ")]
+    assert len(first_cuts) == 3
+    for index, card in zip(first_cuts, (preview.CUT_FAILED, preview.CUT_INVESTIGATING,
+                                        preview.CUT_INVESTIGATED), strict=True):
+        assert messages[index - 1].startswith("seeded:")
+        assert card.key in messages[index - 1]
 
 
 @pytest.mark.no_replay

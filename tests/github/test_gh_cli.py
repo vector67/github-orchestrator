@@ -386,6 +386,32 @@ def test_a_body_holding_bracket_newline_bracket_is_not_split_into_pages():
     assert [listed.comment.body for listed in sent.comments] == [body]
 
 
+def test_a_review_github_refuses_partway_into_a_pending_review_leaves_that_review_as_it_found_it():
+    world = _world()
+    pending = world.start_pending_review(a_pr(7, REPO), [
+        (Location("a.py", 1, Side.AFTER), "drafted on github")])
+    gh = ScriptedGh(world)
+
+    def outside_the_diff_refused(request):
+        if request.variables["line"] == 900:
+            return {"data": {"addPullRequestReviewThread": None}, "errors": [
+                {"message": "Pull request review thread line must be part of the diff"}]}
+        return gh.world_answers(request)
+
+    gh.always("graphql addPullRequestReviewThread(", outside_the_diff_refused)
+    github = real_github(gh=gh)
+    comments = [(Location("a.py", 3, Side.AFTER), "first"),
+                (Location("a.py", 900, Side.AFTER), "second")]
+
+    for _ in range(2):
+        with pytest.raises(GhError):
+            github.post_review(a_pr(7, REPO), "a" * 40, Verdict.COMMENT, None, comments)
+
+    assert [one.comment.body for one in world.review_comments(a_pr(7, REPO), pending)] == [
+        "drafted on github"]
+    assert [t.comments[0].body for t in world.threads(a_pr(7, REPO))] == ["drafted on github"]
+
+
 def test_a_conflicting_pr_is_not_mergeable_and_dirty():
     state = _state(_pull(mergeable="CONFLICTING", mergeStateStatus="DIRTY"))
 

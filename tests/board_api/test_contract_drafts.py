@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import pytest
@@ -90,6 +91,18 @@ def test_a_draft_needs_something_in_it(board):
 
     assert answer.status_code == 400
     assert answer.json()["errors"][0]["code"] == "malformed-request"
+
+
+def test_a_draft_whose_path_holds_a_lone_surrogate_is_refused(board):
+    client = client_of(board)
+
+    answer = client.post("/api/operations:create-draft",
+                         headers={"Content-Type": "application/json"},
+                         content=json.dumps({"body": "fine", "path": "src/\ud800.py", "line": 1}))
+
+    assert answer.status_code == 400
+    assert answer.json()["errors"][0]["code"] == "malformed-request"
+    assert client.get("/api/conversations").json()["conversations"] == []
 
 
 def test_an_edit_replaces_the_body_and_the_anchor_and_edits_collapse(board):

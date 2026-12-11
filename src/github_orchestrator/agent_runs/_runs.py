@@ -164,6 +164,7 @@ class AgentRun:
         self._end_recorded = False
         self._in_flight = in_flight
         self._interrupted = False
+        self._withdrawn = False
         if in_flight is not None:
             try:
                 in_flight.parent.mkdir(parents=True, exist_ok=True)
@@ -193,7 +194,7 @@ class AgentRun:
                 log.warning("agent_run %s: could not clear %s: %s",
                             self.pr, self._in_flight, exc)
         entry = ledger_entry(self.pr, self.event_type, self.elapsed(),
-                             self.proc.returncode, self._outcome)
+                             self.proc.returncode, self._outcome, self._withdrawn)
         try:
             self.runs_log.parent.mkdir(parents=True, exist_ok=True)
             with self.runs_log.open("a") as f:
@@ -290,6 +291,10 @@ class AgentRun:
         self._interrupted = not self._end_recorded
         self.terminate()
 
+    def withdraw(self) -> None:
+        self._withdrawn = not self._end_recorded
+        self.terminate()
+
     def terminate(self) -> None:
         try:
             try:
@@ -379,9 +384,9 @@ class AgentRuns:
 
             def _write_prompt() -> None:
                 try:
-                    stdin.write(prompt.encode("utf-8"))
+                    stdin.write(prompt.encode("utf-8", "replace"))
                     stdin.close()
-                except (BrokenPipeError, OSError) as exc:
+                except OSError as exc:
                     log.warning("agent_run %s: stdin write failed: %s", pr, exc)
             threading.Thread(target=_write_prompt, daemon=True).start()
 

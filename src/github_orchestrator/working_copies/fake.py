@@ -125,6 +125,7 @@ class FakeWorkingCopies:
         self.commits: dict[str, FakeCommit] = {}
         self.origin: dict[str, str] = {}
         self.fetched: dict[str, str] = {}
+        self.fetched_before: dict[str, str] = {}
         self.fetched_at: float | None = None
         self.branches: dict[str, str] = {}
         self.checkouts: dict[str, FakeCheckout] = {}
@@ -295,7 +296,12 @@ class FakeWorkingCopies:
                 f"git fetch origin {branch} in {worktree} failed: "
                 f"fatal: couldn't find remote ref {branch}"
             )
-        self.fetched[branch] = self.origin[branch]
+        self._track(branch, self.origin[branch])
+
+    def _track(self, branch: str, sha: str) -> None:
+        if branch in self.fetched and self.fetched[branch] != sha:
+            self.fetched_before[branch] = self.fetched[branch]
+        self.fetched[branch] = sha
 
     def _fetch_base(self, base_branch: str | None) -> None:
         if base_branch in self.origin:
@@ -369,7 +375,7 @@ class FakeWorkingCopies:
 
     def _fetch_pr_branch(self, pr: Pr, branch: str, base_branch: str | None) -> None:
         if branch in self.origin:
-            self.fetched[branch] = self.origin[branch]
+            self._track(branch, self.origin[branch])
         else:
             self.fetched.pop(branch, None)
             self.notifications.fetch_failed(pr, branch)
@@ -584,7 +590,7 @@ class FakeWorkingCopies:
         if checkout is None or checkout.branch is None:
             return "fatal: You are not currently on a branch."
         self.origin[checkout.branch] = self.branches[checkout.branch]
-        self.fetched[checkout.branch] = self.branches[checkout.branch]
+        self._track(checkout.branch, self.branches[checkout.branch])
         return None
 
     def _reset(self, worktree: str, sha: str) -> str | None:
@@ -653,6 +659,12 @@ class FakeWorkingCopies:
         theirs = {self._patch(sha) for sha in self._range(head, upstream)}
         return tuple(sha for sha in self._range(upstream, head)
                      if self._patch(sha) not in theirs)
+
+    def _origin_dropped(self, worktree: str, origin: str, head: str) -> bool:
+        branch = self.branch_at(worktree)
+        before = None if branch is None else self.fetched_before.get(branch)
+        return before is not None and any(
+            sha in self._ancestors(head) for sha in self._range(origin, before))
 
     def _patch(self, sha: str) -> frozenset[tuple[str, str | None, str | None]]:
         commit = self.commits[sha]

@@ -610,7 +610,8 @@ class _World:
         except GhError as error:
             return _graphql_failure(error)
         return {"data": {"addPullRequestReviewThread": {
-            "thread": {"id": f"PRRT_{added.id}"}}}}
+            "thread": {"id": f"PRRT_{added.id}",
+                       "comments": {"nodes": [{"databaseId": added.id}]}}}}}
 
     def _pending_review(self, variables: dict[str, Any]) -> Any:
         record = self._pull_of(variables)
