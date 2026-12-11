@@ -73,6 +73,9 @@ class ErrorCode(StrEnum):
     WATCHER_FAILING is the hub serving while no cycle has succeeded and the
     last one failed; the detail is the watcher's last error.
 
+    WATCHER_NOT_RUNNING is the hub serving while no watcher process holds
+    the watcher's lock, so no cycle is coming until one is started.
+
     NOT_WATCHING is the hub serving in setup or broken state, so the watcher
     polls nothing; the detail is what is wrong with the config.
 
@@ -212,6 +215,7 @@ class ErrorCode(StrEnum):
     FOREIGN_ORIGIN = "foreign-origin"
     WATCHER_STARTING = "watcher-starting"
     WATCHER_FAILING = "watcher-failing"
+    WATCHER_NOT_RUNNING = "watcher-not-running"
     NOT_WATCHING = "not-watching"
     WAITING_TO_MIGRATE = "waiting-to-migrate"
     NOT_FROZEN = "not-frozen"
@@ -393,8 +397,7 @@ class PersonList(RootModel[list[Person]]):
 
 class WatcherHealth(BaseModel):
     """How the watcher's polling is going, as its heartbeat and its record of
-    failed cycles say. The hub runs in the watcher's own process, so a hub that
-    answers has a watcher running."""
+    failed cycles say."""
 
     polled_at: str | None = Field(
         description="When the last good poll ended. Null before the first.")
@@ -423,7 +426,9 @@ class WatcherHealth(BaseModel):
                     "said rather than the repos and account the error names, for the "
                     "board to word what to do about it: `network` for one that clears "
                     "on its own, `rate-limit` for GitHub limiting the account until the "
-                    "limit resets, `login` for GitHub turning down the account's login, "
+                    "limit resets, `no-token` for gh on this machine holding no token for the "
+                    "account, so GitHub was never asked, `login` for GitHub turning down "
+                    "the account's token, "
                     "`access` for a repo the account cannot see, `gh-missing` for a gh "
                     "the watcher cannot run, `disk` for a full disk and `unknown` for "
                     "anything else. Null while cycles succeed.")

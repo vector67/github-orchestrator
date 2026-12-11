@@ -322,6 +322,7 @@ class Cause(StrEnum):
 class Fault(StrEnum):
     NETWORK = "network"
     RATE_LIMIT = "rate-limit"
+    NO_TOKEN = "no-token"
     LOGIN = "login"
     ACCESS = "access"
     GH_MISSING = "gh-missing"

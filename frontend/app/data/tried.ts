@@ -118,6 +118,9 @@ const SAID: Record<Code, Said> = {
   'watcher-starting':
     'The watcher has not finished its first look yet; try again in a moment.',
   'watcher-failing': plainly('The watcher is failing'),
+  'watcher-not-running':
+    'The watcher is not running. Run github-orchestrator restart in a ' +
+    'terminal to start it again.',
   'not-watching': beside('The board watches nothing until its config is fixed'),
   'waiting-to-migrate':
     'Terminal sessions are open in folders the board needs to move; close ' +

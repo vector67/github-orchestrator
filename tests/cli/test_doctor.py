@@ -454,6 +454,19 @@ def test_a_watcher_fault_to_fix_gives_what_to_do_about_it(machine, run_cli):
         "FAIL", "GitHub turned down the login for octocat. Run `gh auth login` as octocat.")
 
 
+def test_a_watcher_without_a_gh_token_says_to_log_in_on_this_machine(machine, run_cli):
+    _beat(machine, 600)
+    machine.settings().watcher_failures.write_text(json.dumps(
+        {"consecutive": 3, "last_error": "no oauth token found", "fault": "no-token"}))
+    with _watcher_lock(machine):
+        ran = run_cli("doctor")
+
+    failing = _finding(ran.out, "no oauth token found")
+    assert (failing.level, failing.fix) == (
+        "FAIL", "gh on this machine holds no token for octocat, so the watcher cannot reach "
+                "GitHub. Run `gh auth login` in a terminal and log in as octocat.")
+
+
 def test_a_watcher_that_cannot_reach_github_is_a_warning_that_clears_itself(machine, run_cli):
     _beat(machine, 600)
     machine.settings().watcher_failures.write_text(

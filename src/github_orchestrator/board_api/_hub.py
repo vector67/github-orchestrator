@@ -137,7 +137,8 @@ WATCHER_STARTING = {
     "description": "No list yet. `watcher-starting`: the watcher has not finished its "
                    "first cycle, so the hub does not know yet which pull requests it "
                    "holds. `watcher-failing`: no cycle has succeeded and the last one "
-                   "failed, with its error as the detail. `not-watching`: the hub is in "
+                   "failed, with its error as the detail. `watcher-not-running`: no "
+                   "watcher process is running, so no cycle is coming. `not-watching`: the hub is in "
                    "setup or broken state and polls nothing, with what is wrong with "
                    "the config as the detail. Ask again after `Retry-After` seconds.",
     "headers": {"Retry-After": {"schema": {"type": "integer"}}},
@@ -176,7 +177,11 @@ def _unheld(desk: Desk) -> Refusal:
     if state is not None and state is not HubState.WATCHING:
         return Refusal(503, ErrorCode.NOT_WATCHING,
                        desk.problem() or f"the hub is in {state} state", headers=again)
-    failed = desk.pulse.health().last_error
+    health = desk.pulse.health()
+    if not health.alive:
+        return Refusal(503, ErrorCode.WATCHER_NOT_RUNNING, "the watcher is not running",
+                       headers=again)
+    failed = health.last_error
     if failed is not None:
         return Refusal(503, ErrorCode.WATCHER_FAILING, failed, headers=again)
     return Refusal(503, ErrorCode.WATCHER_STARTING,

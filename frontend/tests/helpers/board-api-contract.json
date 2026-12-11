@@ -5072,6 +5072,7 @@
     "foreign-origin",
     "watcher-starting",
     "watcher-failing",
+    "watcher-not-running",
     "not-watching",
     "waiting-to-migrate",
     "not-frozen",
@@ -5148,6 +5149,7 @@
    "enum": [
     "network",
     "rate-limit",
+    "no-token",
     "login",
     "access",
     "gh-missing",

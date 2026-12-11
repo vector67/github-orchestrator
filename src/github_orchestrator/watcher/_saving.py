@@ -92,6 +92,10 @@ class CycleSaving:
         account = self._config.gh_account
         where = self._config.config_location
         match fault:
+            case Fault.NO_TOKEN:
+                return (f"gh on this machine holds no token for {account}, so the watcher "
+                        f"cannot reach GitHub. Run `gh auth login` in a terminal and log in "
+                        f"as {account}.")
             case Fault.LOGIN:
                 return (f"GitHub turned down the login for {account}. "
                         f"Run `gh auth login` as {account}.")

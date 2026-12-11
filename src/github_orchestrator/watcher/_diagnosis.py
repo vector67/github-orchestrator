@@ -9,7 +9,8 @@ _SIGNS = (
         r"gh: command not found|command not found: gh|gh is not on PATH"
         r"|No such file or directory: 'gh'", re.IGNORECASE)),
     (Fault.DISK, re.compile(r"Errno 28|no space left on device", re.IGNORECASE)),
-    (Fault.LOGIN, re.compile(r"HTTP 401|bad credentials|no oauth token", re.IGNORECASE)),
+    (Fault.NO_TOKEN, re.compile(r"no oauth token", re.IGNORECASE)),
+    (Fault.LOGIN, re.compile(r"HTTP 401|bad credentials", re.IGNORECASE)),
     (Fault.RATE_LIMIT, re.compile(r"rate limit|HTTP 429|submitted too quickly", re.IGNORECASE)),
     (Fault.ACCESS, re.compile(
         r"HTTP 40[34]|could not resolve to a repository|do not have permission",
