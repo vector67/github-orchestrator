@@ -179484,7 +179484,7 @@
      ],
      "fs": {
       "calls": {
-       "text": "run mypy\nrun pytest tests/test_layering.py -q -p no:randomly --tb=line -rN\nrun ruff check src tests plugins .claude/skills\n"
+       "text": "run mypy\nrun ruff check src tests plugins .claude/skills\nrun pytest tests/test_layering.py -q -p no:randomly --tb=line -rN\n"
       }
      },
      "returncode": 2,
