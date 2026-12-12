@@ -949,6 +949,7 @@ class AgentRunsWiring(Wiring):
     runs_log: Path
     clamp: tuple[str, ...]
     jira_tickets: bool
+    tracker_project: str | None
 
 
 @wires(AgentRunsWiring)
@@ -973,7 +974,8 @@ class AgentRunsProvider(Provider):
                                pytest_workers=wiring.pytest_workers,
                                transcripts_dir=wiring.transcripts_dir,
                                runs_log=wiring.runs_log, clamp=wiring.clamp, trust=trust,
-                               jira_tickets=wiring.jira_tickets)
+                               jira_tickets=wiring.jira_tickets,
+                               tracker_project=wiring.tracker_project)
 
     @provide
     def history(self, runs: AgentRuns) -> History:
@@ -1581,6 +1583,7 @@ def manager_config(settings: Settings, managed: ManagedPr) -> ManagerConfig:
         agent_name=config.agent.display_name,
         refresh_interval=config.dashboard_refresh_interval,
         undismiss_command=undismiss_line(managed.pr),
+        tracker_project=config.tracker_project or None,
     )
 
 
@@ -1967,6 +1970,7 @@ def make_container(env: Mapping[str, str], home: Path,
             runs_log=settings.runs_log,
             clamp=clamp,
             jira_tickets=settings.config.tracker is Tracker.JIRA,
+            tracker_project=settings.config.tracker_project or None,
         ),
         conversation_wiring(settings),
         watcher_wiring(settings, home, github_token=env.get("GITHUB_ORCHESTRATOR_GITHUB_TOKEN"),

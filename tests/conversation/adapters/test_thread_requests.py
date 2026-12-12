@@ -228,6 +228,15 @@ def test_a_thread_asks_for_its_fix_with_the_tracker_and_the_branch_s_ticket(sett
     assert (fix.tracker, fix.tracker_project, fix.branch_ticket) == ("jira", "PROJ", "PROJ-21")
 
 
+def test_a_thread_names_the_ticket_of_the_tracker_project_over_another_key(settings):
+    here, threads = _heard(_tracking(settings, tracker=Tracker.JIRA, tracker_project="PROJ"))
+    here.polled(title="[OPS-3] Move the exporter", branch="PROJ-21-move-exporter")
+
+    fix = _started(here, threads).fix
+
+    assert fix.branch_ticket == "PROJ-21"
+
+
 def test_a_thread_asks_for_its_fix_naming_the_pr_s_branch_and_the_branch_it_merges_into(
         settings):
     here, threads = _heard(settings)

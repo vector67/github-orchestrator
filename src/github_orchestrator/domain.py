@@ -67,15 +67,25 @@ def fork_pr_number(branch: str) -> int | None:
     return int(number) if number != branch and number.isdecimal() else None
 
 
-_JIRA_KEY = re.compile(r"(?<![A-Za-z0-9_])[A-Z][A-Z0-9_]+-[0-9]+(?![A-Za-z0-9_]|\.[0-9])")
+_ANY_PROJECT = r"[A-Z][A-Z0-9_]+"
+_STANDS_AFTER = r"(?<![A-Za-z0-9_])"
+_STANDS_BEFORE = r"(?![A-Za-z0-9_]|\.[0-9])"
+_JIRA_KEY = re.compile(_STANDS_AFTER + _ANY_PROJECT + r"-[0-9]+" + _STANDS_BEFORE)
+_LEADING_KEY = re.compile(r"\s*(?:\[(" + _ANY_PROJECT + r"-[0-9]+)\]|(" + _ANY_PROJECT + r"-[0-9]+):)")
 
 
-def ticket_key(title: str | None, branch: str | None) -> str | None:
-    for text in (title, branch):
-        found = _JIRA_KEY.search(text or "")
-        if found:
-            return found.group(0)
-    return None
+def ticket_key(title: str | None, branch: str | None, project: str | None) -> str | None:
+    if project:
+        ours = re.compile(_STANDS_AFTER + re.escape(project) + r"-[0-9]+" + _STANDS_BEFORE)
+        for text in (title, branch):
+            found = ours.search(text or "")
+            if found:
+                return found.group(0)
+    leading = _LEADING_KEY.match(title or "")
+    if leading:
+        return leading.group(1) or leading.group(2)
+    found = _JIRA_KEY.search(branch or "")
+    return found.group(0) if found else None
 
 
 @dataclass(frozen=True)
