@@ -109,8 +109,9 @@ def reply(args):
         subprocess.run(["git", "clone", "-q", str(ORIGIN), args[3]], check=True)
         return ""
     if args[:2] == ["search", "prs"]:
-        mine = any(arg.startswith("--author") for arg in args)
-        return json.dumps([{"number": NUMBER, "repository": {"nameWithOwner": REPO}}] if mine else [])
+        mine = any(arg.startswith("--author") or arg == "author:@me" for arg in args)
+        found = {"number": NUMBER, "repository": {"nameWithOwner": REPO}, "author": {"login": ACCOUNT}}
+        return json.dumps([found] if mine else [])
     if args[:2] == ["api", "graphql"]:
         return json.dumps(graphql(args))
     if args[:1] == ["api"]:
