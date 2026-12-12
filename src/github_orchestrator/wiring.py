@@ -1625,6 +1625,7 @@ def watcher_config(settings: Settings, home: Path, github_token: str | None,
         check_for_updates=config.check_for_updates,
         github_token=github_token,
         releases_address=releases_address,
+        instance=instance_name(settings.config_path, home),
     )
 
 

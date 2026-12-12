@@ -26,3 +26,4 @@ class WatcherConfig:
     check_for_updates: bool
     github_token: str | None
     releases_address: str
+    instance: str | None

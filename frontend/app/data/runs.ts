@@ -62,6 +62,13 @@ export function theWatcherRetrying(watcher: WatcherHealth): string {
     : RETRYING;
 }
 
+export function restartCommandOf(watcher: WatcherHealth | null): string {
+  const instance = watcher?.instance;
+  return instance
+    ? `github-orchestrator restart --instance ${instance}`
+    : 'github-orchestrator restart';
+}
+
 export function fixOf(watcher: WatcherHealth): string | null {
   const { account, config_path: config, hidden_repo: hidden } = watcher;
   switch (watcher.last_error_fault) {

@@ -19,6 +19,7 @@ class HealthFiles:
         self._names = names_in(config)
         self._account = config.gh_account
         self._config_path = config.config_location
+        self._instance = config.instance
         self._clock = clock
 
     def health(self) -> Health:
@@ -38,6 +39,7 @@ class HealthFiles:
             hidden_repo=_repo(failures.hidden_repo) if fault is Fault.ACCESS else None,
             account=self._account,
             config_path=self._config_path,
+            instance=self._instance,
         )
 
     def _fault(self, failures: WatcherFailures) -> Fault | None:

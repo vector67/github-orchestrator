@@ -1,7 +1,11 @@
 import { module, test } from 'qunit';
 import { setupApplicationTest } from 'frontend/tests/helpers';
 import { visit } from '@ember/test-helpers';
-import { setupFakeBoard, thread } from 'frontend/tests/helpers/fake-board';
+import {
+  runLedger,
+  setupFakeBoard,
+  thread,
+} from 'frontend/tests/helpers/fake-board';
 import { setupFakeClock } from 'frontend/tests/helpers/fake-clock';
 
 const LIST = 5000;
@@ -177,6 +181,24 @@ module('Acceptance | not found', function (hooks) {
 
     assert.dom('[data-test-pr-unheld="watcher-not-running"]').doesNotExist();
     assert.dom('[data-test-tab]').exists({ count: 5 });
+  });
+
+  test('a pull request of a named instance whose watcher is not running names the instance in the restart command', async function (assert) {
+    board().ledger = runLedger({
+      watcher: { running: false, instance: 'work' },
+    });
+    board().unheld = {
+      code: 'watcher-not-running',
+      detail: 'the watcher is not running',
+    };
+
+    await visit('/pr/o/r/7/summary');
+
+    assert
+      .dom('[data-test-pr-unheld="watcher-not-running"]')
+      .includesText(
+        'Run `github-orchestrator restart --instance work` in a terminal',
+      );
   });
 
   test('a pull request page waiting on the watcher’s first cycle opens its tabs once the cycle ends', async function (assert) {

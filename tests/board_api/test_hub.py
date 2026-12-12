@@ -190,7 +190,8 @@ def test_health_says_this_is_the_hub_and_where_it_is():
                     "last_error": None, "mentions_error": None,
                     "last_error_cause": None, "mentions_error_cause": None,
                     "last_error_fault": None, "mentions_error_fault": None,
-                    "hidden_repo": None, "account": "", "config_path": "", "running": True},
+                    "hidden_repo": None, "account": "", "config_path": "", "running": True,
+                    "instance": None},
         "newest_release": None}
 
 

@@ -445,6 +445,9 @@ class WatcherHealth(BaseModel):
     running: bool = Field(
         description="Whether a watcher process holds the watcher's lock. False while "
                     "none runs, so no poll is coming until one is started.")
+    instance: str | None = Field(
+        description="The instance the watcher runs as, for a command the board words to "
+                    "name with `--instance`. Null for the default instance.")
 
 
 class NewestRelease(BaseModel):

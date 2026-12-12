@@ -535,6 +535,9 @@ class Pulse(Protocol):
     def config_path(self) -> str: ...
 
     @property
+    def instance(self) -> str | None: ...
+
+    @property
     def overdue(self) -> bool: ...
 
     @property

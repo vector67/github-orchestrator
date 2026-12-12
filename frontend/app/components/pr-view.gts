@@ -358,7 +358,7 @@ export default class PrView extends Component<PrViewSignature> {
       {{else if this.notRunning}}
         <section id="pr-starting" data-test-pr-unheld="watcher-not-running">
           <h1>The watcher is not running</h1>
-          <p>Run `github-orchestrator restart` in a terminal to start it again.
+          <p>Run `{{this.hub.restartCommand}}` in a terminal to start it again.
             This page loads
             {{this.repo}}#{{@pr.number}}
             once it runs.</p>

@@ -10576,6 +10576,16 @@
       }
      ]
     },
+    "instance": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
     "last_error": {
      "anyOf": [
       {
@@ -10676,7 +10686,8 @@
     "hidden_repo",
     "account",
     "config_path",
-    "running"
+    "running",
+    "instance"
    ],
    "type": "object"
   },

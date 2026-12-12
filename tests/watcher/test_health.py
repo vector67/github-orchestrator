@@ -1,3 +1,4 @@
+import dataclasses
 import fcntl
 import json
 import logging
@@ -12,7 +13,7 @@ from github_orchestrator.domain import Fault, Repo
 from github_orchestrator.github.fake import FakeGitHub
 from github_orchestrator.notifications import Runs
 from github_orchestrator.settings.fake import RepoEntry, fake_settings
-from github_orchestrator.watcher import Health, Watcher
+from github_orchestrator.watcher import Health, Watcher, WatcherHealth
 from tests.builders import a_pr
 from tests.watcher.support import (
     NOW,
@@ -470,3 +471,16 @@ def test_the_health_names_the_account_and_the_config_a_fix_is_worded_from(settin
 
     assert (reported.account, reported.config_path) == (
         settings.config.gh_account, str(settings.config_path))
+
+
+def test_the_health_names_no_instance_for_the_default_one(settings):
+    assert health(settings).instance is None
+
+
+def test_the_health_names_the_instance_its_config_belongs_to(settings, tmp_path):
+    named = dataclasses.replace(
+        settings, config_path=tmp_path / ".config" / "github-orchestrator" / "work.toml")
+
+    reported = watcher_container(named, home=tmp_path).get(WatcherHealth).health()
+
+    assert reported.instance == "work"
