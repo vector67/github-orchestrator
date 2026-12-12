@@ -1,3 +1,4 @@
+import re
 from collections.abc import Sequence
 
 from github_orchestrator.conversation._application.ports import (
@@ -45,6 +46,8 @@ _KIND_WORDS = {
 }
 
 _KINDS = {word: kind for kind, word in _KIND_WORDS.items()}
+
+_PR_URL = re.compile(r"https://github\.com/(?P<owner>[^/\s]+)/(?P<name>[^/\s]+)/pull/(?P<number>\d+)")
 
 _STATES = {
     GitHubReviewState.APPROVED: ReviewState.APPROVED,
@@ -247,7 +250,8 @@ class GitHubThreads:
         return self._github.too_long(text)
 
     def set_draft(self, url: str, draft: bool) -> str | None:
-        number = url.rstrip("/").rsplit("/", 1)[-1]
-        if not number.isdigit():
-            return f"{url} names no pull request number"
-        return self._prs.set_draft(Pr(self._pr.repo, int(number)), draft)
+        found = _PR_URL.fullmatch(url.strip().rstrip("/"))
+        if found is None:
+            return f"{url} is not a GitHub pull request link"
+        repo = Repo(found["owner"], found["name"])
+        return self._prs.set_draft(Pr(repo, int(found["number"])), draft)

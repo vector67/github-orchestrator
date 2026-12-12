@@ -1,5 +1,6 @@
 import json
 import logging
+import subprocess
 from collections import Counter
 from collections.abc import Sequence
 from typing import Any
@@ -316,7 +317,7 @@ def pr_state(gh: Gh, account: str, pr: Pr) -> PullRequestState:
 def head_branch(gh: Gh, pr: Pr) -> str | None:
     try:
         answer = gh.api(f"/repos/{pr.repo}/pulls/{pr.number}")
-    except GhError as e:
+    except (GhError, subprocess.TimeoutExpired) as e:
         log.warning("could not read the head branch of %s: %s", pr, e)
         return None
     head = answer.get("head") or {}

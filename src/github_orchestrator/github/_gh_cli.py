@@ -174,7 +174,7 @@ class Gh:
                         f"graphql variable {key!r} starts with '@' which gh "
                         f"interprets as a file path; refusing to pass {value_str!r}"
                     )
-                cmd += ["-F", f"{key}={value_str}"]
+                cmd += ["-f" if isinstance(value, str) else "-F", f"{key}={value_str}"]
         cmd += ["-f", f"query={query}"]
 
         vars_str = ", ".join(f"{k}={v}" for k, v in (variables or {}).items())
