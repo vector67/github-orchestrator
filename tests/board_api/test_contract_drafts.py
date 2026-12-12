@@ -105,6 +105,18 @@ def test_a_draft_whose_path_holds_a_lone_surrogate_is_refused(board):
     assert client.get("/api/conversations").json()["conversations"] == []
 
 
+@pytest.mark.parametrize("draft", [{"body": "fine\u0000then", "path": "src/a.py", "line": 1},
+                                   {"body": "fine", "path": "src/a\u0000.py", "line": 1}])
+def test_a_draft_holding_a_nul_byte_is_refused(board, draft):
+    client = client_of(board)
+
+    answer = client.post("/api/operations:create-draft", json=draft)
+
+    assert answer.status_code == 400
+    assert answer.json()["errors"][0]["code"] == "malformed-request"
+    assert client.get("/api/conversations").json()["conversations"] == []
+
+
 def test_an_edit_replaces_the_body_and_the_anchor_and_edits_collapse(board):
     client = client_of(board)
     key = _key_of(_drafted(client))

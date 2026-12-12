@@ -967,6 +967,7 @@ def assign_reviewers(board: Serving, asked: AssignReviewersRequest) -> Response:
     reviewer into the description, or puts GitHub's refusal in the status's
     notice.
     """
+    encodable(*asked.reviewers, asked.detailed)
     return _handed_over(board, board.manager.assign_reviewers(asked.reviewers, asked.detailed))
 
 
@@ -979,6 +980,7 @@ def assign_reviewers_when_ready(board: Serving, asked: AssignReviewersRequest) -
     longer a draft, however it was marked ready. The dashboard's
     `system.assign_when_ready` shows the pick while it waits.
     """
+    encodable(*asked.reviewers, asked.detailed)
     return _handed_over(board, board.manager.assign_when_ready(asked.reviewers, asked.detailed))
 
 
@@ -992,6 +994,7 @@ def rerequest_review(board: Serving, asked: RerequestReviewRequest) -> Response:
     neither failing nor pending). A reviewer GitHub already lists leaves the
     queue unasked. The dashboard's `system.rerequest_queued` shows the queue.
     """
+    encodable(asked.reviewer)
     return _handed_over(board, board.manager.rerequest_review(asked.reviewer))
 
 
@@ -1014,6 +1017,7 @@ def send_rerequest_now(board: Serving, asked: RerequestReviewRequest) -> Respons
     (or a later poll does not), or puts GitHub's refusal in the status's
     notice and drops them at once.
     """
+    encodable(asked.reviewer)
     return _handed_over(board, board.manager.send_rerequest_now(asked.reviewer))
 
 
@@ -1288,7 +1292,7 @@ def save_description(board: Serving, asked: DescriptionSaveRequest) -> Descripti
     description, and `GET /pull-request` serves what was saved until a poll
     newer than the save reads it.
     """
-    _encodable(asked.title, asked.body, asked.title_started_from, asked.started_from)
+    encodable(asked.title, asked.body, asked.title_started_from, asked.started_from)
     with board.shelf.lock(KEPT_DESCRIPTION):
         edited = board.descriptions.edit_description(
             board.pr, asked.title, asked.body, title_started_from=asked.title_started_from,
@@ -1313,7 +1317,7 @@ def check_description(board: Serving, asked: DescriptionCheckRequest) -> PullReq
     from anywhere but the board's editor. A `body` that is no longer the one
     served checks nothing that is shown.
     """
-    _encodable(asked.body)
+    encodable(asked.body)
     with board.shelf.lock(KEPT_DESCRIPTION):
         dataclasses.replace(DescriptionRecord.kept(board.shelf),
                             checked=digest(asked.body)).keep(board.shelf)
@@ -1397,6 +1401,7 @@ def ask_the_agent(board: Serving, asked: QuestionRequest) -> TerminalSessionList
     first message. Answered with the sessions after it opened, so a new one
     is the one not listed before.
     """
+    encodable(asked.prompt)
     _opened(board.worktree.ask(asked.prompt))
     return _sessions(board)
 
@@ -1448,7 +1453,7 @@ def _denied(denied: Denied) -> Refusal:
     return Refusal(WRITE_REFUSALS.get(code, 409), code, denied.reason)
 
 
-def _encodable(*texts: str | None) -> None:
+def encodable(*texts: str | None) -> None:
     for text in texts:
         try:
             (text or "").encode()
@@ -1456,6 +1461,9 @@ def _encodable(*texts: str | None) -> None:
             raise Refusal(400, ErrorCode.MALFORMED_REQUEST,
                           "the text holds a lone UTF-16 surrogate, which is no "
                           "character GitHub can store") from None
+        if "\0" in (text or ""):
+            raise Refusal(400, ErrorCode.MALFORMED_REQUEST,
+                          "the text holds a NUL character, which no command can be handed")
 
 
 def _ticket_texts(ticket: Ticket | None) -> tuple[str, ...]:
@@ -1467,7 +1475,7 @@ def _brief_texts(pointed: list[PointedLine], include: list[str]) -> tuple[str, .
 
 
 def _within_githubs_limit(board: Board, reply: str | None) -> None:
-    _encodable(reply)
+    encodable(reply)
     why = None if reply is None else board.conversations.too_long(reply)
     if why is not None:
         raise Refusal(413, ErrorCode.BODY_TOO_LONG, f"that reply is too long; {why}")
@@ -1603,7 +1611,7 @@ def approve_thread(key: ThreadKey, board: Serving, if_match: IfMatch,
     branch cut from the fork's code to origin.
     """
     _within_githubs_limit(board, asked.reply)
-    _encodable(asked.message, *_ticket_texts(asked.ticket))
+    encodable(asked.message, *_ticket_texts(asked.ticket))
     conversation = _thread(board, key)
     branch = board.conversations.facts().branch
     if (conversation.fix.split is not None and asked.part in (None, SplitPartName.NEW_PR)
@@ -1636,7 +1644,7 @@ def edit_part(key: ThreadKey, board: Serving, if_match: IfMatch,
     ticket = asked.ticket
     if asked.reply is not None:
         _within_githubs_limit(board, asked.reply)
-    _encodable(*_ticket_texts(ticket))
+    encodable(*_ticket_texts(ticket))
     return _queued(
         board, _thread(board, key), if_match,
         lambda editable: editable.edit_part(
@@ -1660,7 +1668,7 @@ def rework_thread(key: ThreadKey, board: Serving, if_match: IfMatch,
     """Autonomous. The agent runs on its own with the brief and leaves a
     new proposal. To drive it by hand instead, use `:start-session`.
     """
-    _encodable(brief.note, *_brief_texts(brief.pointed, brief.include))
+    encodable(brief.note, *_brief_texts(brief.pointed, brief.include))
     pointed = tuple((line.file, line.line, line.text) for line in brief.pointed)
     include = tuple(brief.include)
     return _queued(
@@ -1685,7 +1693,7 @@ def start_session(key: ThreadKey, board: Serving, if_match: IfMatch,
     built from whatever the session committed. A session that is abandoned
     stays `running` until it is stopped, the same as a run that hangs.
     """
-    _encodable(asked.steer, *_brief_texts(asked.pointed, asked.include))
+    encodable(asked.steer, *_brief_texts(asked.pointed, asked.include))
     return _queued(
         board, _thread(board, key), if_match,
         lambda editable: editable.start_session(
@@ -1805,7 +1813,7 @@ def answer_question(key: ThreadKey, board: Serving, if_match: IfMatch,
     unwatched like any run. Either way it ends in a proposal or a new
     question.
     """
-    _encodable(asked.text)
+    encodable(asked.text)
     return _queued(board, _thread(board, key), if_match,
                    lambda editable: editable.answer(asked.text, visible=asked.visible))
 
@@ -1922,7 +1930,7 @@ def defer_thread(key: ThreadKey, board: Serving, if_match: IfMatch,
     saw it, because the point of the condition is the next push after the
     park.
     """
-    _encodable(asked.note)
+    encodable(asked.note)
     return _queued(
         board, _thread(board, key), if_match,
         lambda editable: editable.place(domain.ConversationState.DEFERRED, until=asked.until,
@@ -2067,6 +2075,7 @@ def reply_to_thread(key: ThreadKey, board: Serving, if_match: IfMatch,
 
 
 def _anchored(asked: DraftBody) -> Location:
+    encodable(asked.path)
     side = side_of(asked.side)
     start_side = None if asked.start_line is None else side_of(asked.start_side or asked.side)
     return Location(path=asked.path, line=asked.line, start_line=asked.start_line,

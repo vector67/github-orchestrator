@@ -260,6 +260,18 @@ def test_a_repo_named_by_a_dot_segment_is_refused_as_malformed(world, path):
     assert answer.json()["errors"][0]["code"] == "malformed-request"
 
 
+@pytest.mark.parametrize("repo", [("acme/widgets", "~/repositories/wid\u0000gets", ""),
+                                  ("acme/widgets", "~/repositories/widgets", "cp .env\u0000 .")])
+def test_a_setup_holding_a_nul_byte_is_refused_as_malformed(world, repo):
+    serve(world)
+
+    answer = world.put(request(repo))
+
+    assert answer.status_code == 400
+    assert answer.json()["errors"][0]["code"] == "malformed-request"
+    assert world.github.cloned == []
+
+
 def test_a_watched_repo_s_clone_is_where_the_config_says(world):
     serve(world, 'gh_account = "octocat"\n\n[[repos]]\nrepo = "acme/widgets"\n'
                  'local_path = "/src/widgets"\n', state=HubState.WATCHING)

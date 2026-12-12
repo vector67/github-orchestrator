@@ -404,6 +404,18 @@ def test_assign_reviewers_is_accepted_and_handed_to_the_manager():
     assert panel.assigned == [(("anna", "bob"), "bob")]
 
 
+@pytest.mark.parametrize("asked", [{"reviewers": ["an\u0000na"], "detailed": None},
+                                   {"reviewers": ["anna"], "detailed": "an\u0000na"}])
+def test_a_reviewer_login_holding_a_nul_byte_is_refused_before_the_manager_hears_it(asked):
+    panel = FakeManagerPanel()
+
+    answer = client_for(manager=panel).post("/api/manager:assign-reviewers", json=asked)
+
+    assert answer.status_code == 400
+    assert answer.json()["errors"][0]["code"] == "malformed-request"
+    assert panel.assigned == []
+
+
 def test_assign_when_ready_is_handed_to_the_manager_and_the_dashboard_shows_the_pick_waiting():
     panel = FakeManagerPanel()
     client = client_for(manager=panel)

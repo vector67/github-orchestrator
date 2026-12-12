@@ -7,7 +7,7 @@ from fastapi import Path as PathParameter
 from fastapi.responses import JSONResponse
 
 from github_orchestrator.board_api import _etag as etag
-from github_orchestrator.board_api._app import PREFIX
+from github_orchestrator.board_api._app import PREFIX, encodable
 from github_orchestrator.board_api._contract import (
     ErrorCode,
     Errors,
@@ -188,6 +188,9 @@ def write_setup(asked: SetupRequest, if_match: IfMatch, desk: Desk) -> Response:
     if if_match != _revision(desk.read()):
         raise Refusal(412, ErrorCode.PRECONDITION_FAILED,
                       f"the config has changed since {if_match} was read")
+    encodable(asked.options.agent_model,
+              *(text for one in asked.repos
+                for text in (one.repo, one.local_path, one.new_worktree_command)))
     taken = desk.write(SetupWrite(
         account=asked.gh_account,
         repos=tuple(Picked(one.repo, one.local_path, one.new_worktree_command)
