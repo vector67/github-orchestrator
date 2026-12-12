@@ -117,7 +117,7 @@ class OperatorCli:
                         self._queues, self._watcher_health, self._terminals, self._service,
                         self._checks, self._config_file, self._config.data_dir, self._server,
                         self._logs.path(Process.SERVER), self._config.hub_url, self._hub_health,
-                        self._migration)
+                        self._migration, self._config.restarting_lock)
 
     def _every_instance(self) -> list[Instance]:
         return [self._this_instance(), *self._others.load()]

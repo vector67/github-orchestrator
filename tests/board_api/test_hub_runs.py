@@ -98,7 +98,7 @@ def test_the_watcher_says_when_it_last_polled_and_when_it_polls_next():
         "mentions_error": None, "last_error_cause": None, "mentions_error_cause": None,
         "last_error_fault": None, "mentions_error_fault": None, "hidden_repo": None,
         "account": "octocat", "config_path": "/home/octocat/config.toml", "running": True,
-        "instance": None}
+        "restarting": False, "instance": None}
 
 
 def test_the_watcher_names_the_instance_it_runs_as():

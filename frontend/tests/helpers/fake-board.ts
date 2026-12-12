@@ -676,6 +676,7 @@ export function runLedger(
       account: 'octocat',
       config_path: '/home/octocat/config.toml',
       running: true,
+      restarting: false,
       instance: null,
       ...over.watcher,
     },

@@ -13,6 +13,7 @@ class HealthFiles:
     def __init__(self, config: WatcherConfig, clock: UtcClock) -> None:
         self._heartbeat = config.heartbeat
         self._lock = config.lock
+        self._restarting_lock = config.restarting_lock
         self._failures = config.failures
         self._mentions_failure = config.mentions_failure
         self._poll_interval = config.poll_interval
@@ -28,7 +29,7 @@ class HealthFiles:
         mentions = read_failures(self._mentions_failure)
         mentions_fault = Fault.CONFIG if mentions.consecutive else None
         return Health(
-            alive=_watcher_lock_held(self._lock) is True,
+            alive=_held(self._lock) is True,
             polled_at=_polled_at(self._heartbeat),
             read_at=self._clock(),
             last_error=failures.last_error if fault else None,
@@ -40,6 +41,7 @@ class HealthFiles:
             account=self._account,
             config_path=self._config_path,
             instance=self._instance,
+            restarting=_held(self._restarting_lock) is True,
         )
 
     def _fault(self, failures: WatcherFailures) -> Fault | None:
@@ -55,7 +57,7 @@ def _repo(named: str | None) -> Repo | None:
         return None
 
 
-def _watcher_lock_held(path: Path) -> bool | None:
+def _held(path: Path) -> bool | None:
     if not path.exists():
         return None
     try:

@@ -1472,6 +1472,7 @@ export interface WatcherHealth {
   account: string;
   config_path: string;
   running: boolean;
+  restarting: boolean;
   instance: string | null;
 }
 

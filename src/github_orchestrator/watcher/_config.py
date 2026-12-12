@@ -15,6 +15,7 @@ class WatcherConfig:
     data_dir: Path
     heartbeat: Path
     lock: Path
+    restarting_lock: Path
     failures: Path
     mentions_failure: Path
     log_file: Path

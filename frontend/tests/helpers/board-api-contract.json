@@ -10669,6 +10669,9 @@
       }
      ]
     },
+    "restarting": {
+     "type": "boolean"
+    },
     "running": {
      "type": "boolean"
     }
@@ -10687,6 +10690,7 @@
     "account",
     "config_path",
     "running",
+    "restarting",
     "instance"
    ],
    "type": "object"

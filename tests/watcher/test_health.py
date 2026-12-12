@@ -473,6 +473,17 @@ def test_the_health_names_the_account_and_the_config_a_fix_is_worded_from(settin
         settings.config.gh_account, str(settings.config_path))
 
 
+def test_the_health_says_a_restart_is_under_way_while_one_holds_the_restarting_lock(settings):
+    assert health(settings).restarting is False
+
+    settings.restarting_lock.write_text("")
+    with open(settings.restarting_lock, "a") as holder:
+        fcntl.flock(holder, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        assert health(settings).restarting is True
+
+    assert health(settings).restarting is False
+
+
 def test_the_health_names_no_instance_for_the_default_one(settings):
     assert health(settings).instance is None
 

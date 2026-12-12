@@ -1505,7 +1505,8 @@ class ContainerInstances:
                         container.get(InstanceChecks), container.get(ConfigFile),
                         container.get(Settings).data_dir, container.get(ServerControl),
                         container.get(Logs).path(Process.SERVER), container.get(CliConfig).hub_url,
-                        container.get(HubHealth), container.get(NameMigration))
+                        container.get(HubHealth), container.get(NameMigration),
+                        container.get(Settings).restarting_lock)
 
 
 @dataclass(frozen=True)
@@ -1547,6 +1548,7 @@ def cli_config(settings: Settings, home: Path, *, platform: str, uid: int,
         data_dir=settings.data_dir,
         config_folder=home / INSTANCES_FOLDER,
         restart_lock=settings.restart_lock,
+        restarting_lock=settings.restarting_lock,
         restarts_held=settings.restarts_held,
         repos=settings.repos,
         gh_account=config.gh_account,
@@ -1614,6 +1616,7 @@ def watcher_config(settings: Settings, home: Path, github_token: str | None,
         data_dir=settings.data_dir,
         heartbeat=settings.watcher_heartbeat,
         lock=settings.watcher_lock,
+        restarting_lock=settings.restarting_lock,
         failures=settings.watcher_failures,
         mentions_failure=settings.mentions_failure,
         log_file=settings.log_path(Process.WATCHER),

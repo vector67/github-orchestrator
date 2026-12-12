@@ -505,6 +505,9 @@ class Pulse(Protocol):
     def alive(self) -> bool: ...
 
     @property
+    def restarting(self) -> bool: ...
+
+    @property
     def polled_at(self) -> datetime | None: ...
 
     @property
