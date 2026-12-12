@@ -69,10 +69,11 @@ query PullRequestRelevance($owner: String!, $name: String!, $number: Int!) {
       state
       viewerDidAuthor
       viewerLatestReview { state }
+      reviewRequests(first: %(page)d) { nodes { requestedReviewer { ... on User { isViewer } } } }
     }
   }
 }
-"""
+""" % {"page": PAGE}
 
 
 def pulls_query(operation: str, numbers: list[int], fields: str, declarations: str = "") -> str:
@@ -428,6 +429,9 @@ def _relevance_of(pr_data: dict[str, Any]) -> Relevance:
         state=pr_data.get("state"),
         viewer_did_author=bool(pr_data.get("viewerDidAuthor")),
         viewer_reviewed=pr_data.get("viewerLatestReview") is not None,
+        viewer_requested=any(
+            ((request or {}).get("requestedReviewer") or {}).get("isViewer") is True
+            for request in (pr_data.get("reviewRequests") or {}).get("nodes") or []),
     )
 
 
@@ -438,7 +442,9 @@ def relevances_query(prs: Sequence[Pr]) -> str:
     blocks = []
     for index, (repo, numbers) in enumerate(by_repo.items()):
         pulls = "\n".join(f"    pr{n}: pullRequest(number: {n}) {{ state viewerDidAuthor "
-                          "viewerLatestReview { state } }" for n in numbers)
+                          f"viewerLatestReview {{ state }} reviewRequests(first: {PAGE}) "
+                          "{ nodes { requestedReviewer { ... on User { isViewer } } } } }"
+                          for n in numbers)
         blocks.append(f"  repo{index}: repository(owner: {json.dumps(repo.owner)}, "
                       f"name: {json.dumps(repo.name)}) {{\n{pulls}\n  }}")
     return "query PullRequestRelevances {\n" + "\n".join(blocks) + "\n}\n"

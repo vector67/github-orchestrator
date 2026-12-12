@@ -376,6 +376,16 @@ def test_relevance_says_how_the_pr_stands_and_whether_i_wrote_or_reviewed_it(wor
     assert github.relevance(a_pr(3, REPO)) == Relevance("OPEN", False, False)
 
 
+def test_relevances_say_whether_the_pr_still_asks_for_my_review(world, github):
+    world.add_pr(a_pr(1, REPO), _state(author="anna"), review_requested=True)
+    world.add_pr(a_pr(2, REPO), _state(author="anna"))
+
+    found = github.relevances([a_pr(1, REPO), a_pr(2, REPO)])
+
+    assert [found[a_pr(n, REPO)].viewer_requested for n in (1, 2)] == [True, False]
+    assert github.relevance(a_pr(1, REPO)).viewer_requested is True
+
+
 def test_the_relevance_of_a_pr_github_does_not_know_is_nothing(github):
     assert github.relevance(a_pr(40, REPO)) is None
 

@@ -563,7 +563,7 @@ def test_the_event_queue_names_only_the_thread_activity_it_holds_from_conversati
 
 
 PR_EVENT_QUEUE_ROLES = {
-    "Intake": frozenset({"add", "add_thread_activity"}),
+    "Intake": frozenset({"add", "add_thread_activity", "withdraw_close"}),
     "Worklist": frozenset({"next", "waiting", "queue", "settling", "recover", "drop_in_flight", "withdraw_close",
                            "withdraw_ci_failures",
                            "is_torn_down", "forget"}),

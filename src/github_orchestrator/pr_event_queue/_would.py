@@ -61,6 +61,9 @@ class WouldIntake:
     def add_thread_activity(self, pr: Pr, activity: ThreadActivity) -> None:
         self._would_enqueue(pr, activity)
 
+    def withdraw_close(self, pr: Pr) -> None:
+        self._say(f"would withdraw pr-closed for {pr}")
+
     def enqueued(self, pr: Pr) -> int:
         return self._enqueued[pr]
 

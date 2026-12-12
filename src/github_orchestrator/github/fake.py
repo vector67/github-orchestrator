@@ -334,7 +334,8 @@ class FakeGitHub:
             return None
         return Relevance(state=record.status,
                          viewer_did_author=record.state.author == self.account,
-                         viewer_reviewed=record.viewer_reviewed)
+                         viewer_reviewed=record.viewer_reviewed,
+                         viewer_requested=record.review_requested)
 
     def relevances(self, prs: Sequence[Pr]) -> dict[Pr, Relevance | None]:
         return {pr: self.relevance(pr) for pr in prs}

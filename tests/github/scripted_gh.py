@@ -658,6 +658,8 @@ class _World:
             "state": record.status,
             "viewerDidAuthor": record.state.author == self.world.account,
             "viewerLatestReview": {"state": "COMMENTED"} if record.viewer_reviewed else None,
+            "reviewRequests": {"nodes": [{"requestedReviewer": {"isViewer": True}}]
+                               if record.review_requested else []},
         }
 
     def _relevances(self, query: str) -> Any:
