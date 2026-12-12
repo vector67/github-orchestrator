@@ -1092,6 +1092,17 @@ def test_the_commits_beyond_origin_fetch_again_after_a_fetch_that_failed(
         (), ["pushed then dropped"])
 
 
+def test_a_landing_picks_and_pushes_under_the_one_hold_of_the_prs_git_lock(
+        world, pr_worktree, cut, pr_checkout):
+    tip = Sha(world.commit(cut.path, {"g": "one\n2\nthree\n"}, "fix"))
+
+    with pr_checkout.landing():
+        landed = cut.pick(tip)
+        pushed = pr_checkout.push()
+
+    assert (pushed, Sha(world.head_of(pr_worktree))) == (None, landed.landed_sha)
+
+
 def test_a_landed_fix_can_be_pushed(world, pr_worktree, cut, pr_checkout):
     tip = Sha(world.commit(cut.path, {"g": "one\n2\nthree\n"}, "fix"))
     landed = cut.pick(tip)

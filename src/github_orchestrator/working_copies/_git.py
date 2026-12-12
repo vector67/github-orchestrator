@@ -5,7 +5,7 @@ import shutil
 import subprocess
 import threading
 from collections.abc import Iterator, Mapping, Sequence
-from contextlib import contextmanager
+from contextlib import AbstractContextManager, contextmanager
 from datetime import datetime
 from pathlib import Path
 
@@ -30,6 +30,7 @@ from github_orchestrator.working_copies._diff import PrBase, resolve_pr_base
 from github_orchestrator.working_copies._flags import DiskFlags
 from github_orchestrator.working_copies._handles import (
     BoundCheckout,
+    Landings,
     Located,
     not_found,
 )
@@ -75,6 +76,7 @@ class GitWorkingCopies:
         self._pr_worktrees: dict[Pr, Path] = {}
         self._notifications = notifications
         self._status = _git_status.GitStatus(self._serialized_unless_held)
+        self._landings = Landings()
         self._trouble = BranchTrouble(
             DiskFlags(mismatched_dir, worktree_conflicts_dir),
             Grace(grace_seconds, run_idle_seconds), notifications,
@@ -283,12 +285,18 @@ class GitWorkingCopies:
 
     @contextmanager
     def _serialized(self, pr: Pr) -> Iterator[None]:
+        if self._landings.holds(pr):
+            yield
+            return
         descriptor = self._lock_of(pr)
         try:
             fcntl.flock(descriptor, fcntl.LOCK_EX)
             yield
         finally:
             os.close(descriptor)
+
+    def _landing(self, pr: Pr) -> AbstractContextManager[None]:
+        return self._landings.holding(pr, self._serialized(pr))
 
     @contextmanager
     def _serialized_unless_held(self, pr: Pr) -> Iterator[bool]:

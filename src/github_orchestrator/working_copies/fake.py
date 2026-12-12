@@ -4,7 +4,7 @@ import itertools
 import threading
 import time
 from collections.abc import Callable, Iterator, Mapping, Sequence
-from contextlib import contextmanager
+from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -26,6 +26,7 @@ from github_orchestrator.working_copies._diff import (
 )
 from github_orchestrator.working_copies._handles import (
     BoundCheckout,
+    Landings,
     Located,
     not_found,
 )
@@ -150,6 +151,7 @@ class FakeWorkingCopies:
         self._diff_shown = False
         self._binary_paths: set[str] = set()
         self._serializing: dict[Pr, threading.Lock] = {}
+        self._landings = Landings()
         self._agent_configs: dict[str, dict[str, str]] = {}
         self.agent_config_answers: dict[Pr, dict[str, bool]] = {}
         self._clean_ups = CleanUps(MemoryShelf())
@@ -494,8 +496,14 @@ class FakeWorkingCopies:
 
     @contextmanager
     def _serialized(self, pr: Pr) -> Iterator[None]:
+        if self._landings.holds(pr):
+            yield
+            return
         with self._serializing.setdefault(pr, threading.Lock()):
             yield
+
+    def _landing(self, pr: Pr) -> AbstractContextManager[None]:
+        return self._landings.holding(pr, self._serialized(pr))
 
     def _is_clean(self, worktree: str) -> bool:
         return self._changed_files(worktree) == 0

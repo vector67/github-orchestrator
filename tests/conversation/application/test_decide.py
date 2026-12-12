@@ -1,5 +1,6 @@
 import logging
 import os
+import threading
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
@@ -1218,3 +1219,35 @@ def test_a_thread_verb_that_starts_no_agent_carries_on_while_the_pull_request_is
     stored = s.decide("resolve", resolve=True)
 
     assert stored.standing is ConversationState.DONE
+
+
+def test_a_palette_command_started_while_a_landing_picks_runs_only_after_its_push(
+        settings, monkeypatch):
+    s = proposed(settings)
+    copies = s.here.working_copies
+    happened: list[str] = []
+    picked, palette_ran = threading.Event(), threading.Event()
+    located = copies._pr_worktree
+
+    def palette() -> None:
+        with copies.checkout(THE_PR).serialized():
+            happened.append("palette")
+        palette_ran.set()
+
+    def pick() -> None:
+        picked.set()
+        threading.Thread(target=palette).start()
+
+    def locate(pr):
+        if picked.is_set() and not happened:
+            palette_ran.wait(timeout=0.5)
+        return located(pr)
+
+    copies.on_pick = pick
+    copies.on_push = lambda: happened.append("push")
+    monkeypatch.setattr(copies, "_pr_worktree", locate)
+
+    s.decide("approve")
+
+    assert palette_ran.wait(timeout=5)
+    assert happened == ["push", "palette"]
