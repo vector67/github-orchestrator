@@ -1,3 +1,4 @@
+import fcntl
 import plistlib
 
 import pytest
@@ -150,6 +151,32 @@ def test_the_installer_s_start_boots_each_old_watcher_out_before_stopping_its_ma
         assert ran.under(f"Stopping the watcher{named}") == "Stopped the watcher daemon.\n"
         assert (ran.out.index(f"Stopping the watcher{named}")
                 < ran.out.index(f"Restarting the agent managers{named}"))
+
+
+def _held(lock):
+    with open(lock, "a") as probe:
+        try:
+            fcntl.flock(probe, fcntl.LOCK_SH | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return True
+        fcntl.flock(probe, fcntl.LOCK_UN)
+        return False
+
+
+def test_the_installer_s_start_says_each_instance_is_restarting_until_its_watcher_starts(
+        unpinned, run_cli):
+    unpinned.configure()
+    work = unpinned.another_instance("work")
+    locks = (unpinned.settings().restarting_lock, work.settings().restarting_lock)
+    held_at_each_start = []
+    unpinned.system.on_kickstart = lambda: held_at_each_start.append(
+        tuple(_held(lock) for lock in locks))
+
+    ran = run_cli("start", "--from-installer")
+
+    assert ran.code == 0, ran.out
+    assert held_at_each_start and all(held == (True, True) for held in held_at_each_start)
+    assert [_held(lock) for lock in locks] == [False, False]
 
 
 def test_a_service_already_in_the_new_layout_gets_no_backup(unpinned, run_cli):
