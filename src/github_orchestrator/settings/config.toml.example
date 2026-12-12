@@ -54,7 +54,8 @@ gh_account = "your-github-username"
 
 # The address the hub listens on. The default answers this machine only; "0.0.0.0"
 # opens the board to every device on your network, such as a phone. The board has
-# no login, so anyone on that network can then use it.
+# no login, so anyone on that network can then run any command on this machine
+# as you: the board opens terminals and sets the command each new worktree runs.
 # hub_host = "127.0.0.1"
 
 # How many worker processes the server answers the hub's port with. Each
