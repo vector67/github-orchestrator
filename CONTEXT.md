@@ -22,9 +22,10 @@ deployment-wide config, such as the outbound allowlist and container limits.
 _Avoid_: Admin, host
 
 **Service**:
-The one long-running orchestrator process of a deployment: it serves the board,
-polls GitHub for each person, holds the database, and starts agent runs and
-terminals in each person's container, standing outside every container.
+The orchestrator's long-running processes on a deployment's host: they serve the
+board, poll GitHub for each person, manage each pull request, hold the database,
+and start agent runs and terminals in each person's container, standing outside
+every container.
 _Avoid_: Server, backend, orchestrator (for the process)
 
 **Agent API**:

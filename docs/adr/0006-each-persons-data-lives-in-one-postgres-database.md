@@ -2,9 +2,12 @@
 
 Every deployment, a laptop included, keeps all its people's data in one Postgres
 database. Each row carries the person it belongs to, so a pull request two people
-watch is two records, and no read crosses from one person to another. The
-service process is the only writer: containers never mount or reach the
-database, and agent runs report to the service, which writes their rows. The
+watch is two records, and no read crosses from one person to another; how that
+is enforced is
+[ADR 0007](0007-person-scoping-is-enforced-by-row-level-security.md). Only the
+service's processes on the host connect, its per-pull-request managers
+included: containers never mount or reach the database, and agent runs report
+to the service, which writes their rows. The
 person row holds the email the identity source gives, the one linked GitHub
 login, and, when the token comes from the OAuth App, that token, encrypted with a
 key the deployment supplies through its environment and never stores in the
@@ -15,8 +18,13 @@ limits, tracker, trusted authors) is a row of theirs.
 
 A laptop is a deployment like any other. One config setting, local-only, reads
 the person from the config and takes the GitHub token from `gh`; nothing behind
-that setting differs. Setup can start a Postgres in Docker and write its
-`localhost` URL into the config, but the service only ever sees a URL.
+that setting differs. Setup can start a Postgres from a `compose.yaml` the
+package ships and write its `localhost` URLs into the config, but the service
+only ever sees a URL.
+
+Only a person's data moves. Process plumbing (locks, pid files, logs), terminal
+session files, working copies and the deployment's own state that belongs to no
+person stay files on the host.
 
 ## Considered Options
 
