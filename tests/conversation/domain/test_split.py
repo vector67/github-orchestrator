@@ -406,6 +406,31 @@ def test_a_set_draft_pr_flipped_from_ready_is_made_a_draft(tmp_path):
     assert here.github.prs[NEW_PR].state.draft is True
 
 
+def test_a_split_opened_in_another_repo_has_its_own_draft_state_matched(tmp_path):
+    here, threads = _drafting(tmp_path, True)
+    here.github.prs[NEW_PR].state = PullRequestState(draft=False)
+    elsewhere = a_pr(12, "acme/shared-lib")
+    here.github.add_pr(elsewhere, PullRequestState(draft=False))
+    _split(threads, _removed(here))
+
+    _asked(threads, "approve", part="new-pr")
+    _opened(threads, url="https://github.com/acme/shared-lib/pull/12")
+
+    assert here.github.prs[elsewhere].state.draft is True
+    assert here.github.prs[NEW_PR].state.draft is False
+
+
+def test_a_split_url_that_is_not_a_github_pr_flips_nothing(tmp_path):
+    here, threads = _drafting(tmp_path, True)
+    here.github.prs[NEW_PR].state = PullRequestState(draft=False)
+    _split(threads, _removed(here))
+
+    _asked(threads, "approve", part="new-pr")
+    _opened(threads, url="https://gitlab.example/acme/widgets/-/merge_requests/12")
+
+    assert here.github.prs[NEW_PR].state.draft is False
+
+
 def test_a_failed_opening_leaves_the_new_pr_to_accept_again(here, threads):
     _split(threads, _removed(here))
     _asked(threads, "approve", part="new-pr")
