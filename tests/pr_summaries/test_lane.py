@@ -201,6 +201,16 @@ def test_a_run_past_its_time_is_not_tried_again(tmp_path):
     assert lane.summaries.load(THE_PR).stderr.count("stopped the run after") == 1
 
 
+def test_a_run_killed_from_outside_the_lane_is_tried_again(tmp_path):
+    lane = Lane(tmp_path, "killed-once")
+    lane.summaries.want(THE_PR)
+
+    lane.lane.poll()
+
+    assert lane.attempts() == 2
+    assert lane.summaries.load(THE_PR).exit_status == 0
+
+
 def test_without_the_judges_output_the_mismatch_count_is_unknown(tmp_path):
     lane = Lane(tmp_path, "no-alignment")
     lane.summaries.want(THE_PR)

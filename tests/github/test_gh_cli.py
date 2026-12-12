@@ -478,6 +478,20 @@ def test_a_retry_after_a_failed_submit_sends_the_comments_already_added_once():
         "drafted on github", "same", "same"]
 
 
+@pytest.mark.parametrize("drafted", [Location("a.py", 3, Side.BEFORE),
+                                     Location("a.py", 3, Side.AFTER, 1, Side.AFTER)])
+def test_a_pending_comment_on_the_same_line_number_elsewhere_in_the_diff_is_not_taken_for_the_new_one(drafted):
+    world = _world()
+    pending = world.start_pending_review(a_pr(7, REPO), [(drafted, "same")])
+    github = real_github(gh=ScriptedGh(world))
+
+    github.post_review(a_pr(7, REPO), "a" * 40, Verdict.COMMENT, None,
+                       [(Location("a.py", 3, Side.AFTER), "same")])
+
+    assert [one.comment.body for one in world.review_comments(a_pr(7, REPO), pending)] == [
+        "same", "same"]
+
+
 def test_a_conflicting_pr_is_not_mergeable_and_dirty():
     state = _state(_pull(mergeable="CONFLICTING", mergeStateStatus="DIRTY"))
 
