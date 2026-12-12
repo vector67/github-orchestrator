@@ -2314,6 +2314,67 @@ module(
   },
 );
 
+module(
+  'Acceptance | commit timeline with commits origin dropped',
+  function (hooks) {
+    setupApplicationTest(hooks);
+    const board = setupFakeBoard(hooks);
+
+    hooks.beforeEach(function () {
+      board().manager = dashboard({
+        system: {
+          unpushed_commits: [{ sha: THIRD, subject: 'Test the widget' }],
+          diverged: true,
+        },
+      });
+      board().commits = prHistory(FORK, [
+        prCommit(FIRST, FORK, 'Add the widget'),
+        prCommit(SECOND, FIRST, 'Name the widget'),
+      ]);
+      board().localCommits = prHistory(FORK, [
+        prCommit(FIRST, FORK, 'Add the widget'),
+        prCommit(SECOND, FIRST, 'Name the widget'),
+        prCommit(THIRD, SECOND, 'Test the widget'),
+      ]);
+    });
+
+    test('on local the commit origin dropped reads as diverged, not unpushed, and Reset to origin is offered', async function (assert) {
+      await visit('/pr/o/r/7/diff');
+      await click('[data-test-source="local"]');
+
+      await click('[data-test-timeline-toggle]');
+
+      assert
+        .dom('[data-test-diverged]')
+        .hasText('diverged from origin · 1 here, dropped on origin');
+      assert
+        .dom('[data-test-timeline-header]')
+        .doesNotIncludeText('origin has');
+      assert.dom('[data-test-reset-to-origin]').exists();
+      await click('[data-test-reset-to-origin]');
+      assert.deepEqual(texts('[data-test-reset-dropped] li'), [
+        `${THIRD} Test the widget`,
+      ]);
+    });
+
+    test('on local the same commits with origin not rewritten are only unpushed', async function (assert) {
+      board().manager = dashboard({
+        system: {
+          unpushed_commits: [{ sha: THIRD, subject: 'Test the widget' }],
+          diverged: false,
+        },
+      });
+      await visit('/pr/o/r/7/diff');
+      await click('[data-test-source="local"]');
+
+      await click('[data-test-timeline-toggle]');
+
+      assert.dom('[data-test-diverged]').doesNotExist();
+      assert.dom('[data-test-reset-to-origin]').doesNotExist();
+    });
+  },
+);
+
 const OLD_FORK = '0f0f0f0';
 const OLD_ONE = '1e1e1e1';
 const OLD_TWO = '2d2d2d2';

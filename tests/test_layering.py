@@ -603,7 +603,7 @@ WORKING_COPIES_MEMBERS = frozenset({
 })
 PR_CHECKOUT_MEMBERS = frozenset({
     "workspace", "is_clean", "path", "push", "unpick", "fetch", "reset_to_origin", "base_standing",
-    "no_worktree", "revisions",
+    "no_worktree", "revisions", "origin_dropped",
 })
 REVISIONS_MEMBERS = frozenset({
     "origin_head", "local_head", "commit_message", "diff_files", "named_commit", "changes",

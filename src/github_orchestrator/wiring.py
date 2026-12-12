@@ -949,6 +949,7 @@ class AgentRunsWiring(Wiring):
     runs_log: Path
     clamp: tuple[str, ...]
     jira_tickets: bool
+    tracker_project: str | None
 
 
 @wires(AgentRunsWiring)
@@ -973,7 +974,8 @@ class AgentRunsProvider(Provider):
                                pytest_workers=wiring.pytest_workers,
                                transcripts_dir=wiring.transcripts_dir,
                                runs_log=wiring.runs_log, clamp=wiring.clamp, trust=trust,
-                               jira_tickets=wiring.jira_tickets)
+                               jira_tickets=wiring.jira_tickets,
+                               tracker_project=wiring.tracker_project)
 
     @provide
     def history(self, runs: AgentRuns) -> History:
@@ -1505,7 +1507,8 @@ class ContainerInstances:
                         container.get(InstanceChecks), container.get(ConfigFile),
                         container.get(Settings).data_dir, container.get(ServerControl),
                         container.get(Logs).path(Process.SERVER), container.get(CliConfig).hub_url,
-                        container.get(HubHealth), container.get(NameMigration))
+                        container.get(HubHealth), container.get(NameMigration),
+                        container.get(Settings).restarting_lock)
 
 
 @dataclass(frozen=True)
@@ -1547,6 +1550,7 @@ def cli_config(settings: Settings, home: Path, *, platform: str, uid: int,
         data_dir=settings.data_dir,
         config_folder=home / INSTANCES_FOLDER,
         restart_lock=settings.restart_lock,
+        restarting_lock=settings.restarting_lock,
         restarts_held=settings.restarts_held,
         repos=settings.repos,
         gh_account=config.gh_account,
@@ -1581,6 +1585,7 @@ def manager_config(settings: Settings, managed: ManagedPr) -> ManagerConfig:
         agent_name=config.agent.display_name,
         refresh_interval=config.dashboard_refresh_interval,
         undismiss_command=undismiss_line(managed.pr),
+        tracker_project=config.tracker_project or None,
     )
 
 
@@ -1614,6 +1619,7 @@ def watcher_config(settings: Settings, home: Path, github_token: str | None,
         data_dir=settings.data_dir,
         heartbeat=settings.watcher_heartbeat,
         lock=settings.watcher_lock,
+        restarting_lock=settings.restarting_lock,
         failures=settings.watcher_failures,
         mentions_failure=settings.mentions_failure,
         log_file=settings.log_path(Process.WATCHER),
@@ -1625,6 +1631,7 @@ def watcher_config(settings: Settings, home: Path, github_token: str | None,
         check_for_updates=config.check_for_updates,
         github_token=github_token,
         releases_address=releases_address,
+        instance=instance_name(settings.config_path, home),
     )
 
 
@@ -1899,7 +1906,7 @@ def preview_container(env: Mapping[str, str], home: Path, *, data_dir: Path,
         change_detection_wiring(settings),
         pr_summaries_wiring(settings),
         replace(summary_lane_wiring(settings, ()), agents_enabled=False),
-        conversation_wiring(settings),
+        ConversationWiring(replace(conversation_config(settings), reconciles_allowed=False)),
         MentionsProvider,
         PreviewNamesProvider,
         TerminalSessionsWiring(subprocess.Popen, settings.child_environment(),
@@ -1967,6 +1974,7 @@ def make_container(env: Mapping[str, str], home: Path,
             runs_log=settings.runs_log,
             clamp=clamp,
             jira_tickets=settings.config.tracker is Tracker.JIRA,
+            tracker_project=settings.config.tracker_project or None,
         ),
         conversation_wiring(settings),
         watcher_wiring(settings, home, github_token=env.get("GITHUB_ORCHESTRATOR_GITHUB_TOKEN"),

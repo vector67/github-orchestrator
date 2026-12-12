@@ -85,6 +85,31 @@ def test_restart_restarts_only_this_instance(machine, run_cli, restartable):
     assert SECOND not in " ".join(" ".join(call) for call in _launchctl(machine))
 
 
+def _held(lock):
+    with open(lock, "a") as probe:
+        try:
+            fcntl.flock(probe, fcntl.LOCK_SH | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return True
+        fcntl.flock(probe, fcntl.LOCK_UN)
+        return False
+
+
+def test_each_instance_says_it_is_restarting_only_while_its_own_watcher_restarts(
+        machine, run_cli, restartable):
+    other, _ = _restartable_instance(machine, "second")
+    locks = (machine.settings().restarting_lock, other.settings().restarting_lock)
+    held_at_each_kickstart = []
+    machine.system.on_kickstart = lambda: held_at_each_kickstart.append(
+        tuple(_held(lock) for lock in locks))
+
+    ran = run_cli("restart-all")
+
+    assert ran.code == 0, ran.out
+    assert held_at_each_kickstart == [(True, False), (False, True)]
+    assert [_held(lock) for lock in locks] == [False, False]
+
+
 def test_restart_waits_for_a_restart_all_holding_the_restart_lock(machine, run_cli, restartable):
     lock = open(machine.settings().restart_lock, "w")
     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)

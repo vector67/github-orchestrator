@@ -734,7 +734,8 @@ def _try_cut_again(conversation: Conversation, failure: CutFailure) -> Accepted:
 
 def _stop_trying(conversation: Conversation, failure: CutFailure) -> Accepted:
     fix = conversation.fix
-    cleared = with_fix(conversation, cut_failure=None, session_from=None, decision_error=None)
+    cleared = with_fix(replace(conversation, replied_during_run=False),
+                       cut_failure=None, session_from=None, decision_error=None)
     if failure.back_to == LANDING and fix.picked:
         return _landing_withdrawn(cleared, f"{WITHDRAWN}, but {str(fix.landed_sha)[:12]} is "
                                            f"still on the PR branch, unpushed; take it off by "

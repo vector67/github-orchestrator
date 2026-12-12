@@ -24,6 +24,8 @@ class Answer:
     def limited(self) -> bool:
         if self.status == "429":
             return True
+        if self.status == "200":
+            return '"type":"RATE_LIMITED"' in self.body.replace(" ", "")
         return self.status == "403" and (
             "retry-after" in self.headers
             or self.headers.get("x-ratelimit-remaining") == "0"

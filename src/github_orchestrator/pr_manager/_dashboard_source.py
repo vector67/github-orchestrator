@@ -74,7 +74,8 @@ class DashboardSource:
         unpushed = self._unpushed(worktree, pr)
         return self._status_files.laid_over(
             replace(drawn, unpushed_commits=unpushed,
-                    diverged=bool(unpushed) and self._behind(worktree, pr),
+                    diverged=bool(unpushed) and (self._behind(worktree, pr)
+                                                 or self._working_copies.checkout(pr).origin_dropped()),
                     reset_to_origin=kept_reset(self._shelves.of(pr)),
                     base=None if drawn.hidden else self._base(pr)),
             manager=self._told.held().managers.get(pr))
@@ -126,7 +127,8 @@ class DashboardSource:
         if not worktree:
             return None
         facts = self._change_detection.facts(pr)
-        commits = self._working_copies.commits_since(worktree, None if facts is None else facts.head_sha)
+        commits = self._working_copies.commits_since(worktree, None if facts is None else facts.head_sha,
+                                                     beyond_origin=True)
         if commits is None:
             return None
         return tuple(_unpushed_commit(line) for line in commits)

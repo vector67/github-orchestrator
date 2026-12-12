@@ -414,7 +414,8 @@ class BoundCheckout:
     def _holds_back(self, path: str, seen: Sha, head: str, origin: str) -> ResetRefused | None:
         if head != str(seen):
             return ResetRefused(ResetRefusedCode.WORKTREE_MOVED, head)
-        if self.git._descends(path, origin, head):
+        if (self.git._descends(path, origin, head)
+                and not self.git._origin_dropped(path, origin, head)):
             return ResetRefused(ResetRefusedCode.NOT_DIVERGED)
         in_the_way = self.git._in_the_way(path, head, origin)
         if in_the_way is None:
@@ -422,6 +423,14 @@ class BoundCheckout:
         if in_the_way:
             return ResetRefused(ResetRefusedCode.UNTRACKED_IN_THE_WAY, ", ".join(in_the_way))
         return None
+
+    def origin_dropped(self) -> bool:
+        path = self._path()
+        if path is None:
+            return False
+        origin, head = self.git._origin_head(path), self.git._head_sha(path)
+        return (origin is not None and head is not None
+                and self.git._origin_dropped(path, origin, head))
 
     def base_standing(self, base_branch: str | None) -> BaseStanding | None:
         path = self._path()

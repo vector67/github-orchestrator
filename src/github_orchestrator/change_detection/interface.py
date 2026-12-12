@@ -10,7 +10,6 @@ from github_orchestrator.domain import (
     Mention,
     Pr,
     Repo,
-    ticket_key,
 )
 from github_orchestrator.github import PullRequestState
 
@@ -242,10 +241,6 @@ class Facts:
     @property
     def checks_total(self) -> int:
         return len(self.checks)
-
-    @property
-    def ticket(self) -> str | None:
-        return ticket_key(self.title, self.branch)
 
 
 @dataclass(frozen=True)

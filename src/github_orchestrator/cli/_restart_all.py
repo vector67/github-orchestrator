@@ -43,6 +43,7 @@ class Instance:
     hub_url: str
     hub_health: HubHealth
     migration: NameMigration
+    restarting_lock: Path
 
 
 class OtherInstances(Protocol):
@@ -94,6 +95,13 @@ def stop_managers_and_server(instance: Instance) -> tuple[set[Pr], int | None]:
 
 
 def _restart_instance(sleep: Sleep, clock: LocalClock, instance: Instance) -> None:
+    instance.restarting_lock.parent.mkdir(parents=True, exist_ok=True)
+    with open(instance.restarting_lock, "a") as restarting:
+        fcntl.flock(restarting, fcntl.LOCK_EX)
+        _restart_held(sleep, clock, instance)
+
+
+def _restart_held(sleep: Sleep, clock: LocalClock, instance: Instance) -> None:
     named = _named(instance)
     restarted = clock()
     stopped, gone = stop_managers_and_server(instance)

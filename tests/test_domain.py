@@ -1,7 +1,37 @@
 import pytest
 
-from github_orchestrator.domain import Repo, Sha, ThreadName
+from github_orchestrator.domain import Repo, Sha, ThreadName, ticket_key
 from tests.builders import a_pr
+
+
+@pytest.mark.parametrize(("title", "branch", "ticket"), [
+    ("[PROJ-70] Rename order totals", "stress-live-070", "PROJ-70"),
+    ("[PROJ-70] Rename order totals", "PROJ-7-widgets", "PROJ-70"),
+    ("PROJ-70: Rename order totals", "PROJ-7-widgets", "PROJ-70"),
+    ("Add widgets", "PROJ-7-widgets", "PROJ-7"),
+    ("Ship 0.7.0", "release-0.7.0", None),
+    ("Rename order totals", "stress-live-070", None),
+    ("Bump lodash", "fix-123-lodash", None),
+    ("Bump the parser to V-2.1", "parser-v2", None),
+    ("Use UTF-8 for exports", "utf8-exports", None),
+    ("Follow ISO-9001 for audits", "audits", None),
+    ("Hash with SHA-256", "PROJ-7-hashes", "PROJ-7"),
+    ("HTTP-2 for the API", "http2", None),
+    ("Rename order totals (PROJ-70)", "rename-totals", None),
+])
+def test_a_title_names_a_ticket_only_leading_it_and_a_branch_anywhere(title, branch, ticket):
+    assert ticket_key(title, branch, None) == ticket
+
+
+@pytest.mark.parametrize(("title", "branch", "ticket"), [
+    ("Use UTF-8 for PROJ-7 exports", "utf8-exports", "PROJ-7"),
+    ("[OPS-3] Move the exporter", "PROJ-7-move-exporter", "PROJ-7"),
+    ("[OPS-3] Move the exporter", "move-exporter", "OPS-3"),
+    ("Use UTF-8 for exports", "utf8-exports", None),
+    ("[PROJECT-3] Move the exporter", "move-exporter", "PROJECT-3"),
+])
+def test_a_key_of_the_tracker_project_wins_wherever_it_stands(title, branch, ticket):
+    assert ticket_key(title, branch, "PROJ") == ticket
 
 
 @pytest.mark.parametrize("text", ["octocat/hello", "a_b/c-d", "x/y.z",

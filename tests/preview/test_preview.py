@@ -311,6 +311,22 @@ def test_an_accept_on_the_preview_lands_without_an_agent(tmp_path):
     assert web.get(f"{board}/conversations/PRRT_ready").json()["state"] == "done"
 
 
+def test_an_accept_on_the_diverged_preview_is_handed_back_with_the_divergence(tmp_path):
+    conversations, web, board = served_preview(tmp_path, shape="diverged")
+    tag = web.get(f"{board}/conversations/PRRT_ready").json()["etag"]
+    web.post(f"{board}/conversations/PRRT_ready/operations:approve",
+             headers={"If-Match": tag}, json={})
+
+    for _ in range(3):
+        preview.settle(conversations)
+
+    [approve] = [one for one in
+                 web.get(f"{board}/conversations/PRRT_ready/operations").json()
+                 if one["kind"] == "approve"]
+    assert web.get(f"{board}/conversations/PRRT_ready").json()["state"] == "ready"
+    assert "origin's PR branch was rewritten" in approve["reason"]
+
+
 @pytest.mark.parametrize("reviewer", [False, True])
 def test_settling_leaves_every_seeded_thread_where_the_preview_put_it(tmp_path, reviewer):
     conversations, web, board = served_preview(tmp_path, reviewer)

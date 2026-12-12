@@ -10576,6 +10576,16 @@
       }
      ]
     },
+    "instance": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
     "last_error": {
      "anyOf": [
       {
@@ -10658,6 +10668,12 @@
        "type": "null"
       }
      ]
+    },
+    "restarting": {
+     "type": "boolean"
+    },
+    "running": {
+     "type": "boolean"
     }
    },
    "required": [
@@ -10672,7 +10688,10 @@
     "mentions_error_fault",
     "hidden_repo",
     "account",
-    "config_path"
+    "config_path",
+    "running",
+    "restarting",
+    "instance"
    ],
    "type": "object"
   },

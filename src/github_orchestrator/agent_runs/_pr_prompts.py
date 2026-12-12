@@ -48,9 +48,10 @@ def _broader_context(ticket: str | None) -> str:
 
 
 def review_prompt(commands: ReportCommands, changes_file: str, pr: Pr, title: str, url: str,
-                  branch: str, additions: int, deletions: int, *, jira_tickets: bool) -> str:
+                  branch: str, additions: int, deletions: int, *, jira_tickets: bool,
+                  tracker_project: str | None) -> str:
     draft_command = _draft_command(commands, pr)
-    ticket = ticket_key(title, branch) if jira_tickets else None
+    ticket = ticket_key(title, branch, tracker_project) if jira_tickets else None
     total_loc = additions + deletions
     if total_loc < LARGE_PR_LOC_THRESHOLD:
         return (

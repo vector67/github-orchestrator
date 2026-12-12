@@ -4,6 +4,7 @@ import { keyOf, type Numbered } from 'frontend/data/wall';
 import {
   pollOf,
   pollStatusOf,
+  restartCommandOf,
   type PollStatus,
   type Said,
 } from 'frontend/data/runs';
@@ -101,6 +102,10 @@ export default class HubService extends Service {
 
   get url(): string | null {
     return this.store.health?.hub_url ?? null;
+  }
+
+  get restartCommand(): string {
+    return restartCommandOf(this.store.watcher);
   }
 
   get fontProblem(): string | null {

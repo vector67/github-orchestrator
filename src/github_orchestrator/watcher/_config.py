@@ -15,6 +15,7 @@ class WatcherConfig:
     data_dir: Path
     heartbeat: Path
     lock: Path
+    restarting_lock: Path
     failures: Path
     mentions_failure: Path
     log_file: Path
@@ -26,3 +27,4 @@ class WatcherConfig:
     check_for_updates: bool
     github_token: str | None
     releases_address: str
+    instance: str | None

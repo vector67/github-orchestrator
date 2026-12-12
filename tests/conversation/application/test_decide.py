@@ -668,6 +668,29 @@ def test_stop_trying_a_rework_goes_back_to_the_proposal_with_its_commits(setting
     assert stored.commits == before.commits
 
 
+def test_stop_trying_a_rework_the_reviewer_replied_during_stops_it_the_first_time(settings):
+    s = proposed(settings)
+    before = s.stored().fix
+    s.ask("rework", note="use the enum instead")
+    start_run(s.here, s.threads)
+    on_github(s.here.github, KEY, said(COMMENT_ID, BODY, author="reviewer"),
+              said(102, "any news?", author="reviewer"))
+    hear(s.threads)
+    s.ask("fail", "tests failed")
+    s.here.working_copies.refuse_workspace(KEY, GIT_SAID)
+    drain(s.threads)
+    assert s.stored().fix.state == "cut_failed"
+
+    s.ask("stop_trying")
+    drain(s.threads)
+
+    stored = s.stored()
+    assert (stored.fix.state, stored.fix.cut_failure) == ("proposed", None)
+    assert stored.fix.commits == before.commits
+    assert stored.standing is ConversationState.READY
+    assert [comment.body for comment in stored.comments] == [BODY, "any news?"]
+
+
 def test_a_run_remembers_the_state_it_was_queued_from_while_it_runs_and_is_retried(settings):
     s = proposed(settings)
 

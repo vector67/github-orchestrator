@@ -449,7 +449,8 @@ class FakeWorkingCopies:
         return None if checkout is None else checkout.branch
 
     def commits_since(self, worktree: Path | str, sha: str | None, *,
-                      behind: bool = False) -> tuple[str, ...] | None:
+                      behind: bool = False,
+                      beyond_origin: bool = False) -> tuple[str, ...] | None:
         if not sha or _key(worktree) not in self.checkouts:
             return None
         since = self._resolve(sha)
@@ -461,6 +462,9 @@ class FakeWorkingCopies:
             listed = [each for each in self._ancestors(head) if each not in on_remotes]
         else:
             listed = self._range(head, since) if behind else self._range(since, head)
+        tracked = self._origin_head(str(worktree))
+        if beyond_origin and not behind and tracked is not None and tracked in self.commits:
+            listed = [each for each in listed if each not in self._ancestors(tracked)]
         return tuple(f"{commit[:7]} {self.commits[commit].message.splitlines()[0]}"
                      for commit in listed)
 

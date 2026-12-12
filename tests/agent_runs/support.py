@@ -28,7 +28,7 @@ def real_agent_runs(world: FakeAgentRuns, claude: ScriptedClaude, data: Path,
                     model: str = MODEL, jev: ScriptedJev | None = None,
                     clamp: tuple[str, ...] = (),
                     working_copies: FakeWorkingCopies | None = None,
-                    jira_tickets: bool = True) -> History:
+                    jira_tickets: bool = True, tracker_project: str | None = None) -> History:
     history: History = wire(
         fake_provider(PrProcesses, world.pr_processes),
         fake_provider(WorkingCopies, working_copies or FakeWorkingCopies()),
@@ -39,7 +39,7 @@ def real_agent_runs(world: FakeAgentRuns, claude: ScriptedClaude, data: Path,
                         summary_model=summary_model, pytest_workers=PYTEST_WORKERS,
                         transcripts_dir=data / "transcripts",
                         runs_log=data / "runs.jsonl", clamp=clamp,
-                        jira_tickets=jira_tickets),
+                        jira_tickets=jira_tickets, tracker_project=tracker_project),
     ).get(History)
     return history
 

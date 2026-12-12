@@ -178,10 +178,10 @@ def _unheld(desk: Desk) -> Refusal:
         return Refusal(503, ErrorCode.NOT_WATCHING,
                        desk.problem() or f"the hub is in {state} state", headers=again)
     health = desk.pulse.health()
-    if not health.alive:
+    if not health.alive and not health.restarting:
         return Refusal(503, ErrorCode.WATCHER_NOT_RUNNING, "the watcher is not running",
                        headers=again)
-    failed = health.last_error
+    failed = health.last_error if health.alive else None
     if failed is not None:
         return Refusal(503, ErrorCode.WATCHER_FAILING, failed, headers=again)
     return Refusal(503, ErrorCode.WATCHER_STARTING,

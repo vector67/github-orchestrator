@@ -25,7 +25,8 @@ def watcher_read(pulse: Pulse) -> contract.WatcherHealth:
         mentions_error_cause=pulse.mentions_error_cause,
         last_error_fault=pulse.last_error_fault, mentions_error_fault=pulse.mentions_error_fault,
         hidden_repo=None if pulse.hidden_repo is None else str(pulse.hidden_repo),
-        account=pulse.account, config_path=pulse.config_path)
+        account=pulse.account, config_path=pulse.config_path, running=pulse.alive,
+        restarting=pulse.restarting, instance=pulse.instance)
 
 
 def _today(day: RunDay) -> contract.RunsToday:
