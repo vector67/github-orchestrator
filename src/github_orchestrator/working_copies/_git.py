@@ -5,7 +5,7 @@ import shutil
 import subprocess
 import threading
 from collections.abc import Generator, Mapping, Sequence
-from contextlib import contextmanager
+from contextlib import AbstractContextManager, contextmanager
 from datetime import datetime
 from pathlib import Path
 
@@ -30,6 +30,7 @@ from github_orchestrator.working_copies._diff import PrBase, resolve_pr_base
 from github_orchestrator.working_copies._flags import DiskFlags
 from github_orchestrator.working_copies._handles import (
     BoundCheckout,
+    Landings,
     Located,
     not_found,
 )
@@ -74,7 +75,8 @@ class GitWorkingCopies:
         self._clones = clones
         self._pr_worktrees: dict[Pr, Path] = {}
         self._notifications = notifications
-        self._status = _git_status.GitStatus()
+        self._status = _git_status.GitStatus(self._serialized_unless_held)
+        self._landings = Landings()
         self._trouble = BranchTrouble(
             DiskFlags(mismatched_dir, worktree_conflicts_dir),
             Grace(grace_seconds, run_idle_seconds), notifications,
@@ -251,7 +253,7 @@ class GitWorkingCopies:
 
     def commits_since(self, worktree: Path | str, sha: str | None, *,
                       behind: bool = False,
-                      beyond_origin: bool = False) -> tuple[str, ...] | None:
+                      beyond_origin: Pr | None = None) -> tuple[str, ...] | None:
         return self._status.commits_since(worktree, sha, behind=behind,
                                           beyond_origin=beyond_origin)
 
@@ -276,14 +278,36 @@ class GitWorkingCopies:
         self._pr_worktrees[pr] = found
         return Located(str(found))
 
-    @contextmanager
-    def _serialized(self, pr: Pr) -> Generator[None]:
+    def _lock_of(self, pr: Pr) -> int:
         lock = pr_worktrees(self._thread_worktrees_dir, pr).with_suffix(".lock")
         lock.parent.mkdir(parents=True, exist_ok=True)
-        descriptor = os.open(lock, os.O_RDWR | os.O_CREAT, 0o644)
+        return os.open(lock, os.O_RDWR | os.O_CREAT, 0o644)
+
+    @contextmanager
+    def _serialized(self, pr: Pr) -> Generator[None]:
+        if self._landings.holds(pr):
+            yield
+            return
+        descriptor = self._lock_of(pr)
         try:
             fcntl.flock(descriptor, fcntl.LOCK_EX)
             yield
+        finally:
+            os.close(descriptor)
+
+    def _landing(self, pr: Pr) -> AbstractContextManager[None]:
+        return self._landings.holding(pr, self._serialized(pr))
+
+    @contextmanager
+    def _serialized_unless_held(self, pr: Pr) -> Generator[bool]:
+        descriptor = self._lock_of(pr)
+        try:
+            try:
+                fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                yield False
+                return
+            yield True
         finally:
             os.close(descriptor)
 

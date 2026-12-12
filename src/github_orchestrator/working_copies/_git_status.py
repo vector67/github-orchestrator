@@ -1,12 +1,17 @@
 import logging
 import subprocess
+from collections.abc import Callable
+from contextlib import AbstractContextManager
 from pathlib import Path
 
+from github_orchestrator.domain import Pr
 from github_orchestrator.working_copies._worktree import fetch_branch
 
 log = logging.getLogger(__name__)
 
 HeadState = tuple[str, str]
+
+FETCH_TIMEOUT = 5
 
 
 def _run(worktree: Path, *args: str) -> subprocess.CompletedProcess[bytes] | None:
@@ -99,7 +104,8 @@ def _origin_tip(worktree: Path, branch: str) -> str | None:
 
 
 class GitStatus:
-    def __init__(self) -> None:
+    def __init__(self, serialized_unless_held: Callable[[Pr], AbstractContextManager[bool]]) -> None:
+        self._serialized_unless_held = serialized_unless_held
         self._answers: dict[tuple[Path, str], tuple[HeadState, str, str]] = {}
         self._unfetched: set[tuple[Path, str]] = set()
         self._caught_up: set[tuple[Path, str, str]] = set()
@@ -129,7 +135,7 @@ class GitStatus:
 
     def commits_since(self, worktree: Path | str, sha: str | None, *,
                       behind: bool = False,
-                      beyond_origin: bool = False) -> tuple[str, ...] | None:
+                      beyond_origin: Pr | None = None) -> tuple[str, ...] | None:
         if not sha:
             return None
         worktree = Path(worktree)
@@ -140,7 +146,8 @@ class GitStatus:
                 return self._not_on_any_remote(worktree, behind=behind)
             self._unfetched.discard((worktree, sha))
         branch = self.current_branch(worktree) if beyond_origin and not behind else None
-        tracked = None if branch is None else self._tracked(worktree, branch, sha)
+        tracked = (None if branch is None or beyond_origin is None
+                   else self._tracked(worktree, branch, sha, beyond_origin))
         beyond = (f"^{tracked}",) if tracked and tracked != sha else ()
         span = f"HEAD..{sha}" if behind else f"{sha}..HEAD"
         listed = self._git(worktree, "behind" if behind else "since", "log", "-z", "--format=%h %s",
@@ -152,15 +159,19 @@ class GitStatus:
             return self._not_on_any_remote(worktree, behind=behind)
         return tuple(listed.split("\0")[:-1])
 
-    def _tracked(self, worktree: Path, branch: str, polled: str) -> str | None:
+    def _tracked(self, worktree: Path, branch: str, polled: str, pr: Pr) -> str | None:
         tracked = _origin_tip(worktree, branch)
         if tracked is None or tracked == polled or (worktree, polled, tracked) in self._caught_up:
             return tracked
+        with self._serialized_unless_held(pr) as serialized:
+            if not serialized:
+                return tracked
+            try:
+                fetch_branch(worktree, branch, timeout=FETCH_TIMEOUT)
+            except RuntimeError as exc:
+                log.warning("could not fetch %s to compare it with the polled head: %s", branch, exc)
+                return tracked
         self._caught_up.add((worktree, polled, tracked))
-        try:
-            fetch_branch(worktree, branch)
-        except RuntimeError as exc:
-            log.warning("could not fetch %s to compare it with the polled head: %s", branch, exc)
         return _origin_tip(worktree, branch)
 
     def _not_on_any_remote(self, worktree: Path, *, behind: bool) -> tuple[str, ...] | None:

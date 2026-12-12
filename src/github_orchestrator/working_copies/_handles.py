@@ -1,6 +1,7 @@
 import logging
-from collections.abc import Sequence
-from contextlib import AbstractContextManager
+import threading
+from collections.abc import Generator, Sequence
+from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Protocol
@@ -37,6 +38,32 @@ class Located:
     missing: str = ""
 
 
+class Landings:
+    def __init__(self) -> None:
+        self._here = threading.local()
+
+    def _held(self) -> set[Pr]:
+        held: set[Pr] | None = getattr(self._here, "prs", None)
+        if held is None:
+            held = self._here.prs = set()
+        return held
+
+    def holds(self, pr: Pr) -> bool:
+        return pr in self._held()
+
+    @contextmanager
+    def holding(self, pr: Pr, serialized: AbstractContextManager[None]) -> Generator[None]:
+        if self.holds(pr):
+            yield
+            return
+        with serialized:
+            self._held().add(pr)
+            try:
+                yield
+            finally:
+                self._held().discard(pr)
+
+
 def not_found(pr: Pr, branch: str | None, *, rebasing: bool = False) -> Located:
     if branch is None:
         return Located(None, f"GitHub would not name the head branch of {pr}, so its "
@@ -51,6 +78,8 @@ class Git(Protocol):
     def _pr_worktree(self, pr: Pr) -> Located: ...
 
     def _serialized(self, pr: Pr) -> AbstractContextManager[None]: ...
+
+    def _landing(self, pr: Pr) -> AbstractContextManager[None]: ...
 
     def _is_clean(self, worktree: str) -> bool: ...
 
@@ -426,6 +455,9 @@ class BoundCheckout:
 
     def serialized(self) -> AbstractContextManager[None]:
         return self.git._serialized(self.pr)
+
+    def landing(self) -> AbstractContextManager[None]:
+        return self.git._landing(self.pr)
 
     def origin_dropped(self) -> bool:
         path = self._path()

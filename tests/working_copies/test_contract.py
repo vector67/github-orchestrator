@@ -17,6 +17,7 @@ from tests.working_copies.support import (
     GitWorld,
     build_origin,
     fetch_and_reset,
+    git,
     settle_progress,
 )
 
@@ -1037,7 +1038,7 @@ def test_the_commits_beyond_origin_leave_out_what_the_checkout_pushed_since_the_
     assert pr_checkout.push() is None
     world.commit(pr_worktree, {"i": "y\n"}, "local work")
 
-    beyond = world.copies.commits_since(pr_worktree, stale, beyond_origin=True)
+    beyond = world.copies.commits_since(pr_worktree, stale, beyond_origin=THE_PR)
 
     assert [line.split(" ", 1)[1] for line in beyond] == ["local work"]
     assert len(world.copies.commits_since(pr_worktree, stale)) == 2
@@ -1050,10 +1051,56 @@ def test_the_commits_beyond_origin_keep_a_pushed_commit_origin_dropped_since_the
     assert pr_checkout.push() is None
     world.drop_from_branch(1)
 
-    beyond = world.copies.commits_since(pr_worktree, polled, beyond_origin=True)
+    beyond = world.copies.commits_since(pr_worktree, polled, beyond_origin=THE_PR)
 
     assert ([line.split(" ", 1)[1] for line in beyond], pr_checkout.origin_dropped()) == (
         ["pushed then dropped"], True)
+
+
+def test_the_commits_beyond_origin_leave_the_fetch_to_a_later_read_while_the_prs_git_lock_is_held(
+        world, pr_worktree, pr_checkout):
+    polled = world.head_of(pr_worktree)
+    world.commit(pr_worktree, {"h": "x\n"}, "pushed then dropped")
+    assert pr_checkout.push() is None
+    world.drop_from_branch(1)
+
+    with pr_checkout.serialized():
+        while_held = world.copies.commits_since(pr_worktree, polled, beyond_origin=THE_PR)
+    once_free = world.copies.commits_since(pr_worktree, polled, beyond_origin=THE_PR)
+
+    assert (while_held, [line.split(" ", 1)[1] for line in once_free]) == (
+        (), ["pushed then dropped"])
+
+
+def test_the_commits_beyond_origin_fetch_again_after_a_fetch_that_failed(
+        tmp_path, settings, git_template):
+    git_template(build_origin)
+    world = GitWorld(tmp_path, settings)
+    pr_worktree = world.copies.pr_worktree(world.repo_dir, THE_PR, None, None)
+    polled = world.head_of(pr_worktree)
+    world.commit(pr_worktree, {"h": "x\n"}, "pushed then dropped")
+    assert world.copies.checkout(THE_PR).push() is None
+    world.drop_from_branch(1)
+    origin = git(pr_worktree, "remote", "get-url", "origin")
+    git(pr_worktree, "remote", "set-url", "origin", str(tmp_path / "nowhere.git"))
+    unfetched = world.copies.commits_since(pr_worktree, polled, beyond_origin=THE_PR)
+    git(pr_worktree, "remote", "set-url", "origin", origin)
+
+    fetched = world.copies.commits_since(pr_worktree, polled, beyond_origin=THE_PR)
+
+    assert (unfetched, [line.split(" ", 1)[1] for line in fetched]) == (
+        (), ["pushed then dropped"])
+
+
+def test_a_landing_picks_and_pushes_under_the_one_hold_of_the_prs_git_lock(
+        world, pr_worktree, cut, pr_checkout):
+    tip = Sha(world.commit(cut.path, {"g": "one\n2\nthree\n"}, "fix"))
+
+    with pr_checkout.landing():
+        landed = cut.pick(tip)
+        pushed = pr_checkout.push()
+
+    assert (pushed, Sha(world.head_of(pr_worktree))) == (None, landed.landed_sha)
 
 
 def test_a_landed_fix_can_be_pushed(world, pr_worktree, cut, pr_checkout):

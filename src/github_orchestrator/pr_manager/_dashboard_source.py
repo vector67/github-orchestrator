@@ -130,7 +130,7 @@ class DashboardSource:
             return None
         facts = self._change_detection.facts(pr)
         commits = self._working_copies.commits_since(worktree, None if facts is None else facts.head_sha,
-                                                     beyond_origin=True)
+                                                     beyond_origin=pr)
         if commits is None:
             return None
         return tuple(_unpushed_commit(line) for line in commits)

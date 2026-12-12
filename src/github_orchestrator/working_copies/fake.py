@@ -4,7 +4,7 @@ import itertools
 import threading
 import time
 from collections.abc import Callable, Generator, Mapping, Sequence
-from contextlib import contextmanager
+from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -26,6 +26,7 @@ from github_orchestrator.working_copies._diff import (
 )
 from github_orchestrator.working_copies._handles import (
     BoundCheckout,
+    Landings,
     Located,
     not_found,
 )
@@ -150,6 +151,7 @@ class FakeWorkingCopies:
         self._diff_shown = False
         self._binary_paths: set[str] = set()
         self._serializing: dict[Pr, threading.Lock] = {}
+        self._landings = Landings()
         self._agent_configs: dict[str, dict[str, str]] = {}
         self.agent_config_answers: dict[Pr, dict[str, bool]] = {}
         self._clean_ups = CleanUps(MemoryShelf())
@@ -450,7 +452,7 @@ class FakeWorkingCopies:
 
     def commits_since(self, worktree: Path | str, sha: str | None, *,
                       behind: bool = False,
-                      beyond_origin: bool = False) -> tuple[str, ...] | None:
+                      beyond_origin: Pr | None = None) -> tuple[str, ...] | None:
         if not sha or _key(worktree) not in self.checkouts:
             return None
         since = self._resolve(sha)
@@ -464,9 +466,15 @@ class FakeWorkingCopies:
             listed = self._range(head, since) if behind else self._range(since, head)
         tracked = self._origin_head(str(worktree)) if beyond_origin and not behind else None
         branch = self.branch_at(worktree)
-        if tracked is not None and tracked != since and branch is not None and branch in self.origin:
-            self._track(branch, self.origin[branch])
-            tracked = self._origin_head(str(worktree))
+        if (beyond_origin is not None and tracked is not None and tracked != since
+                and branch is not None and branch in self.origin):
+            lock = self._serializing.setdefault(beyond_origin, threading.Lock())
+            if lock.acquire(blocking=False):
+                try:
+                    self._track(branch, self.origin[branch])
+                finally:
+                    lock.release()
+                tracked = self._origin_head(str(worktree))
         if beyond_origin and not behind and tracked is not None and tracked in self.commits:
             listed = [each for each in listed if each not in self._ancestors(tracked)]
         return tuple(f"{commit[:7]} {self.commits[commit].message.splitlines()[0]}"
@@ -488,8 +496,14 @@ class FakeWorkingCopies:
 
     @contextmanager
     def _serialized(self, pr: Pr) -> Generator[None]:
+        if self._landings.holds(pr):
+            yield
+            return
         with self._serializing.setdefault(pr, threading.Lock()):
             yield
+
+    def _landing(self, pr: Pr) -> AbstractContextManager[None]:
+        return self._landings.holding(pr, self._serialized(pr))
 
     def _is_clean(self, worktree: str) -> bool:
         return self._changed_files(worktree) == 0

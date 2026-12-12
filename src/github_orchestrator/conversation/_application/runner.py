@@ -1,5 +1,6 @@
 import logging
 from collections.abc import Callable
+from contextlib import ExitStack
 from dataclasses import dataclass, replace
 
 from github_orchestrator.conversation._application.ports import (
@@ -427,7 +428,7 @@ def _perform(ports: Ports, conversation: Conversation, effect: Effect,
 
 def _drive(ports: Ports, outcome: Accepted | Refused | Deferred,
            verb: Change | None,
-           saved: Conversation) -> _Pass:
+           saved: Conversation, landing: ExitStack) -> _Pass:
     while isinstance(outcome, Accepted) and outcome.effects:
         conversation = outcome.conversation
         asked_for = outcome.effects
@@ -444,7 +445,11 @@ def _drive(ports: Ports, outcome: Accepted | Refused | Deferred,
             if conversation != saved:
                 ports.records.save(conversation)
                 saved = conversation
+            if isinstance(effect, Pick):
+                landing.enter_context(ports.git.landing())
             result = _perform(ports, conversation, effect, verb)
+            if isinstance(effect, Push):
+                landing.close()
             if result is None:
                 continue
             yielded = True
@@ -458,20 +463,22 @@ def _drive(ports: Ports, outcome: Accepted | Refused | Deferred,
 
 
 def _once(ports: Ports, conversation: Conversation, command: Change,
-          saved: Conversation, asked: Asked | None = None) -> _Pass:
+          saved: Conversation, landing: ExitStack, asked: Asked | None = None) -> _Pass:
     return _drive(ports, apply(conversation, command, ports.clock.now(),
                                asked),
-                  command, saved)
+                  command, saved, landing)
 
 
 def run(ports: Ports, conversation: Conversation, command: Change,
         asked: Asked | None = None) -> Accepted | Refused | Deferred:
-    return _once(ports, conversation, command, conversation, asked).outcome
+    with ExitStack() as landing:
+        return _once(ports, conversation, command, conversation, landing, asked).outcome
 
 
 def perform(ports: Ports,
             outcome: Accepted) -> Accepted | Refused | Deferred:
-    return _drive(ports, outcome, None, outcome.conversation).outcome
+    with ExitStack() as landing:
+        return _drive(ports, outcome, None, outcome.conversation, landing).outcome
 
 
 def _carried_on(command: Approve) -> Land:
@@ -492,13 +499,14 @@ def resume(ports: Ports, conversation: Conversation, command: Approve,
     saved = conversation
     step_with: Approve = (_carried_on(command)
                           if landing_under_way(conversation) else command)
-    for _ in range(MAX_RESUME_PASSES):
-        step = _once(ports, conversation, step_with, saved, asked)
-        if step.finished or not landing_under_way(step.outcome.conversation):
-            return step.outcome
-        conversation = step.outcome.conversation
-        saved = step.saved
-        step_with, asked = _carried_on(command), None
+    with ExitStack() as landing:
+        for _ in range(MAX_RESUME_PASSES):
+            step = _once(ports, conversation, step_with, saved, landing, asked)
+            if step.finished or not landing_under_way(step.outcome.conversation):
+                return step.outcome
+            conversation = step.outcome.conversation
+            saved = step.saved
+            step_with, asked = _carried_on(command), None
     reason = f"the decision did not settle in {MAX_RESUME_PASSES} passes"
     return Refused(
         replace(conversation,
