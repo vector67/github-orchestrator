@@ -2,7 +2,8 @@ import re
 import socket
 import subprocess
 import sys
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import replace
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -47,6 +48,17 @@ def _listening(port: int) -> bool:
             return True
     except OSError:
         return False
+
+
+def other_install(answer: HealthBody | None, pid: int | None, location: str) -> str | None:
+    if answer is None or answer.get("pid") == pid:
+        return None
+    watcher = answer.get("watcher")
+    theirs = watcher.get("config_path") if isinstance(watcher, Mapping) else None
+    theirs = theirs if isinstance(theirs, str) else ""
+    if Path(location).exists() and theirs in ("", location):
+        return None
+    return theirs
 
 
 def clone_finding(run: Run, repo: Repo, path: Path) -> Finding:
@@ -163,6 +175,12 @@ class InstanceChecks:
                         f"{PROBE_SECONDS:g}s",
                         f"{RESTART}; github-orchestrator logs shows why")
         answering = answer.get("pid")
+        location = self._config_file.location()
+        theirs = other_install(answer, pid, location)
+        if theirs is not None:
+            runs_from = f", runs from the config {theirs}" if theirs else ""
+            return fail(f"another install answers at {hub_url}: its hub, pid {answering}{runs_from}",
+                        f"set hub_port in {location} to a free port to run this install beside it")
         if answering != pid:
             started = "no server holds its lock" if pid is None else f"pid {pid}"
             return fail(f"the hub at {hub_url} answers from pid {answering}, not from this "
@@ -234,8 +252,9 @@ class InstanceChecks:
 class MachineChecks:
     def __init__(self, config: CliConfig, run: Run, which: Which, desktop: Desktop,
                  service: Service, hub_health: HubHealth,
-                 releases: Releases, config_file: ConfigFile) -> None:
+                 releases: Releases, config_file: ConfigFile, server: ServerControl) -> None:
         self._config = config
+        self._server = server
         self._config_file = config_file
         self._hub_health = hub_health
         self._releases = releases
@@ -245,13 +264,19 @@ class MachineChecks:
         self._service = service
 
     def findings(self) -> list[Finding]:
+        answer = self._hub_health(self._config.hub_url)
         install = install_of(self._config.python)
-        newer = newer_release(self._config, self._hub_health(self._config.hub_url),
-                              self._releases)
+        beside = other_install(answer, self._server.pid(),
+                               self._config_file.location()) is not None
+        if beside:
+            install = replace(install, reinstall="none needed to run this checkout beside the "
+                                                 "install whose hub answers at "
+                                                 f"{self._config.hub_url}")
+        newer = newer_release(self._config, answer, self._releases)
         return [
             self._install(install),
             *([] if newer is None else [warn(f"github-orchestrator {newer} is out", UPDATE)]),
-            self._command(install),
+            self._command(install, beside=beside),
             *skill_findings(self._config.agent.skill_folder(self._config.home, self._config.agent_command),
                             self._config_file),
             *agent_findings(self._config.agent, self._config.agent_argv, self._run,
@@ -266,7 +291,7 @@ class MachineChecks:
                         install.reinstall)
         return ok(f"{running}, a uv tool in {install.venv}, installed from {install.source}")
 
-    def _command(self, install: Install) -> Finding:
+    def _command(self, install: Install, *, beside: bool) -> Finding:
         found = self._which(PACKAGE)
         if found is None:
             return fail(f"{PACKAGE} is not on PATH", "uv tool update-shell, then open a new terminal")
@@ -279,8 +304,9 @@ class MachineChecks:
         if checkout is not None:
             return fail(f"{PACKAGE} on PATH ({found}) is a link into the checkout at {checkout}, "
                         "not a uv tool's command", install.reinstall)
-        return fail(f"{PACKAGE} on PATH ({found}) is {target}, not this install's command",
-                    install.reinstall)
+        return (warn if beside else fail)(
+            f"{PACKAGE} on PATH ({found}) is {target}, not this install's command",
+            install.reinstall)
 
     def _notifications(self) -> Finding:
         missing = self._desktop.notifications(self._service.check().path or self._config.shell_path)

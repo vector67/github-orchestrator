@@ -366,6 +366,56 @@ def test_a_hub_answering_from_another_process_names_both_pids(started, run_cli):
     assert stray.fix == "stop pid 99, then github-orchestrator restart"
 
 
+def _another_install_answers(machine):
+    machine.answering_hubs.add(HUB)
+    machine.hub_pid = 99
+    machine.hub_config = "/elsewhere/github-orchestrator/config.toml"
+
+
+def test_a_hub_of_another_install_on_the_port_says_how_to_pick_another_port(machine, run_cli):
+    _another_install_answers(machine)
+
+    ran = run_cli("doctor")
+
+    other = _finding(ran.out, f"another install answers at {HUB}")
+    assert other.reason == (f"another install answers at {HUB}: its hub, pid 99, runs from the "
+                            "config /elsewhere/github-orchestrator/config.toml")
+    assert other.fix == (f"set hub_port in {machine.config_path} to a free port to run this "
+                         "install beside it")
+    assert "stop pid" not in ran.out
+
+
+def test_with_no_config_any_hub_on_the_port_is_another_install(machine, run_cli):
+    machine.answering_hubs.add(HUB)
+    machine.hub_pid = 99
+    machine.config_path.unlink()
+
+    ran = run_cli("doctor")
+
+    assert _finding(ran.out, f"another install answers at {HUB}").level == "FAIL"
+    assert "stop pid" not in ran.out
+
+
+def test_a_checkout_beside_another_install_is_not_told_to_reinstall_over_it(
+        machine, run_cli, tmp_path):
+    _venv(machine, tmp_path / "tool", EDITABLE)
+    checkout = tmp_path / "checkout"
+    _venv(machine, checkout / ".venv")
+    (checkout / "pyproject.toml").touch()
+    machine.located["github-orchestrator"] = str(tmp_path / "tool" / "bin" / "github-orchestrator")
+    _another_install_answers(machine)
+
+    ran = run_cli("doctor")
+
+    assert "uv tool install --force" not in ran.out
+    beside = f"none needed to run this checkout beside the install whose hub answers at {HUB}"
+    assert _finding(ran.out, "not a uv tool install").fix == beside
+    assert _finding(ran.out, "not this install's command") == Finding(
+        "warn", f"github-orchestrator on PATH ({tmp_path / 'tool' / 'bin' / 'github-orchestrator'})"
+                f" is {tmp_path / 'tool' / 'bin' / 'github-orchestrator'}, not this install's "
+                "command", beside)
+
+
 @pytest.mark.parametrize("extra", ['hub_port = "8796"\n', "hub_port = [\n"])
 def test_a_broken_config_checks_no_hub_on_the_port_it_falls_back_to(machine, run_cli, extra):
     machine.configure(extra)
