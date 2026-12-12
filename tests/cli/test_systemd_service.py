@@ -154,7 +154,23 @@ def test_restart_refuses_to_replace_the_unit_another_install_wrote(running, run_
     assert ran.code == 1
     assert ran.out == (
         f"The watcher service {UNIT} belongs to another install: {_unit_file(running)} runs "
-        f"{python} with the config {config}. Starting it from here would replace that "
+        f"with the config {config}. Starting it from here would replace that "
         "install's watcher. Run this one as its own instance with --instance <name>, or stop "
         "and uninstall the other install first.\n")
     assert ["restart", UNIT] not in _systemctl(running)
+
+
+def test_restart_replaces_the_unit_a_checkout_of_this_install_wrote(running, run_cli, tmp_path):
+    python = tmp_path / "worktree" / "python"
+    python.parent.mkdir()
+    python.write_text("")
+    _unit_file(running).parent.mkdir(parents=True)
+    _unit_file(running).write_text(
+        f'ExecStart="{python}" -m github_orchestrator.watcher --loop\n'
+        f'Environment="GITHUB_ORCHESTRATOR_CONFIG={running.config_path}"\n')
+
+    ran = run_cli("restart")
+
+    assert ran.code == 0, ran.out
+    assert f'ExecStart="{running.python}"' in _unit_file(running).read_text()
+    assert ["restart", UNIT] in _systemctl(running)
