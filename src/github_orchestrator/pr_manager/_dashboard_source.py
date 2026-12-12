@@ -71,11 +71,13 @@ class DashboardSource:
         worktree = wrong.worktree if wrong is not None else self._pr_processes.manager_path(pr) or ""
         drawn = self.drawn(self._config_of(pr, worktree), self._conversation_managers.of(pr),
                            wrong=wrong, run=None, notice=None)
-        unpushed = self._unpushed(worktree, pr)
+        counted = self._unpushed(worktree, pr)
+        held_apart = bool(counted) and (self._behind(worktree, pr)
+                                        or self._working_copies.checkout(pr).origin_dropped())
+        unpushed = self._unpushed(worktree, pr) if counted else counted
         return self._status_files.laid_over(
             replace(drawn, unpushed_commits=unpushed,
-                    diverged=bool(unpushed) and (self._behind(worktree, pr)
-                                                 or self._working_copies.checkout(pr).origin_dropped()),
+                    diverged=bool(unpushed) and held_apart,
                     reset_to_origin=kept_reset(self._shelves.of(pr)),
                     base=None if drawn.hidden else self._base(pr)),
             manager=self._told.held().managers.get(pr))

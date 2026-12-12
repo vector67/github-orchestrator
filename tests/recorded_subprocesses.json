@@ -153208,6 +153208,25 @@
      "returncode": 0,
      "stderr": "",
      "stdout": "575a6ec7c1ff2224ef1f642108b8620ff9650c15\n"
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<BASETEMP>/tests.preview.test_preview.client_for_preview-be2787a5/worktree",
+      "rev-parse",
+      "--verify",
+      "--quiet",
+      "refs/remotes/origin/rework-the-invoice-writer^{commit}"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": {
+      "b64": ""
+     },
+     "stdout": {
+      "b64": "NTc1YTZlYzdjMWZmMjIyNGVmMWY2NDIxMDhiODYyMGZmOTY1MGMxNQo="
+     }
     }
    ],
    "[[\"git\", \"-C\", \"<BASETEMP>/tests.preview.test_preview.client_for_preview-be2787a5/worktree\", \"rev-parse\", \"HEAD\"], null, null]": [
@@ -163874,6 +163893,25 @@
      "returncode": 0,
      "stderr": "",
      "stdout": "575a6ec7c1ff2224ef1f642108b8620ff9650c15\n"
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<BASETEMP>/tests.preview.test_preview.client_for_preview-be2787a5/worktree",
+      "rev-parse",
+      "--verify",
+      "--quiet",
+      "refs/remotes/origin/rework-the-invoice-writer^{commit}"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": {
+      "b64": ""
+     },
+     "stdout": {
+      "b64": "NTc1YTZlYzdjMWZmMjIyNGVmMWY2NDIxMDhiODYyMGZmOTY1MGMxNQo="
+     }
     }
    ],
    "[[\"git\", \"-C\", \"<BASETEMP>/tests.preview.test_preview.client_for_preview-be2787a5/worktree\", \"rev-parse\", \"HEAD\"], null, null]": [
@@ -172517,6 +172555,63 @@
      "returncode": 0,
      "stderr": "",
      "stdout": "de5dfa0d5b395b907afc02aac91521f81089713e\n"
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/worktree",
+      "rev-parse",
+      "--verify",
+      "--quiet",
+      "refs/remotes/origin/rework-the-invoice-writer^{commit}"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": {
+      "b64": ""
+     },
+     "stdout": {
+      "b64": "OTU3NzZiMmM0OGRhNGNmMjAzM2Y1ZTc3NWExNDgzYzNlZjc0OTJkMQo="
+     }
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/worktree",
+      "rev-parse",
+      "--verify",
+      "--quiet",
+      "refs/remotes/origin/rework-the-invoice-writer^{commit}"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": {
+      "b64": ""
+     },
+     "stdout": {
+      "b64": "OTU3NzZiMmM0OGRhNGNmMjAzM2Y1ZTc3NWExNDgzYzNlZjc0OTJkMQo="
+     }
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/worktree",
+      "rev-parse",
+      "--verify",
+      "--quiet",
+      "refs/remotes/origin/rework-the-invoice-writer^{commit}"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": {
+      "b64": ""
+     },
+     "stdout": {
+      "b64": "OTU3NzZiMmM0OGRhNGNmMjAzM2Y1ZTc3NWExNDgzYzNlZjc0OTJkMQo="
+     }
     },
     {
      "argv": [
