@@ -22,7 +22,11 @@ run.
 ## Consequences
 
 - Existing laptop state is read in place as the implicit person's, with no
-  migration, and an instance stays one per local setup.
+  migration, and an instance stays one per local setup. Superseded by
+  [ADR 0006](0006-each-persons-data-lives-in-one-postgres-database.md): every
+  deployment keeps its data in Postgres, a laptop starts empty, and what a laptop
+  chooses differently is one local-only setting (identity from config, the GitHub
+  token from `gh`), not only where identity comes from.
 - A hosted deployment lives in its own repository, ideally config only, and runs
   pinned releases of this package, never `main`.
 - Code a deployment needs that this repository does not ship uses only public

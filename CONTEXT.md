@@ -5,6 +5,17 @@ result on a board, on a laptop or as a hosted deployment shared by many people.
 
 ## Language
 
+**Person**:
+Someone the orchestrator works for, known by the email their identity source
+gives and linked to exactly one GitHub login; every pull request, run and setting
+belongs to one person.
+_Avoid_: User, tenant, account
+
+**Local-only mode**:
+A deployment whose one person is named in its config and whose GitHub access is
+the token `gh` already holds, as on a laptop.
+_Avoid_: Laptop mode, single-user mode
+
 **Operator**:
 The person or organization that runs a hosted deployment and owns its
 deployment-wide config, such as the outbound allowlist and container limits.
