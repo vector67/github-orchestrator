@@ -52,7 +52,8 @@ def _fix(health: Health) -> str | None:
                        health.config_path)
 
 
-def _health_line(health: Health, alive: bool) -> str:
+def _health_line(health: Health) -> str:
+    alive = health.alive
     since = health.since_last_poll
     if health.last_error is not None:
         succeeded = ("no cycle has ever succeeded" if since is None
@@ -118,7 +119,7 @@ def status(config: CliConfig, config_file: ConfigFile, *, queues: Queues, change
     if answer is not None and not watching:
         print("Watcher: running, polling nothing until the config is complete")
     else:
-        print(_health_line(health, alive=answer is not None or health.alive))
+        print(_health_line(health))
         if health.mentions_error is not None:
             print(f"Mentions search: {mentions_failure(health.mentions_error)}")
     print_agents_disabled_notice(config, config_file)
@@ -165,8 +166,8 @@ def status(config: CliConfig, config_file: ConfigFile, *, queues: Queues, change
             )
     if total_pending == 0:
         print("  Queues: empty")
-    healthy = (health.last_error is None and health.since_last_poll is not None
-               and not health.overdue)
+    healthy = (health.alive and health.last_error is None
+               and health.since_last_poll is not None and not health.overdue)
     if not (watching and healthy):
         sys.exit(1)
 

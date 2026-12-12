@@ -124,6 +124,10 @@ class Settings:
         return self.data_dir / "restart-all.lock"
 
     @property
+    def restarting_lock(self) -> Path:
+        return self.data_dir / "restarting.lock"
+
+    @property
     def layout_marker(self) -> Path:
         return self.data_dir / "layout.json"
 

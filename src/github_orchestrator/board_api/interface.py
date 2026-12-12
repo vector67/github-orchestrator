@@ -505,6 +505,9 @@ class Pulse(Protocol):
     def alive(self) -> bool: ...
 
     @property
+    def restarting(self) -> bool: ...
+
+    @property
     def polled_at(self) -> datetime | None: ...
 
     @property
@@ -533,6 +536,9 @@ class Pulse(Protocol):
 
     @property
     def config_path(self) -> str: ...
+
+    @property
+    def instance(self) -> str | None: ...
 
     @property
     def overdue(self) -> bool: ...

@@ -39,6 +39,8 @@ class Health:
     hidden_repo: Repo | None = None
     account: str = ""
     config_path: str = ""
+    instance: str | None = None
+    restarting: bool = False
 
     @property
     def last_error_cause(self) -> Cause | None:

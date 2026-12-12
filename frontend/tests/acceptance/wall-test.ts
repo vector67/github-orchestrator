@@ -2814,6 +2814,25 @@ module('Acceptance | wall', function (hooks) {
       .includesText('Waiting for the watcher’s first poll');
   });
 
+  test('a wall whose watcher of a named instance is not running names the instance in the restart command', async function (assert) {
+    onTheHub();
+    board().ledger = runLedger({
+      watcher: { running: false, instance: 'work' },
+    });
+    board().unheld = {
+      code: 'watcher-not-running',
+      detail: 'the watcher is not running',
+    };
+
+    await visit('/');
+
+    assert
+      .dom('[data-test-wall-unheld="watcher-not-running"]')
+      .hasText(
+        'The watcher is not running, so the wall cannot fill in. Run `github-orchestrator restart --instance work` in a terminal to start it again.',
+      );
+  });
+
   test('a hub that restarted and has not finished its first cycle does not pass off the old rows as current', async function (assert) {
     onTheHub(heldPr(), heldPr({ number: 8 }));
     await visit('/');

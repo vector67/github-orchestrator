@@ -190,7 +190,8 @@ def test_health_says_this_is_the_hub_and_where_it_is():
                     "last_error": None, "mentions_error": None,
                     "last_error_cause": None, "mentions_error_cause": None,
                     "last_error_fault": None, "mentions_error_fault": None,
-                    "hidden_repo": None, "account": "", "config_path": ""},
+                    "hidden_repo": None, "account": "", "config_path": "", "running": True,
+                    "restarting": False, "instance": None},
         "newest_release": None}
 
 
@@ -299,6 +300,26 @@ def test_the_list_is_refused_as_not_running_while_no_watcher_holds_its_lock(stop
     assert answer.status_code == 503
     assert answer.json()["errors"][0]["code"] == "watcher-not-running"
     assert answer.headers["Retry-After"] == "1"
+
+
+@pytest.mark.parametrize("stopped", [STOPPED, dataclasses.replace(FAILING, alive=False)])
+def test_the_list_is_refused_as_starting_while_a_restart_waits_for_the_watcher_to_take_its_lock(
+        stopped):
+    restarting = dataclasses.replace(stopped, restarting=True)
+    web = served_hub(pulse=Pulse(restarting), told=FakeTold())
+
+    answer = web.get("/api/pull-requests")
+
+    assert answer.json()["errors"][0]["code"] == "watcher-starting"
+
+
+def test_the_health_says_a_restart_is_under_way():
+    restarting = dataclasses.replace(STOPPED, restarting=True)
+    web = served_hub(pulse=Pulse(restarting), told=FakeTold())
+
+    watcher = web.get("/api/health").json()["watcher"]
+
+    assert (watcher["running"], watcher["restarting"]) == (False, True)
 
 
 @pytest.mark.parametrize("state", [HubState.SETUP, HubState.BROKEN])
