@@ -3,7 +3,6 @@ import json
 import logging
 import os
 import shutil
-import signal
 import subprocess
 import sys
 import time
@@ -36,7 +35,6 @@ GLANCE_SECONDS = 1.0
 LOST = "github-orchestrator lost the run: it ended without an exit status.\n"
 NEEDS_GITHUB_API = 3
 ATTEMPTS = 2
-TIMED_OUT = -signal.SIGKILL
 IN_THE_LOG = " The details are in the orchestrator's log.\n"
 RECORDING_THE_EXIT = """
 import json, os, signal, subprocess, sys
@@ -55,7 +53,7 @@ except OSError as failure:
     sys.stderr.write(f"github-orchestrator could not start the plugin: {failure}\\n")
     status = None
 with open(sys.argv[1], "w") as recorded:
-    recorded.write(json.dumps(status))
+    recorded.write(json.dumps({"status": status, "stopped": stopped}))
 if stopped:
     os.killpg(0, signal.SIGKILL)
 """
@@ -127,12 +125,20 @@ def _read(path: Path) -> str:
         return ""
 
 
-def _exit_status(outputs: Path) -> tuple[bool, int | None]:
+def _recorded_exit(outputs: Path) -> tuple[bool, int | None, bool]:
     try:
-        status = json.loads((outputs / "exit_status").read_text())
+        recorded = json.loads((outputs / "exit_status").read_text())
     except (OSError, ValueError):
-        return False, None
-    return True, status if isinstance(status, int) else None
+        return False, None, False
+    if not isinstance(recorded, dict):
+        return True, None, False
+    status = recorded.get("status")
+    return True, status if isinstance(status, int) else None, recorded.get("stopped") is True
+
+
+def _exit_status(outputs: Path) -> tuple[bool, int | None]:
+    ended, status, _ = _recorded_exit(outputs)
+    return ended, status
 
 
 def _failure(ended: bool, exit_status: int | None) -> str | None:
@@ -331,6 +337,6 @@ class LocalSummaryLane:
                     argv, cwd=self._clones[pr.repo], stdout=stdout, stderr=stderr,
                     start_new_session=True, pass_fds=(slot,))
             process.wait()
-            ended, exit_status = _exit_status(outputs)
-            if _failure(ended, exit_status) is None or exit_status == TIMED_OUT:
+            ended, exit_status, stopped = _recorded_exit(outputs)
+            if _failure(ended, exit_status) is None or stopped:
                 return

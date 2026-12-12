@@ -24,6 +24,12 @@ for entry in "$out"/* "$out"/.[!.]*; do
 done
 
 echo attempt >> "$out.attempts"
+if [ "$behaviour" = killed-once ]; then
+    if [ "$(wc -l < "$out.attempts")" -eq 1 ]; then
+        kill -KILL $$
+    fi
+    behaviour=clean
+fi
 if [ "$behaviour" = crash-once ]; then
     if [ "$(wc -l < "$out.attempts")" -eq 1 ]; then
         behaviour=crash

@@ -462,7 +462,11 @@ class FakeWorkingCopies:
             listed = [each for each in self._ancestors(head) if each not in on_remotes]
         else:
             listed = self._range(head, since) if behind else self._range(since, head)
-        tracked = self._origin_head(str(worktree))
+        tracked = self._origin_head(str(worktree)) if beyond_origin and not behind else None
+        branch = self.branch_at(worktree)
+        if tracked is not None and tracked != since and branch is not None and branch in self.origin:
+            self._track(branch, self.origin[branch])
+            tracked = self._origin_head(str(worktree))
         if beyond_origin and not behind and tracked is not None and tracked in self.commits:
             listed = [each for each in listed if each not in self._ancestors(tracked)]
         return tuple(f"{commit[:7]} {self.commits[commit].message.splitlines()[0]}"

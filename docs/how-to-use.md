@@ -127,6 +127,14 @@ bootstrap until launchd has let go of the label, which takes a moment after
 the command with launchd's own reason and the `launchctl print` command that
 shows what is loaded.
 
+The service's label is one per user, not per install, so `start`, `restart`
+and `restart-all` first read the loaded service's definition and refuse to
+replace one that runs another install's Python or config: a second checkout
+would otherwise take over the first one's watcher. The refusal names both and
+suggests running this install as its own instance with `--instance <name>`, or
+stopping and uninstalling the other first. A definition whose Python and config
+no longer exist is replaced, so a moved install can be repaired.
+
 On macOS you get a LaunchAgent, and the watcher runs as a long-lived daemon:
 launchd starts `watcher --loop` once with `KeepAlive`, and the process
 sleeps between polls on its own. It is deliberately not a `StartInterval` job.
@@ -253,7 +261,9 @@ wall, each PR's page with its board, the Runs page and the Terminals page.
 
 `hub_host` (default `"127.0.0.1"`) is the address the hub listens on. Set it to
 `"0.0.0.0"` to open the board from another device on your network, such as a
-phone. The board has no login, so anyone on that network can then use it.
+phone. The board has no login, so anyone on that network can then run any
+command on this machine as you: the board opens terminals and sets the command
+each new worktree runs.
 
 `tracker` says where the comment agent looks for and proposes tickets when a
 comment asks for work that belongs outside the pull request: `"github"` for
@@ -261,8 +271,11 @@ issues on the pull request's repo, `"jira"` for a Jira project, or `"none"`, the
 which proposes a reply saying the work belongs elsewhere and never a ticket.
 `tracker_project` is the Jira project key tickets go to by default; it is
 required with `"jira"` and refused with any other tracker. Only with `"jira"`
-does a review run look for a ticket key in the branch and read the ticket
-through the Atlassian MCP server, and only then does `doctor` check that server.
+does a review run look for a ticket key and read the ticket through the
+Atlassian MCP server, and only then does `doctor` check that server. The key is
+the first one anywhere in the pull request's title, else the first in its branch;
+with `tracker_project` set only that project's keys count, and without it any
+Jira-shaped key does.
 
 `jev_verdicts` (default `false`) is an unfinished experiment, not ready to use:
 it gives the verdict on a thread in someone else's PR with Jev, TypeSafe's
@@ -286,7 +299,10 @@ board shows them all; the top bar's repo filter narrows the wall to some of them
 Add and remove repos on the setup screen.
 
 A separate instance is a separate watcher, hub and data dir: a config file
-`~/.config/github-orchestrator/<name>.toml` with a `hub_port` of its own. Every
+`~/.config/github-orchestrator/<name>.toml` with a `hub_port` of its own. The
+name is letters, digits, `_` and `-` only, and neither `config` nor `accounts`,
+which the default instance's config and the folder every instance shares hold
+already. Every
 command but `thread` takes `--instance <name>` to act on it; `thread` takes it
 before the command (`github-orchestrator --instance work thread list ...`) or
 from `GITHUB_ORCHESTRATOR_INSTANCE`. So
@@ -371,8 +387,10 @@ watcher's health in one line.
   the method, the URL, `gh`'s exit code, the HTTP status and the body's size,
   on a 403 or 429 the `retry-after` and `x-ratelimit-*` headers, and last, for
   a GraphQL request, its operation name, or its first two fields
-  (`repository.pullRequests`) when the query has no name. After GitHub rate
-  limits an account, every process of every instance using that account sends
+  (`repository.pullRequests`) when the query has no name. GitHub answers a
+  GraphQL rate limit with HTTP 200 and a `RATE_LIMITED` error in the body, so
+  that row shows a 200 and no rate-limit headers, but it limits the account all
+  the same. After GitHub rate limits an account, every process of every instance using that account sends
   nothing until the wait in
   `$XDG_DATA_HOME/github-orchestrator-accounts/<account>/backoff.json` is over:
   `retry-after` when GitHub sends it, the reset time when the hourly quota is
@@ -497,7 +515,7 @@ hides them again.
 
 The bar at the top has **Wall**, **Runs**, **Terminals** and **Setup**, the repo filter, and
 the watcher's health. That reads `polled 14:02:11, 40s ago` while polls keep
-time and `no poll yet` before the first. In red it reads
+time and `no poll yet` before the first. In red it reads `watcher not running`,
 `no poll since <time>, <age> ago`, `can't reach GitHub, retrying each poll`
 for a network fault that clears on its own, `rate limited by GitHub, retrying each poll` while GitHub's rate limit lasts, `polls failing: <fix>` for one you
 must fix (the error itself when the watcher knows no fix),
@@ -510,6 +528,15 @@ seconds to come back. Beside
 it are today's runs,
 since local midnight, and what they cost. The wall reads the hub every five
 seconds.
+
+A watcher the hub saw running in the last 15 seconds reads as restarting, not
+as `watcher not running`: its service brings a watcher that died back within a
+second or two. Otherwise, while the watcher is not running, the wall says **The watcher is not
+running, so the wall cannot fill in** in place of its rows, and a PR's page
+says **The watcher is not running**. Both name the command that starts it:
+`github-orchestrator start` for a watcher that has never polled, and
+`github-orchestrator restart` otherwise, with `--instance <name>` added on a
+named instance.
 
 The bar also counts the mentions of you, made since the hub first ran this
 version, that the board has not closed; a PR's title bar shows the same count.
@@ -594,7 +621,8 @@ after a push, naming both heads and how many commits behind, with **Summarise**;
 needing the GitHub API, with the plugin's reason and a button that runs it over
 the API; or failed, with one plain sentence that says what went wrong and that
 the details are in the orchestrator's log, and **Summarise**. A failed run is
-tried once more before the strip says it failed. While a rerun runs, the old summary stays, and the strip says when
+tried once more before the strip says it failed, except one the orchestrator
+stopped for running past its time limit, which would only run out of time again. While a rerun runs, the old summary stays, and the strip says when
 the rerun started and how many of its agents have finished. Press **Summarise**
 while another PR's summary is running and yours is queued: the strip says
 **Waiting for another summary to finish** where the button was, and the run
@@ -787,7 +815,10 @@ to origin** button sits beside them. A force-push that only dropped commits
 from the branch diverges it too: the header counts the dropped commits the
 worktree still holds as **dropped on origin**, and the board's own push never
 puts them back. A commit the board pushed stops counting as unpushed as soon as
-the push succeeds. It asks first, listing each commit that
+the push succeeds. The board notices such a force-push without your opening this
+tab: when the head the watcher polled differs from what the worktree last
+fetched of origin, it fetches the branch before counting. **Reset to origin**
+asks first, listing each commit that
 isn't on origin and will be dropped, by short sha and subject, and the
 dialog's **Reset to origin** moves the worktree to origin's head. A reset is
 refused, with the reason under the header, when the worktree has uncommitted
@@ -1439,7 +1470,11 @@ commit carrying the last one's message, pushes, and replies on the thread with
 the landed SHA. A reply you typed yourself posts in your words, with the commit
 link under it and no `🤖`. Every reply the board sends joins the panel's
 transcript, and none of them comes back to the board as a new comment.
-One Accept is one commit and one push, so one CI run per accepted comment.
+One Accept is one commit and one push, so one CI run per accepted comment. The
+push also takes along any commits in the worktree not pushed yet, and the
+Accept dialog counts them: **3 commits on the PR branch: this fix and 2 not
+pushed yet.** On a worktree diverged from origin the landing builds on origin's
+head instead, so only the fix is pushed and only the fix is counted.
 Every step is recorded before the next runs, and accepting again resumes at the one
 that failed. Once it has landed and replied the row drops to Done carrying the
 SHA that landed; a row whose reply failed is still `landing`, under that

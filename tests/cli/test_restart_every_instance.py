@@ -1,5 +1,6 @@
 import fcntl
 import plistlib
+from datetime import timedelta
 
 from tests.builders import a_pr
 from tests.cli.scripted_system import Job
@@ -40,7 +41,7 @@ def test_restart_all_restarts_every_other_instance_after_this_one(machine, run_c
         "The hub answers from the new server, pid 4243.\n"
         "==> Confirming the agent managers came back for second\n"
         "0 agent manager(s) back up; no event has failed since the restart.\n")
-    assert _launchctl(machine)[4:] == [
+    assert _launchctl(machine)[6:] == [
         ["bootout", f"gui/501/{SECOND}"],
         ["bootstrap", "gui/501", str(plist)],
         ["kickstart", f"gui/501/{SECOND}"],
@@ -108,6 +109,21 @@ def test_each_instance_says_it_is_restarting_only_while_its_own_watcher_restarts
     assert ran.code == 0, ran.out
     assert held_at_each_kickstart == [(True, False), (False, True)]
     assert [_held(lock) for lock in locks] == [False, False]
+
+
+def test_a_restart_lets_go_of_the_restarting_lock_before_it_waits_for_the_first_poll(
+        machine, run_cli, restartable):
+    machine.settings().watcher_heartbeat.write_text((machine.now - timedelta(minutes=1)).isoformat())
+    lock = machine.settings().restarting_lock
+    held_while_waiting = []
+    machine.while_asleep.append(lambda: held_while_waiting.append(_held(lock)))
+    machine.while_asleep.append(lambda: machine.settings().watcher_heartbeat.write_text(
+        (machine.now + timedelta(minutes=1)).isoformat()))
+
+    ran = run_cli("restart")
+
+    assert ran.code == 0, ran.out
+    assert held_while_waiting == [False]
 
 
 def test_restart_waits_for_a_restart_all_holding_the_restart_lock(machine, run_cli, restartable):

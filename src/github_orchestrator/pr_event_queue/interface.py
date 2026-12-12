@@ -95,6 +95,8 @@ class Intake(Protocol):
 
     def add_thread_activity(self, pr: Pr, activity: ThreadActivity) -> None: ...
 
+    def withdraw_close(self, pr: Pr) -> None: ...
+
 
 class Worklist(Protocol):
     def next(

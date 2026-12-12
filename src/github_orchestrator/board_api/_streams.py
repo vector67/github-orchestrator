@@ -43,6 +43,8 @@ def streamed(request: Request, event: str, read: Callable[[], BaseModel],
         media_type=EVENT_STREAM, headers={"Cache-Control": "no-store"})
 
 
+MOST_FOLLOWED = 100
+
 FOLLOWABLE = re.compile(
     r"^/pr/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/[0-9]{1,18}/api/[a-z/-]+/stream(\?[^#]*)?$")
 

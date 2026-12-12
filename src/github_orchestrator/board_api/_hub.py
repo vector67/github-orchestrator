@@ -51,7 +51,12 @@ from github_orchestrator.board_api._errors import (
 )
 from github_orchestrator.board_api._guarded import guard, page_at, target
 from github_orchestrator.board_api._runs import ledger_read, watcher_read
-from github_orchestrator.board_api._streams import FOLLOWABLE, FOLLOWED, Followed
+from github_orchestrator.board_api._streams import (
+    FOLLOWABLE,
+    FOLLOWED,
+    MOST_FOLLOWED,
+    Followed,
+)
 from github_orchestrator.board_api._terminal import GONE
 from github_orchestrator.board_api._wall import Wall
 from github_orchestrator.board_api._watched import WatchedSessions as Sessions
@@ -228,11 +233,15 @@ def follow_streams(request: Request,
     """Each `follow` is a stream path under a pull request's prefix, with its
     query, such as `/pr/acme/widgets/7/api/dashboard/stream`.
     """
-    for one in follow:
+    paths = list(dict.fromkeys(follow))
+    if len(paths) > MOST_FOLLOWED:
+        raise Refusal(400, ErrorCode.MALFORMED_REQUEST,
+                      f"one connection follows at most {MOST_FOLLOWED} streams")
+    for one in paths:
         if not FOLLOWABLE.match(one):
             raise Refusal(400, ErrorCode.MALFORMED_REQUEST,
                           f"{one} is not a pull request's stream")
-    return Followed(request.app.state.served, request.scope, follow)
+    return Followed(request.app.state.served, request.scope, paths)
 
 
 def _newest(desk: Desk) -> NewestRelease | None:

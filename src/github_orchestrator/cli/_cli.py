@@ -1,6 +1,7 @@
 import argparse
 import sys
 from collections.abc import Callable
+from contextlib import ExitStack
 from pathlib import Path
 
 from github_orchestrator.agent_runs import History
@@ -28,6 +29,7 @@ from github_orchestrator.cli._restart_all import (
     allow_restarts,
     hold_restarts,
     restart_instances,
+    restarting,
     stop_managers_and_server,
     stop_watcher,
 )
@@ -146,18 +148,20 @@ class OperatorCli:
         if config.platform != "darwin":
             for line in drop_cron_block(self._run, config.config_folder / "crontab.bak"):
                 print(line)
-        for instance in instances:
-            stop_watcher(instance)
-            stop_managers_and_server(instance)
-        for instance in instances:
-            clear_the_way(instance, self._read_line, force=force)
-        if not config.installer_offers_skills:
-            update_skills(config.agent.skill_folder(config.home, config.agent_command),
-                          self._config_file, self._read_line if config.interactive else None)
-        for instance in instances:
-            named = "the default instance" if instance.name is None else instance.name
-            print(f"==> Starting the watcher for {named}", flush=True)
-            instance.service.start(keep_old=True)
+        with ExitStack() as held:
+            for instance in instances:
+                held.enter_context(restarting(instance))
+                stop_watcher(instance)
+                stop_managers_and_server(instance)
+            for instance in instances:
+                clear_the_way(instance, self._read_line, force=force)
+            if not config.installer_offers_skills:
+                update_skills(config.agent.skill_folder(config.home, config.agent_command),
+                              self._config_file, self._read_line if config.interactive else None)
+            for instance in instances:
+                named = "the default instance" if instance.name is None else instance.name
+                print(f"==> Starting the watcher for {named}", flush=True)
+                instance.service.start(keep_old=True)
         print(hub_line(config.hub_url, await_hub(config.hub_url, self._hub_health, self._sleep)))
 
     def _moved_old_config(self) -> bool:

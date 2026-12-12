@@ -201,6 +201,23 @@ def test_a_reaped_pr_drops_each_threads_workspace_its_branch_and_the_records(set
     assert not _tracked(settings)
 
 
+def test_a_pr_reaped_as_no_longer_relevant_keeps_its_thread_records_for_when_it_returns(
+        settings, capsys):
+    world = _world(settings)
+    copies = FakeWorkingCopies(thread_worktrees_dir=settings.thread_worktrees_dir)
+    polled_on_disk(settings.state_dir, THE_PR, seen(settings.config.gh_account, branch=BRANCH))
+    disk_change_detection(settings.state_dir).close(
+        THE_PR, PrClosed(merged=False, no_longer_relevant=True))
+    _torn_down(settings)
+    _threads(settings, copies)
+
+    _cycle(settings, world, copies)
+
+    assert "1 torn down" in capsys.readouterr().out
+    assert thread_dir(settings.threads_dir, THE_PR).exists()
+    assert not _tracked(settings)
+
+
 def test_a_thread_branch_that_will_not_go_keeps_the_state_and_the_records(settings, capsys):
     world = _world(settings)
     copies = FakeWorkingCopies(thread_worktrees_dir=settings.thread_worktrees_dir)

@@ -3,7 +3,7 @@ from pathlib import Path
 from github_orchestrator.domain import Clone, Repo
 from github_orchestrator.settings import ConfigFile
 from github_orchestrator.settings.fake import OrchestratorConfig, Settings
-from github_orchestrator.wiring import make_container, other_instances
+from github_orchestrator.wiring import instance_name, make_container, other_instances
 
 CHECKOUT_CONFIG = "github_orchestrator.settings._load.CHECKOUT_CONFIG"
 
@@ -212,6 +212,22 @@ def test_the_default_config_in_the_config_folder_is_not_another_instance(tmp_pat
 
     assert {name: instance["GITHUB_ORCHESTRATOR_CONFIG"]
             for name, instance in other_instances({}, tmp_path).items()} == {"api": str(api)}
+
+
+def test_a_config_whose_name_no_instance_may_take_is_not_another_instance(tmp_path):
+    _another_instance(tmp_path, "accounts")
+    _another_instance(tmp_path, "my laptop")
+    _another_instance(tmp_path, "a;b")
+    api = _another_instance(tmp_path, "api")
+
+    assert {name: instance["GITHUB_ORCHESTRATOR_CONFIG"]
+            for name, instance in other_instances({}, tmp_path).items()} == {"api": str(api)}
+
+
+def test_a_config_whose_name_no_instance_may_take_names_no_instance(tmp_path):
+    config = _another_instance(tmp_path, "a;b")
+
+    assert instance_name(config, tmp_path) is None
 
 
 def test_an_instance_named_in_the_environment_reads_its_own_config_and_data(tmp_path):

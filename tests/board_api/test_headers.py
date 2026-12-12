@@ -57,6 +57,28 @@ def test_a_read_addressed_to_an_address_on_another_port_is_refused(served):
     assert as_addressed_to(served, f"192.0.2.10:{PORT + 1}", "/").status_code == 403
 
 
+def test_a_read_of_the_api_from_another_sites_page_is_refused(served):
+    answer = client_of(served).get("/api/pull-request",
+                                   headers={"Origin": "http://evil.example",
+                                            "Sec-Fetch-Site": "cross-site"})
+
+    assert answer.status_code == 403
+    assert answer.json()["errors"][0]["code"] == "foreign-origin"
+
+
+@pytest.mark.parametrize("site", ["same-origin", "none"])
+def test_a_read_of_the_api_from_the_boards_page_or_the_address_bar_is_answered(served, site):
+    answer = client_of(served).get("/api/pull-request", headers={"Sec-Fetch-Site": site})
+
+    assert answer.status_code == 200
+
+
+def test_the_page_opened_from_a_link_on_another_site_is_answered(served):
+    answer = client_of(served).get("/", headers={"Sec-Fetch-Site": "cross-site"})
+
+    assert answer.status_code == 200
+
+
 def answers(board):
     client = client_of(board)
     return {

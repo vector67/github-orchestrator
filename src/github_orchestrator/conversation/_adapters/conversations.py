@@ -1,7 +1,7 @@
 import builtins
 import logging
 from collections.abc import Callable, Generator
-from contextlib import contextmanager
+from contextlib import AbstractContextManager, contextmanager
 from datetime import datetime, timedelta
 
 from github_orchestrator.conversation._adapters import (
@@ -13,6 +13,7 @@ from github_orchestrator.conversation._adapters.intent_text import (
     format_intent,
     parse_intent,
 )
+from github_orchestrator.conversation._adapters.stop_held import stop_held
 from github_orchestrator.conversation._application.ports import Intent as Intent
 from github_orchestrator.conversation._application.ports import (
     Kind,
@@ -145,7 +146,7 @@ class Conversations:
 
     @contextmanager
     def update(self, key: str) -> Generator[Update]:
-        with self._records.lock(key):
+        with self._records.lock(key), stop_held():
             try:
                 update = Update(self.load(key))
                 yield update
@@ -156,7 +157,7 @@ class Conversations:
 
     @contextmanager
     def held(self, key: str) -> Generator[Update]:
-        with self._records.lock(key):
+        with self._records.lock(key), stop_held():
             try:
                 try:
                     update = Update(self.load(key))
@@ -176,6 +177,9 @@ class Conversations:
 
     def post(self, key: str, intent: Intent) -> None:
         self._records.save(INTENT, key, format_intent(intent).encode())
+
+    def sending(self) -> AbstractContextManager[None]:
+        return stop_held()
 
     def posting(self, key: str) -> None:
         self._records.save(POSTING, key, self._utcnow().strftime(UtcClock.STAMP).encode())

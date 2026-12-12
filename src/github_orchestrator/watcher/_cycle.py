@@ -286,12 +286,22 @@ class PollingWatcher:
                 log.warning("GraphQL returned no PR data for %s; skipping", pr)
                 continue
             if relevance.is_open and (relevance.viewer_did_author or relevance.viewer_reviewed
+                                      or relevance.viewer_requested
                                       or self._mentioned_or_taken_over(pr)):
                 engaged.append(pr)
             else:
                 ended[pr] = self._change_detection.ended(still_open=relevance.is_open,
                                                          merged=relevance.merged)
         return engaged, ended
+
+    def _back_in_the_search(self, searched: set[Pr]) -> None:
+        for pr in searched:
+            facts = self._change_detection.facts(pr)
+            if facts is None or facts.closed or not self._change_detection.closing(pr):
+                continue
+            log.info("PR relevant again: %s; withdrawing its teardown", pr)
+            self._intake.withdraw_close(pr)
+            self._change_detection.reopen(pr)
 
     def _polled_now(self) -> dict[Pr, PrNow]:
         polled = {pr: self._change_detection.facts(pr) for pr in self._tracked_in_watched_repos()}
@@ -364,7 +374,9 @@ class PollingWatcher:
             if pr in found or not self._change_detection.closing(pr):
                 continue
             try:
-                if self._teardown.reap(pr, Reason.CLOSED):
+                facts = self._change_detection.facts(pr)
+                if self._teardown.reap(pr, Reason.CLOSED if facts is None or facts.closed
+                                       else Reason.NO_LONGER_RELEVANT):
                     closed += 1
             except Exception:
                 log.exception("Failed to reap %s; will retry next cycle", pr)
@@ -412,6 +424,7 @@ class PollingWatcher:
         self._say(f"found {len(my_prs)} authored, {len(review_prs)} to review, "
                   f"{len(self._mentioned)} mentioning you")
         mentioned = self._mentioned + self._unbuilt
+        self._back_in_the_search(set(my_prs + review_prs + mentioned))
         engaged, endings = self._left_the_search(set(my_prs + review_prs + mentioned))
         found = my_prs + review_prs + mentioned + engaged
         held = self._held(my_prs, review_prs, engaged)

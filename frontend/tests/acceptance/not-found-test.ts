@@ -170,7 +170,7 @@ module('Acceptance | not found', function (hooks) {
     assert
       .dom('[data-test-pr-unheld="watcher-not-running"]')
       .hasText(
-        'The watcher is not running Run `github-orchestrator restart` in a terminal to start it again. This page loads o/r#7 once it runs.',
+        'The watcher is not running Run `github-orchestrator start` in a terminal to start it. This page loads o/r#7 once it runs.',
       );
     assert.dom('[data-test-pr-starting]').doesNotExist();
     assert.dom('[data-test-pr-not-found]').doesNotExist();
@@ -185,7 +185,11 @@ module('Acceptance | not found', function (hooks) {
 
   test('a pull request of a named instance whose watcher is not running names the instance in the restart command', async function (assert) {
     board().ledger = runLedger({
-      watcher: { running: false, instance: 'work' },
+      watcher: {
+        running: false,
+        instance: 'work',
+        polled_at: '2026-01-01T00:00:00Z',
+      },
     });
     board().unheld = {
       code: 'watcher-not-running',

@@ -697,6 +697,29 @@ def test_a_private_text_holding_a_lone_surrogate_is_refused_before_it_is_queued(
     assert tag_of(client) == tag
 
 
+NUL = "\u0000"
+
+
+@pytest.mark.parametrize("verb,body", [
+    ("reply", {"body": f"fine{NUL}then"}),
+    ("approve", {"reply": f"landing this{NUL}"}),
+    ("approve", {"message": f"land it{NUL}"}),
+    ("rework", {"note": f"other way{NUL}"}),
+    ("start-session", {"steer": f"steer{NUL}"}),
+    ("answer", {"text": f"the second{NUL}", "visible": False}),
+])
+def test_a_text_holding_a_nul_byte_is_refused_before_it_is_queued(ready, verb, body):
+    client = client_of(ready)
+    tag = tag_of(client)
+
+    answer = client.post(f"/api/conversations/{KEY}/operations:{verb}",
+                         headers={"If-Match": tag}, json=body)
+
+    assert answer.status_code == 400
+    assert answer.json()["errors"][0]["code"] == "malformed-request"
+    assert tag_of(client) == tag
+
+
 def test_a_refused_rework_note_leaves_the_threads_operations_readable(tmp_path):
     board = disk_board(tmp_path)
     heard_on(board)

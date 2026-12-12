@@ -24,6 +24,7 @@ log = logging.getLogger(__name__)
 
 class Reason(enum.Enum):
     CLOSED = "closed"
+    NO_LONGER_RELEVANT = "no longer relevant"
     DISMISSED = "dismissed"
 
 
@@ -76,15 +77,15 @@ class PrTeardown:
         ok = True
         if not self._working_copies.forget_pr(repo_dir, pr, self._branch(pr)):
             ok = False
-        elif not self._thread_records.forget(pr):
+        elif reason is not Reason.NO_LONGER_RELEVANT and not self._thread_records.forget(pr):
             ok = False
-        if reason is Reason.CLOSED and not self._pr_processes.close(pr):
+        if reason is not Reason.DISMISSED and not self._pr_processes.close(pr):
             ok = False
         if not self._worklist.forget(pr):
             ok = False
         forgotten = [self._holds.forget(pr), self._manager_leftovers.forget(pr),
                      self._summaries.forget(pr)]
-        if reason is Reason.CLOSED:
+        if reason is not Reason.DISMISSED:
             forgotten += [self._dismissals.forget(pr), self._picks.forget(pr),
                           self._rerequests.forget(pr), self._ci_ignores.forget(pr)]
         if not all(forgotten):
@@ -106,7 +107,7 @@ class PrTeardown:
                 if pr.repo in self._repos and _shown(self._working_copies.clean_up(pr), now)]
 
     def _manager_still_running(self, pr: Pr, reason: Reason) -> bool:
-        if reason is Reason.CLOSED and self._worklist.is_torn_down(pr):
+        if reason is not Reason.DISMISSED and self._worklist.is_torn_down(pr):
             return False
         return self._pr_processes.manager(pr) is ManagerPane.RUNNING
 

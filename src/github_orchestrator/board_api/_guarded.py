@@ -76,6 +76,14 @@ def _foreign_site(headers: Headers, port: int) -> bool:
                                f"http://{headers.get('Host')}"))
 
 
+def _foreign_read(request: Request, port: int) -> Response | None:
+    if ("/api/" in request.url.path and request.headers.get("Sec-Fetch-Site") != "none"
+            and _foreign_site(request.headers, port)):
+        return _refusal(403, ErrorCode.FOREIGN_ORIGIN,
+                        "a read from another site's page is refused")
+    return None
+
+
 def _unguarded(request: Request, port: int) -> Response | None:
     """What refuses a write before its body is read. A body is refused by
     its declared length rather than read to find out.
@@ -115,6 +123,8 @@ def guard(app: FastAPI, port: int, *, name: str, failed: str) -> None:
         answer = None if foreign is None else _refusal(403, ErrorCode.FOREIGN_ORIGIN, foreign)
         if answer is None and request.method not in ("GET", "HEAD"):
             answer = _unguarded(request, port)
+        elif answer is None:
+            answer = _foreign_read(request, port)
         if answer is None:
             try:
                 answer = await call_next(request)

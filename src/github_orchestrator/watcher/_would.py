@@ -55,7 +55,7 @@ class WouldTearDown:
 
     def reap(self, pr: Pr, reason: Reason) -> bool:
         match reason:
-            case Reason.CLOSED:
+            case Reason.CLOSED | Reason.NO_LONGER_RELEVANT:
                 self._say(f"would reap {pr}")
             case Reason.DISMISSED:
                 self._say(f"would tear down {pr} (dismissed forever)")

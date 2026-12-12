@@ -1,6 +1,7 @@
 import signal
 import socket
 import subprocess
+from datetime import UTC, datetime
 
 import pytest
 
@@ -263,9 +264,9 @@ def test_the_cancelled_rerequest_preview_shows_the_cancellation_until_it_is_dism
     assert after == []
 
 
-def served_preview(tmp_path, reviewer=False, shape=None):
+def served_preview(tmp_path, reviewer=False, shape=None, github=None):
     pr_processes = FakePrProcesses()
-    github = preview.preview_github()
+    github = github or preview.preview_github()
     agent_runs = HeldVerdicts(pr_processes)
     panels = preview.PreviewPanels()
     container, viewer = preview_container({}, tmp_path, data_dir=tmp_path,
@@ -297,6 +298,33 @@ def test_the_preview_settles_an_operation_the_board_queues(tmp_path):
     [operation] = [one for one in web.get(f"{board}/conversations/PRRT_ready/operations").json()
                    if one["id"] == asked.json()["operation"]["id"]]
     assert operation["state"] == "applied"
+
+
+def test_a_reply_posted_on_the_preview_is_octocats_and_dated_now(tmp_path):
+    github = preview.preview_github()
+    conversations, web, board = served_preview(tmp_path, github=github)
+    tag = web.get(f"{board}/conversations/PRRT_ready").json()["etag"]
+    before = datetime.now(UTC)
+    web.post(f"{board}/conversations/PRRT_ready/operations:resolve",
+             headers={"If-Match": tag}, json={"reply": "Fixed, thanks."})
+
+    preview.settle(conversations)
+
+    [reply] = [comment for thread in github.prs[preview.PR].threads
+               for comment in thread.comments if comment.body == "Fixed, thanks."]
+    assert reply.author == "octocat"
+    assert datetime.fromisoformat(reply.created_at) >= before.replace(microsecond=0)
+
+
+def test_no_preview_commit_names_a_thread_id(tmp_path):
+    served_preview(tmp_path)
+
+    subjects = subprocess.run(
+        ["git", "-C", str(preview.worktree_in(tmp_path)), "log", "--all", "--format=%s"],
+        capture_output=True, text=True, check=True).stdout
+
+    assert "what the agent proposes" not in subjects
+    assert "PRRT_" not in subjects
 
 
 def test_an_accept_on_the_preview_lands_without_an_agent(tmp_path):

@@ -1,9 +1,13 @@
+import os
+import signal
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Generator
+from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from pathlib import Path
+from types import FrameType
 from typing import Any, Protocol
 
 import dishka
@@ -258,6 +262,23 @@ def first_poll(github: FakeGitHub, threads: Any, pr: Pr = THE_PR) -> None:
 
 def drain(threads: Any) -> None:
     threads.tick(FakeNotifications(), on_hold=False)
+
+
+def _stop(signum: int, _frame: FrameType | None) -> None:
+    raise SystemExit(f"terminated by signal {signum}")
+
+
+@contextmanager
+def stopped_by_sigterm() -> Generator[None]:
+    previous = signal.signal(signal.SIGTERM, _stop)
+    try:
+        yield
+    finally:
+        signal.signal(signal.SIGTERM, previous)
+
+
+def sigterm() -> None:
+    os.kill(os.getpid(), signal.SIGTERM)
 
 
 def commit_fix(stage: Stage, key: str, files: dict[str, str] | None = None, *,
