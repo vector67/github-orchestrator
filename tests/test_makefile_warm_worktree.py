@@ -126,6 +126,51 @@ def test_a_test_build_of_other_sources_is_not_reused(tmp_path):
     assert any(call.startswith("npx vite build") for call in calls)
 
 
+@needs_make
+@replays
+def test_a_fresh_worktree_lints_from_the_eslint_cache_the_last_worktree_left_at_its_own_paths(tmp_path):
+    first = _checkout(tmp_path / "first")
+    _installed(first)
+    second = _checkout(tmp_path / "second")
+    _installed(second)
+    _make(tmp_path, "lint-frontend", first, tmp_path / "main")
+
+    calls = _make(tmp_path, "lint-frontend", second, tmp_path / "main")
+
+    assert f'cache {{"{os.path.realpath(second)}/app/app.ts":"1"}}' in calls, (
+        "eslint keys its cache by absolute path, so a cache copied as it is "
+        "misses every file and lints from cold")
+
+
+@needs_make
+@replays
+def test_a_worktree_lints_from_its_own_eslint_cache(tmp_path):
+    first = _checkout(tmp_path / "first")
+    _installed(first)
+    second = _checkout(tmp_path / "second")
+    _installed(second)
+    _make(tmp_path, "lint-frontend", first, tmp_path / "main")
+    (second / ".eslintcache").write_text("{mine}")
+
+    calls = _make(tmp_path, "lint-frontend", second, tmp_path / "main")
+
+    assert "cache {mine}" in calls
+
+
+@needs_make
+@replays
+def test_refreshing_the_eslint_cache_leaves_it_for_the_next_worktree(tmp_path):
+    first = _checkout(tmp_path / "first")
+    _installed(first)
+    second = _checkout(tmp_path / "second")
+    _installed(second)
+    _make(tmp_path, "refresh_eslint_cache", first, tmp_path / "main")
+
+    calls = _make(tmp_path, "lint-frontend", second, tmp_path / "main")
+
+    assert f'cache {{"{os.path.realpath(second)}/app/app.ts":"1"}}' in calls
+
+
 @replays
 def test_a_worktree_without_test_durations_starts_from_the_main_checkouts(tmp_path):
     seconds = Path(".pytest_cache/v/forked_run/seconds")
