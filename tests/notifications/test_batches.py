@@ -299,6 +299,39 @@ def test_a_batch_whose_every_fix_was_handled_is_dropped(tmp_path, desktop, clock
     assert runs.asked == []
 
 
+def test_a_fix_handled_while_its_summary_was_asked_is_left_out(tmp_path, desktop, clock, runs):
+    board = Board()
+    notifications, courier = opened(tmp_path, desktop, clock, runs, board)
+
+    _fix(notifications, "PRRT_1", "rename the helper")
+    _fix(notifications, "PRRT_2", "rename pct to percent")
+    clock.advance(minutes=3)
+    courier.deliver(LONG_AWAKE, None)
+    board.handled.add("PRRT_2")
+    clock.advance(minutes=1)
+    courier.deliver(LONG_AWAKE, None)
+
+    assert _shown(desktop) == [(Badge.READY, "1 fix ready on widgets#101", "rename the helper")]
+
+
+def test_a_batch_whose_every_fix_was_handled_while_its_summary_was_asked_is_dropped(
+        tmp_path, desktop, clock, runs):
+    board = Board()
+    notifications, courier = opened(tmp_path, desktop, clock, runs, board)
+
+    _fix(notifications, "PRRT_1", "rename pct to percent")
+    clock.advance(minutes=3)
+    courier.deliver(LONG_AWAKE, None)
+    board.handled.add("PRRT_1")
+    clock.advance(minutes=1)
+    courier.deliver(LONG_AWAKE, None)
+    board.handled.clear()
+    clock.advance(minutes=3)
+    courier.deliver(LONG_AWAKE, None)
+
+    assert desktop.announcements == []
+
+
 def _comment(notifications, key="PRRT_1", body="the IN list could hit the 65k parameter limit",
              action="New thread", author="Ada", at="2026-09-24T15:46:00Z",
              review_comment=False, pr=84):

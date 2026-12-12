@@ -1,4 +1,5 @@
 from github_orchestrator.conversation import ConversationState
+from github_orchestrator.github import CommentKind
 from tests.conversation.support import (
     THE_PR,
     WORKTREE,
@@ -6,6 +7,7 @@ from tests.conversation.support import (
     World,
     drain,
     hear,
+    lost,
     on_github,
     propose,
     repo_at,
@@ -120,3 +122,21 @@ def test_a_fix_no_longer_proposed_is_handled(settings):
 
 def test_a_conversation_that_is_gone_is_handled(settings):
     assert not _still_news(world(settings))
+
+
+def test_a_fix_whose_comment_was_deleted_on_github_is_handled(settings):
+    here, threads, _ = _ready(settings)
+    here.github.delete_comment(THE_PR, CommentKind.REVIEW, 101)
+
+    lost(threads, KEY)
+
+    assert not _still_news(here)
+
+
+def test_a_fix_whose_thread_was_resolved_on_github_is_handled(settings):
+    here, threads, _ = _ready(settings)
+    here.github.set_resolved(KEY, True)
+
+    hear(threads)
+
+    assert not _still_news(here)
