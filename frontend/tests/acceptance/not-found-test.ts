@@ -154,6 +154,31 @@ module('Acceptance | not found', function (hooks) {
     assert.dom('[data-test-banner]').doesNotExist();
   });
 
+  test('a pull request opened while the watcher is not running says so and how to start it', async function (assert) {
+    board().unheld = {
+      code: 'watcher-not-running',
+      detail: 'the watcher is not running',
+    };
+
+    await visit('/pr/o/r/7/summary');
+
+    assert.dom('[data-test-title-bar]').exists();
+    assert
+      .dom('[data-test-pr-unheld="watcher-not-running"]')
+      .hasText(
+        'The watcher is not running Run `github-orchestrator restart` in a terminal to start it again. This page loads o/r#7 once it runs.',
+      );
+    assert.dom('[data-test-pr-starting]').doesNotExist();
+    assert.dom('[data-test-pr-not-found]').doesNotExist();
+    assert.dom('[data-test-tab]').doesNotExist();
+
+    board().unheld = null;
+    await clock().tick(LIST);
+
+    assert.dom('[data-test-pr-unheld="watcher-not-running"]').doesNotExist();
+    assert.dom('[data-test-tab]').exists({ count: 5 });
+  });
+
   test('a pull request page waiting on the watcher’s first cycle opens its tabs once the cycle ends', async function (assert) {
     board().unheld = {
       code: 'watcher-starting',

@@ -209,6 +209,10 @@ export default class PrView extends Component<PrViewSignature> {
     return this.store.unheld === 'watcher-starting';
   }
 
+  get notRunning(): boolean {
+    return this.store.unheld === 'watcher-not-running';
+  }
+
   get mentionPage(): MentionPage | null {
     return this.store.mentionPage(this.repo, this.args.pr.number);
   }
@@ -350,6 +354,14 @@ export default class PrView extends Component<PrViewSignature> {
           <p>It will be ready shortly. This page loads
             {{this.repo}}#{{@pr.number}}
             as soon as the watcher finishes its first poll.</p>
+        </section>
+      {{else if this.notRunning}}
+        <section id="pr-starting" data-test-pr-unheld="watcher-not-running">
+          <h1>The watcher is not running</h1>
+          <p>Run `github-orchestrator restart` in a terminal to start it again.
+            This page loads
+            {{this.repo}}#{{@pr.number}}
+            once it runs.</p>
         </section>
       {{else}}
         {{#if this.mentionBanner}}
