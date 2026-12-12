@@ -1,6 +1,6 @@
 import json
 import shutil
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from importlib.resources import as_file, files
 from pathlib import Path
@@ -29,7 +29,7 @@ def shipped_skills() -> list[str]:
 
 
 @contextmanager
-def packaged_skill(name: str) -> Iterator[Path]:
+def packaged_skill(name: str) -> Generator[Path]:
     with as_file(files(__package__) / "skills" / name) as source:
         yield source
 

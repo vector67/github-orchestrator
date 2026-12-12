@@ -11,11 +11,11 @@ description: Use for a refactor in this repository — reshaping a type, a signa
   straight through". An answer that settles only the scope reads as licence to
   run through the lot.
 
-- **Let mypy name the work when a type or signature changes.** Run
+- **Let ty name the work when a type or signature changes.** Run
   `make lint-python` right after the first production edit, and treat every error
   it reports as the list of what is left. A green suite proves little here: a test
   that patches a producer with `return_value=` keeps feeding the old shape, so a
-  reader nobody converted still passes. An edit made only to quiet mypy is still a
+  reader nobody converted still passes. An edit made only to quiet ty is still a
   behaviour change until shown otherwise — `.get(k, default)` turned into `[k]`,
   an added `str()` or `cast` — so say what makes each one safe.
 
@@ -24,7 +24,7 @@ description: Use for a refactor in this repository — reshaping a type, a signa
   `uv run pytest tests/ --lf -n 4 -q` file by file, and return to the full suite
   only when that is green. A full run per fix spends a minute to learn one number.
 
-- **mypy stops at `src`.** After moving code to a new module, run
+- **ty stops at `src`.** After moving code to a new module, run
   `rg '"<old.dotted.path>\.' tests`: a string patch target still naming the old
   module passes lint and patches nothing. After renaming or removing a method on
   an interface or fake, run `rg 'def <old_name>\(' tests` and fix every override
@@ -37,7 +37,7 @@ description: Use for a refactor in this repository — reshaping a type, a signa
 
 - **When a type replaces a primitive, check what callers print.** If its `str()`
   reads differently from the old value, run `rg '\{<name>\}|%d|%s'` over the
-  touched modules and check each rendering: mypy cannot see a changed log line
+  touched modules and check each rendering: ty cannot see a changed log line
   or UI string.
 
 - **Diff duplicates before collapsing them.** Where several hand-rolled copies

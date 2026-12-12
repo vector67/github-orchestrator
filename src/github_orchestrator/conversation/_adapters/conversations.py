@@ -1,6 +1,6 @@
 import builtins
 import logging
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from datetime import datetime, timedelta
 
@@ -144,7 +144,7 @@ class Conversations:
         return sorted(listed, key=_listing_order)
 
     @contextmanager
-    def update(self, key: str) -> Iterator[Update]:
+    def update(self, key: str) -> Generator[Update]:
         with self._records.lock(key):
             try:
                 update = Update(self.load(key))
@@ -155,7 +155,7 @@ class Conversations:
                 self._records.delete(POSTING, key)
 
     @contextmanager
-    def held(self, key: str) -> Iterator[Update]:
+    def held(self, key: str) -> Generator[Update]:
         with self._records.lock(key):
             try:
                 try:
@@ -243,7 +243,7 @@ class Conversations:
         return sorted(found, key=lambda review: (review.requested_at or "", review.id))
 
     @contextmanager
-    def update_reviews(self) -> Iterator["HeldReviews"]:
+    def update_reviews(self) -> Generator["HeldReviews"]:
         with self._records.lock(REVIEWS):
             yield HeldReviews(self.reviews(), self._save_review)
 

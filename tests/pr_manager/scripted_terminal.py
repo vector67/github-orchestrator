@@ -1,7 +1,7 @@
 import os
 import re
 from collections import deque
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 
@@ -71,7 +71,7 @@ class ScriptedTerminal:
         self.in_session = False
 
     @contextmanager
-    def session(self) -> Iterator[None]:
+    def session(self) -> Generator[None]:
         self.sessions_entered += 1
         self.in_session = True
         try:

@@ -3,7 +3,7 @@ import http.client
 import socket
 import subprocess
 import threading
-from collections.abc import Callable, Collection, Iterator
+from collections.abc import Callable, Collection, Generator
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -186,7 +186,7 @@ class OnePanel:
 
 class OneLoopClient(TestClient):
     @contextmanager
-    def _portal_factory(self) -> Iterator[anyio.from_thread.BlockingPortal]:
+    def _portal_factory(self) -> Generator[anyio.from_thread.BlockingPortal]:
         if self.portal is None:
             self.portal = CLOSED_AFTER_THE_TEST.enter_context(
                 anyio.from_thread.start_blocking_portal(**self.async_backend))
@@ -215,7 +215,7 @@ def board_app(conversation_managers: ConversationManagerFactory, working_copies:
 
 
 @contextmanager
-def on_loopback(app_at: Callable[[int], ASGIApp]) -> Iterator[int]:
+def on_loopback(app_at: Callable[[int], ASGIApp]) -> Generator[int]:
     listening = socket.socket()
     listening.bind(("127.0.0.1", 0))
     listening.listen()

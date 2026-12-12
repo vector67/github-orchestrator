@@ -9,7 +9,7 @@ otherwise. The reasoning belongs in the commit message or a spec under
 ## Checks
 
 ```bash
-make lint      # ruff and mypy, then the front end's linters, then mdformat
+make lint      # ruff and ty, then the front end's linters, then mdformat
 make test      # the python suite, then the ember suite, then one line with both results
 make lint-fix  # whatever those linters fix themselves
 make watch     # rerun the python suite on every save
@@ -79,10 +79,10 @@ a user's layout; `make install_hooks` turns on the pre-commit hook.
   refused whole, so the write never runs and nothing says so — it reads as an edit
   that silently failed to take.
 
-- **Ruff and mypy also gate the pre-commit hook.** mypy is `strict = true` over
-  `src` and the shared test helpers (`conftest.py`, every `support.py` and
-  `scripted_*.py`), so a double that drifts from the signature it stands in for
-  fails lint, with no per-module overrides and no `type: ignore`; ruff has E501 off,
+- **Ruff and ty also gate the pre-commit hook.** ty, with warnings as errors, and
+  ruff's `ANN` rules cover `src` and the shared test helpers (`conftest.py`, every
+  `support.py` and `scripted_*.py`), so a double that drifts from the signature it
+  stands in for fails lint, with no per-module overrides and no `type: ignore`; ruff has E501 off,
   because the codebase has never held a line width. Adding either back as an
   exception is how the 457 findings come back.
 

@@ -7,7 +7,7 @@ import shutil
 import subprocess
 import sys
 import threading
-from collections.abc import Callable, Iterable, Iterator, Sequence
+from collections.abc import Callable, Generator, Iterable, Sequence
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
@@ -209,7 +209,7 @@ class Recorder:
         return missed
 
     @contextmanager
-    def template_scope(self, name: str, root: str | Path) -> Iterator[None]:
+    def template_scope(self, name: str, root: str | Path) -> Generator[None]:
         outer = self._scope
         self._scope = self._open("templates", name, root, f"<TPL:{name}>")
         try:

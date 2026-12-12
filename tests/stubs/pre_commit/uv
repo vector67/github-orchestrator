@@ -1,2 +1,0 @@
-#!/bin/sh
-printf "%s\n" "uv $* MYPY_CACHE_DIR=${MYPY_CACHE_DIR:-}" >> "$STUB_LOG"

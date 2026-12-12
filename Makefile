@@ -9,7 +9,6 @@ TRYING_LOCK := $(if $(shell command -v lockf),lockf -k -s -t 0,flock -o -n)
 WARM_WORKTREE := sh $(CURDIR)/tools/warm_worktree.sh
 export MAIN_CHECKOUT := $(patsubst %/.git,%,$(shell git rev-parse --path-format=absolute --git-common-dir))
 export SHARED_CACHE := $(MAIN_CHECKOUT)/.shared-cache
-export MYPY_CACHE_DIR := $(SHARED_CACHE)/mypy
 TEST_LOCK := $(MAIN_CHECKOUT)/.make-test.lock
 IN_TEST_LOCK = if [ -n "$$HOLDING_TEST_LOCK" ]; then \
 		$(MAKE) --no-print-directory $@-holding-the-lock; \
@@ -96,16 +95,16 @@ lint:
 lint-python:
 	@out=$$(mktemp -d) || exit 1; trap 'rm -rf "$$out"' EXIT; \
 	{ uv run ruff check src tests plugins .claude/skills > "$$out/ruff" 2>&1; echo $$? > "$$out/ruff-status"; } & \
-	{ uv run mypy > "$$out/mypy" 2>&1; echo $$? > "$$out/mypy-status"; } & \
+	{ uv run ty check > "$$out/ty" 2>&1; echo $$? > "$$out/ty-status"; } & \
 	{ uv run pytest tests/test_layering.py -q -p no:randomly --tb=line -rN > "$$out/layering" 2>&1; echo $$? > "$$out/layering-status"; } & \
 	wait; \
 	echo "--> ruff"; cat "$$out/ruff"; \
-	echo "--> mypy"; cat "$$out/mypy"; \
+	echo "--> ty"; cat "$$out/ty"; \
 	echo "--> layering tests"; cat "$$out/layering"; \
 	verdict() { [ "$$(cat "$$out/$$1-status")" -eq 0 ] && echo ok || echo FAILED; }; \
-	echo "ruff: $$(verdict ruff) | mypy: $$(verdict mypy) | layering: $$(verdict layering)"; \
+	echo "ruff: $$(verdict ruff) | ty: $$(verdict ty) | layering: $$(verdict layering)"; \
 	[ "$$(verdict ruff)" = ok ] || echo "fix: make lint-python-fix, then edit what ruff still reports"; \
-	[ "$$(verdict ruff)$$(verdict mypy)$$(verdict layering)" = okokok ]
+	[ "$$(verdict ruff)$$(verdict ty)$$(verdict layering)" = okokok ]
 
 lint-frontend:
 	@$(MAKE) frontend_deps

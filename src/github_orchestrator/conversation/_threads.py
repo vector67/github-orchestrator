@@ -1,6 +1,6 @@
 import builtins
 import logging
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Generator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from datetime import datetime
@@ -573,7 +573,7 @@ class _ConversationManager:
         self._pr = _Pr(modules, pr)
 
     @contextmanager
-    def editing(self, key: str, *, direction: HumanDirection = NO_DIRECTION) -> Iterator[EditableConversation]:
+    def editing(self, key: str, *, direction: HumanDirection = NO_DIRECTION) -> Generator[EditableConversation]:
         if not is_thread_key(key):
             unheld = _Editable(self._pr, key, None, direction)
             try:

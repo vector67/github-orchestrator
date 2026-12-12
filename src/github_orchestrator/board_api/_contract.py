@@ -999,7 +999,6 @@ class OperationEnvelope(BaseModel):
     conversation: ThreadKey | None = Field(
         description="The thread this operation is about. Null on work about "
                     "the whole review.")
-    kind: OperationKind
     state: OperationState
     reason: str | None
     reason_code: ReasonCode | None

@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Protocol
+from typing import Protocol, cast
 
 from github_orchestrator.change_detection import (
     BecameMergeable,
@@ -44,8 +44,7 @@ class PrEventQueue(Intake, Worklist, Queues, Protocol):
 
 
 def disk_event_queue(queues_dir: Path) -> PrEventQueue:
-    queue: PrEventQueue = wire(PrEventQueueWiring(queues_dir)).get(Intake)
-    return queue
+    return cast(PrEventQueue, wire(PrEventQueueWiring(queues_dir)).get(Intake))
 
 
 def would_intake(state_dir: Path, said: list[str], *, agents_enabled: bool = True) -> Intake:

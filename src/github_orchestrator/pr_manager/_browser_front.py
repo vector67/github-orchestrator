@@ -1,6 +1,6 @@
 import logging
 import signal
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from types import FrameType
 
@@ -18,7 +18,7 @@ class BrowserFront:
         self._sleep = sleep
 
     @contextmanager
-    def session(self) -> Iterator[None]:
+    def session(self) -> Generator[None]:
         previous_handler = None
         try:
             previous_handler = signal.signal(signal.SIGTERM, _terminate_on_sigterm)

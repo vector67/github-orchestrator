@@ -40,12 +40,12 @@ export interface Anchor {
 export interface AnswerOperation {
   id: string;
   conversation: string | null;
-  kind: 'answer';
   state: OperationState;
   reason: string | null;
   reason_code: ReasonCode | null;
   requested_at: string | null;
   settled_at: string | null;
+  kind: 'answer';
   answer: string;
   attempts: number;
   attempts_allowed: number;
@@ -63,12 +63,12 @@ export interface AnswerRequest {
 export interface ApproveOperation {
   id: string;
   conversation: string | null;
-  kind: 'approve';
   state: OperationState;
   reason: string | null;
   reason_code: ReasonCode | null;
   requested_at: string | null;
   settled_at: string | null;
+  kind: 'approve';
   reply: string | null;
   delete_comment: boolean;
   proposal: string | null;
@@ -170,12 +170,12 @@ export type CloneState = 'waiting' | 'cloning' | 'cloned' | 'found' | 'failed';
 export interface CloseOperation {
   id: string;
   conversation: string | null;
-  kind: 'resolve' | 'reject';
   state: OperationState;
   reason: string | null;
   reason_code: ReasonCode | null;
   requested_at: string | null;
   settled_at: string | null;
+  kind: 'resolve' | 'reject';
   reply: string | null;
   delete_comment: boolean;
   posted_comment: number | null;
@@ -336,12 +336,12 @@ export interface DeferMentionRequest {
 export interface DeferOperation {
   id: string;
   conversation: string | null;
-  kind: 'defer';
   state: OperationState;
   reason: string | null;
   reason_code: ReasonCode | null;
   requested_at: string | null;
   settled_at: string | null;
+  kind: 'defer';
   until: string;
   note: string | null;
 }
@@ -435,12 +435,12 @@ export interface DraftBody {
 export interface DraftOperation {
   id: string;
   conversation: string | null;
-  kind: 'create-draft' | 'edit-draft' | 'enrol' | 'withdraw-from-review' | 'discard' | 'post-now';
   state: OperationState;
   reason: string | null;
   reason_code: ReasonCode | null;
   requested_at: string | null;
   settled_at: string | null;
+  kind: 'create-draft' | 'edit-draft' | 'enrol' | 'withdraw-from-review' | 'discard' | 'post-now';
   body: string | null;
   anchor: Anchor | null;
   posted_comment: number | null;
@@ -449,23 +449,23 @@ export interface DraftOperation {
 export interface DropQuestionOperation {
   id: string;
   conversation: string | null;
-  kind: 'drop-question';
   state: OperationState;
   reason: string | null;
   reason_code: ReasonCode | null;
   requested_at: string | null;
   settled_at: string | null;
+  kind: 'drop-question';
 }
 
 export interface EditPartOperation {
   id: string;
   conversation: string | null;
-  kind: 'edit-part';
   state: OperationState;
   reason: string | null;
   reason_code: ReasonCode | null;
   requested_at: string | null;
   settled_at: string | null;
+  kind: 'edit-part';
   reply: string | null;
 }
 
@@ -542,12 +542,12 @@ export interface FileLines {
 export interface FileOperation {
   id: string;
   conversation: string | null;
-  kind: 'file';
   state: OperationState;
   reason: string | null;
   reason_code: ReasonCode | null;
   requested_at: string | null;
   settled_at: string | null;
+  kind: 'file';
 }
 
 export interface FinishedRun {
@@ -570,12 +570,12 @@ export interface FixChecks {
 export interface FixOperation {
   id: string;
   conversation: string | null;
-  kind: 'first' | 'rebase' | 'rework' | 'retry';
   state: OperationState;
   reason: string | null;
   reason_code: ReasonCode | null;
   requested_at: string | null;
   settled_at: string | null;
+  kind: 'first' | 'rebase' | 'rework' | 'retry';
   attempts: number;
   attempts_allowed: number;
   last_action: string | null;
@@ -661,12 +661,12 @@ export type Importance = 'important' | 'normal' | 'someday';
 export interface InvestigateCutOperation {
   id: string;
   conversation: string | null;
-  kind: 'investigate-cut';
   state: OperationState;
   reason: string | null;
   reason_code: ReasonCode | null;
   requested_at: string | null;
   settled_at: string | null;
+  kind: 'investigate-cut';
   failure: string | null;
   note: string | null;
   repaired: boolean;
@@ -768,12 +768,12 @@ export type NoticeCode = 'worktree-frozen' | 'agents-disabled' | 'agent-running'
 export interface OpenOperation {
   id: string;
   conversation: string | null;
-  kind: 'open';
   state: OperationState;
   reason: string | null;
   reason_code: ReasonCode | null;
   requested_at: string | null;
   settled_at: string | null;
+  kind: 'open';
 }
 
 export interface OpenedPr {
@@ -844,12 +844,12 @@ export type PersonList = Person[];
 export interface PlaceOperation {
   id: string;
   conversation: string | null;
-  kind: 'confirm' | 'place';
   state: OperationState;
   reason: string | null;
   reason_code: ReasonCode | null;
   requested_at: string | null;
   settled_at: string | null;
+  kind: 'confirm' | 'place';
 }
 
 export interface PlaceRequest {
@@ -871,12 +871,12 @@ export interface PointedLine {
 export interface PostedOperation {
   id: string;
   conversation: string | null;
-  kind: 'posted';
   state: OperationState;
   reason: string | null;
   reason_code: ReasonCode | null;
   requested_at: string | null;
   settled_at: string | null;
+  kind: 'posted';
   review: string | null;
   posted_comment: number | null;
   github_node_id: string | null;
@@ -1053,12 +1053,12 @@ export type ReasonCode = 'withdrawn' | 'agent-declined' | 'max-attempts' | 'agen
 export interface ReconcileOperation {
   id: string;
   conversation: string | null;
-  kind: 'reconcile';
   state: OperationState;
   reason: string | null;
   reason_code: ReasonCode | null;
   requested_at: string | null;
   settled_at: string | null;
+  kind: 'reconcile';
   diverged: string | null;
   story: string | null;
 }
@@ -1068,12 +1068,12 @@ export type RecordState = 'open' | 'waiting_on_reviewer' | 'assumed_done' | 'not
 export interface ReplyOperation {
   id: string;
   conversation: string | null;
-  kind: 'reply';
   state: OperationState;
   reason: string | null;
   reason_code: ReasonCode | null;
   requested_at: string | null;
   settled_at: string | null;
+  kind: 'reply';
   body: string;
   posted_comment: number | null;
 }
@@ -1129,12 +1129,12 @@ export interface ResolveRequest {
 export interface ReviewOperation {
   id: string;
   conversation: string | null;
-  kind: 'send-review';
   state: OperationState;
   reason: string | null;
   reason_code: ReasonCode | null;
   requested_at: string | null;
   settled_at: string | null;
+  kind: 'send-review';
   verdict: ReviewVerdict;
   body: string | null;
   drafts: string[];
@@ -1183,12 +1183,12 @@ export interface SessionInTheWay {
 export interface SessionOperation {
   id: string;
   conversation: string | null;
-  kind: 'start-session';
   state: OperationState;
   reason: string | null;
   reason_code: ReasonCode | null;
   requested_at: string | null;
   settled_at: string | null;
+  kind: 'start-session';
   steer: string | null;
   last_action: string | null;
   progress: string | null;
@@ -1281,12 +1281,12 @@ export interface SetupRequirement {
 export interface ShellOperation {
   id: string;
   conversation: string | null;
-  kind: 'open-shell';
   state: OperationState;
   reason: string | null;
   reason_code: ReasonCode | null;
   requested_at: string | null;
   settled_at: string | null;
+  kind: 'open-shell';
 }
 
 export interface SinceYouActed {
@@ -1343,24 +1343,24 @@ export interface StartSessionRequest {
 export interface StopOperation {
   id: string;
   conversation: string | null;
-  kind: 'stop';
   state: OperationState;
   reason: string | null;
   reason_code: ReasonCode | null;
   requested_at: string | null;
   settled_at: string | null;
+  kind: 'stop';
   stopped: string | null;
 }
 
 export interface StopTryingOperation {
   id: string;
   conversation: string | null;
-  kind: 'stop-trying';
   state: OperationState;
   reason: string | null;
   reason_code: ReasonCode | null;
   requested_at: string | null;
   settled_at: string | null;
+  kind: 'stop-trying';
 }
 
 export interface TerminalRequest {
@@ -1414,23 +1414,23 @@ export interface Tour {
 export interface TryCutAgainOperation {
   id: string;
   conversation: string | null;
-  kind: 'try-cut-again';
   state: OperationState;
   reason: string | null;
   reason_code: ReasonCode | null;
   requested_at: string | null;
   settled_at: string | null;
+  kind: 'try-cut-again';
 }
 
 export interface UnparkOperation {
   id: string;
   conversation: string | null;
-  kind: 'unpark';
   state: OperationState;
   reason: string | null;
   reason_code: ReasonCode | null;
   requested_at: string | null;
   settled_at: string | null;
+  kind: 'unpark';
 }
 
 export interface UnpushedCommit {

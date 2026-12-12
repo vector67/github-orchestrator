@@ -66,7 +66,7 @@ def test_the_node_guard_names_a_missing_node_and_installs_the_packages():
 
 
 @pytest.mark.replays_while_unchanged("Makefile", "tests/stubs/lint_python")
-def test_lint_python_runs_mypy_even_when_ruff_fails(tmp_path):
+def test_lint_python_runs_ty_even_when_ruff_fails(tmp_path):
     calls = tmp_path / "calls"
     env = {**os.environ, "PATH": f"{STUBS}:{os.environ['PATH']}", "STUB_CALLS": str(calls)}
 
@@ -74,7 +74,7 @@ def test_lint_python_runs_mypy_even_when_ruff_fails(tmp_path):
         ["make", "-f", str(MAKEFILE), "lint-python"], cwd=REPO_ROOT, env=env,
         capture_output=True, text=True)
 
-    assert "run mypy" in calls.read_text(), (
-        "a ruff failure must not hide mypy's errors, which are the list a "
+    assert "run ty check" in calls.read_text(), (
+        "a ruff failure must not hide ty's errors, which are the list a "
         "refactor works through")
     assert result.returncode != 0

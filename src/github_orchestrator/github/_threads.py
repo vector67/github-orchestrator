@@ -453,7 +453,7 @@ def _pending_review(gh: Gh, pr: Pr) -> tuple[str, int] | None:
 
 
 def _added_to_pending_review(gh: Gh, pr: Pr, node_id: str, where: Location, text: str) -> int:
-    placed = {"reviewId": node_id, "path": where.path, "body": text,
+    placed: dict[str, Any] = {"reviewId": node_id, "path": where.path, "body": text,
               "line": where.line, "side": _WORDS[where.side]}
     if where.start_side is not None:
         placed |= {"startLine": where.start_line, "startSide": _WORDS[where.start_side]}

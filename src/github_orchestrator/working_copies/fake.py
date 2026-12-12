@@ -3,7 +3,7 @@ import hashlib
 import itertools
 import threading
 import time
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Generator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -479,7 +479,7 @@ class FakeWorkingCopies:
         return not_found(pr, branch, rebasing=rebasing)
 
     @contextmanager
-    def _serialized(self, pr: Pr) -> Iterator[None]:
+    def _serialized(self, pr: Pr) -> Generator[None]:
         with self._serializing.setdefault(pr, threading.Lock()):
             yield
 

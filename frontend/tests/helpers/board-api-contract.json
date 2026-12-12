@@ -2634,12 +2634,12 @@
    "required": [
     "id",
     "conversation",
-    "kind",
     "state",
     "reason",
     "reason_code",
     "requested_at",
     "settled_at",
+    "kind",
     "answer",
     "attempts",
     "attempts_allowed",
@@ -2821,12 +2821,12 @@
    "required": [
     "id",
     "conversation",
-    "kind",
     "state",
     "reason",
     "reason_code",
     "requested_at",
     "settled_at",
+    "kind",
     "reply",
     "delete_comment",
     "proposal",
@@ -3316,12 +3316,12 @@
    "required": [
     "id",
     "conversation",
-    "kind",
     "state",
     "reason",
     "reason_code",
     "requested_at",
     "settled_at",
+    "kind",
     "reply",
     "delete_comment",
     "posted_comment"
@@ -4328,12 +4328,12 @@
    "required": [
     "id",
     "conversation",
-    "kind",
     "state",
     "reason",
     "reason_code",
     "requested_at",
     "settled_at",
+    "kind",
     "until",
     "note"
    ],
@@ -4790,12 +4790,12 @@
    "required": [
     "id",
     "conversation",
-    "kind",
     "state",
     "reason",
     "reason_code",
     "requested_at",
     "settled_at",
+    "kind",
     "body",
     "anchor",
     "posted_comment"
@@ -4870,12 +4870,12 @@
    "required": [
     "id",
     "conversation",
-    "kind",
     "state",
     "reason",
     "reason_code",
     "requested_at",
-    "settled_at"
+    "settled_at",
+    "kind"
    ],
    "type": "object"
   },
@@ -4957,12 +4957,12 @@
    "required": [
     "id",
     "conversation",
-    "kind",
     "state",
     "reason",
     "reason_code",
     "requested_at",
     "settled_at",
+    "kind",
     "reply"
    ],
    "type": "object"
@@ -5388,12 +5388,12 @@
    "required": [
     "id",
     "conversation",
-    "kind",
     "state",
     "reason",
     "reason_code",
     "requested_at",
-    "settled_at"
+    "settled_at",
+    "kind"
    ],
    "type": "object"
   },
@@ -5654,12 +5654,12 @@
    "required": [
     "id",
     "conversation",
-    "kind",
     "state",
     "reason",
     "reason_code",
     "requested_at",
     "settled_at",
+    "kind",
     "attempts",
     "attempts_allowed",
     "last_action",
@@ -6066,12 +6066,12 @@
    "required": [
     "id",
     "conversation",
-    "kind",
     "state",
     "reason",
     "reason_code",
     "requested_at",
     "settled_at",
+    "kind",
     "failure",
     "note",
     "repaired"
@@ -6590,12 +6590,12 @@
    "required": [
     "id",
     "conversation",
-    "kind",
     "state",
     "reason",
     "reason_code",
     "requested_at",
-    "settled_at"
+    "settled_at",
+    "kind"
    ],
    "type": "object"
   },
@@ -7246,12 +7246,12 @@
    "required": [
     "id",
     "conversation",
-    "kind",
     "state",
     "reason",
     "reason_code",
     "requested_at",
-    "settled_at"
+    "settled_at",
+    "kind"
    ],
    "type": "object"
   },
@@ -7422,12 +7422,12 @@
    "required": [
     "id",
     "conversation",
-    "kind",
     "state",
     "reason",
     "reason_code",
     "requested_at",
     "settled_at",
+    "kind",
     "review",
     "posted_comment",
     "github_node_id"
@@ -8566,12 +8566,12 @@
    "required": [
     "id",
     "conversation",
-    "kind",
     "state",
     "reason",
     "reason_code",
     "requested_at",
     "settled_at",
+    "kind",
     "diverged",
     "story"
    ],
@@ -8675,12 +8675,12 @@
    "required": [
     "id",
     "conversation",
-    "kind",
     "state",
     "reason",
     "reason_code",
     "requested_at",
     "settled_at",
+    "kind",
     "body",
     "posted_comment"
    ],
@@ -8996,12 +8996,12 @@
    "required": [
     "id",
     "conversation",
-    "kind",
     "state",
     "reason",
     "reason_code",
     "requested_at",
     "settled_at",
+    "kind",
     "verdict",
     "body",
     "drafts",
@@ -9279,12 +9279,12 @@
    "required": [
     "id",
     "conversation",
-    "kind",
     "state",
     "reason",
     "reason_code",
     "requested_at",
     "settled_at",
+    "kind",
     "steer",
     "last_action",
     "progress",
@@ -9708,12 +9708,12 @@
    "required": [
     "id",
     "conversation",
-    "kind",
     "state",
     "reason",
     "reason_code",
     "requested_at",
-    "settled_at"
+    "settled_at",
+    "kind"
    ],
    "type": "object"
   },
@@ -10019,12 +10019,12 @@
    "required": [
     "id",
     "conversation",
-    "kind",
     "state",
     "reason",
     "reason_code",
     "requested_at",
     "settled_at",
+    "kind",
     "stopped"
    ],
    "type": "object"
@@ -10097,12 +10097,12 @@
    "required": [
     "id",
     "conversation",
-    "kind",
     "state",
     "reason",
     "reason_code",
     "requested_at",
-    "settled_at"
+    "settled_at",
+    "kind"
    ],
    "type": "object"
   },
@@ -10358,12 +10358,12 @@
    "required": [
     "id",
     "conversation",
-    "kind",
     "state",
     "reason",
     "reason_code",
     "requested_at",
-    "settled_at"
+    "settled_at",
+    "kind"
    ],
    "type": "object"
   },
@@ -10435,12 +10435,12 @@
    "required": [
     "id",
     "conversation",
-    "kind",
     "state",
     "reason",
     "reason_code",
     "requested_at",
-    "settled_at"
+    "settled_at",
+    "kind"
    ],
    "type": "object"
   },

@@ -3,7 +3,7 @@ import json
 import math
 import os
 import tempfile
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Generator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -87,7 +87,7 @@ class Backoff:
         return self._accounts_dir / account / "backoff.json"
 
     @contextmanager
-    def _locked(self, account: str) -> Iterator[None]:
+    def _locked(self, account: str) -> Generator[None]:
         lock = self._path(account).with_name("backoff.lock")
         lock.parent.mkdir(parents=True, exist_ok=True)
         with lock.open("a") as held:

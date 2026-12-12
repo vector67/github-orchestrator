@@ -20,7 +20,7 @@ from github_orchestrator.settings.interface import ConfigRow as ConfigRow
 from github_orchestrator.settings.interface import Process
 from github_orchestrator.settings.interface import RepoEntry as RepoEntry
 
-FAKE_CONFIG = {
+FAKE_CONFIG: dict[str, Any] = {
     "gh_account": "octocat",
     "repos": (RepoEntry(Repo("octocat", "hello-world"),
                         "/tmp/github-orchestrator-tests/hello-world"),),

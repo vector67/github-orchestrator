@@ -3,7 +3,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import dishka
 
@@ -184,7 +184,7 @@ def manager_over(settings: Settings, *script: Any, worktree: str | Path = "/wt",
     board.worktree = container.get(ManagerPanels).worktree(managed.pr)
     return Manager(
         manager=container.get(PrManager), clock=clock, board=board,
-        desktop=desktop, notifications=notifications, github=github, event_queue=container.get(Intake), working_copies=working_copies,
+        desktop=desktop, notifications=notifications, github=github, event_queue=cast(PrEventQueue, container.get(Intake)), working_copies=working_copies,
         pr_processes=pr_processes, agent_runs=agent_runs,
         conversation_managers=container.get(ConversationManagerFactory),
         container=container,

@@ -79,8 +79,8 @@ def poll(state: PullRequestState | None = None, *, at: str = POLLED_AT,
 def seen(account: str, *, is_author: bool = True, polled_at: str = POLLED_AT,
          my_last_comment_at: str | None = None, comments_by_others: int = 0,
          unresolved_thread_count: int | None = None, **state: Any) -> Poll:
-    author = account if is_author else None
-    return Poll(PullRequestState(**{"author": author, **state}), polled_at,
+    fields: dict[str, Any] = {"author": account if is_author else None, **state}
+    return Poll(PullRequestState(**fields), polled_at,
                 my_last_comment_at=my_last_comment_at, comments_by_others=comments_by_others,
                 unresolved_thread_count=unresolved_thread_count)
 

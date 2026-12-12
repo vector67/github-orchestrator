@@ -261,7 +261,7 @@ def _repoint(dest: Path, old: str, new: str) -> None:
                 path.write_text(text.replace(old, new))
 
 
-def _template_name(build: Callable[..., Any], args: tuple[Any, ...]) -> str:
+def _template_name(build: types.FunctionType, args: tuple[Any, ...]) -> str:
     name = f"{build.__module__}.{build.__qualname__}"
     if args:
         name += ":" + hashlib.sha1(repr(args).encode()).hexdigest()[:8]
@@ -290,7 +290,7 @@ def git_template(request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPa
                  tmp_path: Path) -> Callable[..., Any]:
     recorder = request.config.stash[_RECORDER]
 
-    def _copy(build: Callable[..., Any], *args: Any) -> Any:
+    def _copy(build: types.FunctionType, *args: Any) -> Any:
         key = (build, args)
         if key not in _TEMPLATES:
             root = tmp_path_factory.mktemp(build.__name__)
@@ -309,7 +309,7 @@ def shared_template(request: pytest.FixtureRequest,
                     tmp_path_factory: pytest.TempPathFactory) -> Callable[..., Any]:
     recorder = request.config.stash[_RECORDER]
 
-    def _share(build: Callable[..., Any], *args: Any) -> Any:
+    def _share(build: types.FunctionType, *args: Any) -> Any:
         key = (build, args)
         if key not in _SHARED:
             name = _template_name(build, args)

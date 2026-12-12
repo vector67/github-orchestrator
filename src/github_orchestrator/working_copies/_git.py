@@ -4,7 +4,7 @@ import os
 import shutil
 import subprocess
 import threading
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Generator, Mapping, Sequence
 from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
@@ -275,7 +275,7 @@ class GitWorkingCopies:
         return Located(str(found))
 
     @contextmanager
-    def _serialized(self, pr: Pr) -> Iterator[None]:
+    def _serialized(self, pr: Pr) -> Generator[None]:
         lock = pr_worktrees(self._thread_worktrees_dir, pr).with_suffix(".lock")
         lock.parent.mkdir(parents=True, exist_ok=True)
         descriptor = os.open(lock, os.O_RDWR | os.O_CREAT, 0o644)
