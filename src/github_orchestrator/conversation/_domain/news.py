@@ -5,6 +5,7 @@ from github_orchestrator.conversation._domain.conversation import (
     IN_SESSION,
     LANDED,
     LANDING,
+    OPEN,
     PROPOSED,
     QUEUED,
     RUNNING,
@@ -24,7 +25,8 @@ def _after(at: str | None, ready: datetime) -> bool:
 
 
 def handled_since_ready(conversation: Conversation | None) -> bool:
-    if conversation is None or conversation.fix.state != PROPOSED:
+    if (conversation is None or conversation.fix.state != PROPOSED
+            or conversation.state != OPEN or conversation.github_resolved):
         return True
     if conversation.decidable_at is None:
         return False
