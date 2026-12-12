@@ -19,16 +19,17 @@ EVEN_IF_LOCKED_SINCE_NO_HUMAN_LOCKS_OURS = ("--force", "--force")
 NO_PUSH_REMOTE = "a-fork-pull-request-is-pushed-from-its-fork"
 
 
-def _git(*args: str, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str] | None:
+def _git(*args: str, env: dict[str, str] | None = None,
+         timeout: int = GIT_TIMEOUT) -> subprocess.CompletedProcess[str] | None:
     try:
         return subprocess.run(
             ["git", *args],
-            capture_output=True, text=True, timeout=GIT_TIMEOUT,
+            capture_output=True, text=True, timeout=timeout,
             stdin=subprocess.DEVNULL,
             env={**os.environ, "GIT_TERMINAL_PROMPT": "0", **(env or {})},
         )
     except subprocess.TimeoutExpired:
-        log.warning("git %s timed out after %ds", " ".join(args), GIT_TIMEOUT)
+        log.warning("git %s timed out after %ds", " ".join(args), timeout)
         return None
 
 
@@ -73,12 +74,12 @@ def _origin_ref(branch: str) -> str:
     return f"refs/heads/{branch}" if fork_pr is None else f"refs/pull/{fork_pr}/head"
 
 
-def fetch_branch(worktree: Path, branch: str) -> None:
+def fetch_branch(worktree: Path, branch: str, *, timeout: int = GIT_TIMEOUT) -> None:
     fetched = _git("-C", str(worktree), "fetch", "origin",
-                   f"+{_origin_ref(branch)}:refs/remotes/origin/{branch}")
+                   f"+{_origin_ref(branch)}:refs/remotes/origin/{branch}", timeout=timeout)
     if fetched is None:
         raise RuntimeError(
-            f"git fetch origin {branch} in {worktree} timed out after {GIT_TIMEOUT}s"
+            f"git fetch origin {branch} in {worktree} timed out after {timeout}s"
         )
     if fetched.returncode != 0:
         if fork_pr_number(branch) is None and _gone_from_origin(worktree, branch):
