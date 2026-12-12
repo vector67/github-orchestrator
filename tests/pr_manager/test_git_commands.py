@@ -1,8 +1,9 @@
-import fcntl
 import subprocess
 import threading
 
-from tests.pr_manager.support import ServerPanel, managed_in, run_manager
+from github_orchestrator.working_copies.fake import FakeWorkingCopies
+from tests.pr_manager.polls import BRANCH
+from tests.pr_manager.support import THE_PR, ServerPanel, managed_in, run_manager
 
 
 class RecordingRun:
@@ -92,26 +93,41 @@ def test_a_captured_command_that_times_out_says_so(settings, tmp_path):
     assert (exit_code, lines) == (-1, ["timed out after 60s"])
 
 
-def test_a_command_waits_while_another_process_runs_git_in_the_same_worktree(settings, tmp_path):
+def test_a_command_waits_while_a_landing_pushes_the_pull_requests_branch(settings, tmp_path):
     worktree = tmp_path / "wt"
+    worktree.mkdir()
+    copies = FakeWorkingCopies()
+    base = copies.add_repo(tmp_path / "repo", {"a": "0\n"}, "init")
+    copies.add_worktree(worktree, BRANCH)
+    copies.publish(BRANCH, base, {"b": "1\n"}, "kept")
+    copies.check_out(worktree, BRANCH)
     board = ServerPanel()
-    started = threading.Event()
+    pushing, landed, started = threading.Event(), threading.Event(), threading.Event()
     seen = []
+
+    def push_until_landed():
+        pushing.set()
+        landed.wait(5)
+
+    copies.on_push = push_until_landed
 
     def run(argv, **kwargs):
         started.set()
         return subprocess.CompletedProcess(argv, 0, "", "")
 
-    def ask_while_the_palette_is_busy():
-        with open(tmp_path / "wt.git-palette.lock", "w") as other:
-            fcntl.flock(other, fcntl.LOCK_EX)
-            asking = threading.Thread(target=lambda: board.worktree.run_git("s"))
-            asking.start()
-            seen.append(started.wait(0.2))
+    def ask_while_a_landing_pushes():
+        landing = threading.Thread(target=lambda: copies.checkout(THE_PR).push())
+        landing.start()
+        pushing.wait(5)
+        asking = threading.Thread(target=lambda: board.worktree.run_git("s"))
+        asking.start()
+        seen.append(started.wait(0.2))
+        landed.set()
+        landing.join()
         asking.join()
         seen.append(started.is_set())
 
-    run_manager(settings, ask_while_the_palette_is_busy, worktree=worktree, is_author=True,
-                pr_processes=managed_in(worktree),
+    run_manager(settings, ask_while_a_landing_pushes, worktree=worktree, is_author=True,
+                pr_processes=managed_in(worktree), working_copies=copies,
                 board=board, run=run)
     assert seen == [False, True]

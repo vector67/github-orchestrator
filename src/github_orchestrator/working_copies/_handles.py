@@ -424,6 +424,9 @@ class BoundCheckout:
             return ResetRefused(ResetRefusedCode.UNTRACKED_IN_THE_WAY, ", ".join(in_the_way))
         return None
 
+    def serialized(self) -> AbstractContextManager[None]:
+        return self.git._serialized(self.pr)
+
     def origin_dropped(self) -> bool:
         path = self._path()
         if path is None:

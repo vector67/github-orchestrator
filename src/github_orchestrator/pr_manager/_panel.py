@@ -4,7 +4,6 @@ from pathlib import Path
 from typing import Any
 
 from github_orchestrator.agent_runs import History, PrWork
-from github_orchestrator.atomic_write import locked
 from github_orchestrator.board_api import Dashboard, ManagerPanel, ManagerWorktree
 from github_orchestrator.board_api.interface import ManagerRefusal
 from github_orchestrator.change_detection import ChangeDetection, CiFailed
@@ -28,6 +27,7 @@ from github_orchestrator.pr_manager._git_palette import Run as GitRun
 from github_orchestrator.pr_manager._refusals import refusal
 from github_orchestrator.pr_manager._status import StatusFiles
 from github_orchestrator.pr_processes import AgentChanges, PrProcesses, shell_argv
+from github_orchestrator.working_copies import WorkingCopies
 
 log = logging.getLogger(__name__)
 
@@ -46,7 +46,8 @@ class FilePanel(ManagerPanel, ManagerWorktree):
                  run: GitRun, monotonic: Monotonic, status_files: StatusFiles,
                  command_files: CommandFiles, dashboards: DashboardSource,
                  agent_changes: AgentChanges, history: History, pr_processes: PrProcesses,
-                 pr_work: PrWork, change_detection: ChangeDetection) -> None:
+                 pr_work: PrWork, change_detection: ChangeDetection,
+                 working_copies: WorkingCopies) -> None:
         self._pr = pr
         self._worktree = worktree
         self._agents_enabled = agents_enabled
@@ -60,6 +61,7 @@ class FilePanel(ManagerPanel, ManagerWorktree):
         self._pr_processes = pr_processes
         self._pr_work = pr_work
         self._change_detection = change_detection
+        self._working_copies = working_copies
 
     def _yours(self) -> bool:
         facts = self._change_detection.facts(self._pr)
@@ -152,7 +154,7 @@ class FilePanel(ManagerPanel, ManagerWorktree):
         worktree = self._worktree()
         if not worktree:
             return ManagerRefusal.NO_WORKTREE
-        with locked(Path(f"{worktree}.git-palette.lock")):
+        with self._working_copies.checkout(self._pr).serialized():
             refused = self._refusal(command.display, pushes=command.pushes)
             if refused is not None:
                 return refused
@@ -210,7 +212,7 @@ class FilePanels:
                  status_files: StatusFiles, command_files: CommandFiles,
                  dashboards: DashboardSource, agent_changes: AgentChanges, history: History,
                  pr_processes: PrProcesses, pr_work: PrWork,
-                 change_detection: ChangeDetection) -> None:
+                 change_detection: ChangeDetection, working_copies: WorkingCopies) -> None:
         self._config_of = config_of
         self._run = run
         self._monotonic = monotonic
@@ -222,6 +224,7 @@ class FilePanels:
         self._pr_processes = pr_processes
         self._pr_work = pr_work
         self._change_detection = change_detection
+        self._working_copies = working_copies
 
     def of(self, pr: Pr) -> ManagerPanel:
         return self._panel(pr)
@@ -236,4 +239,5 @@ class FilePanels:
                          command_files=self._command_files, dashboards=self._dashboards,
                          agent_changes=self._agent_changes, history=self._history,
                          pr_processes=self._pr_processes, pr_work=self._pr_work,
-                         change_detection=self._change_detection)
+                         change_detection=self._change_detection,
+                         working_copies=self._working_copies)
