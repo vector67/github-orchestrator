@@ -48,7 +48,7 @@ def test_restart_all_restarts_without_syncing_or_building(machine, run_cli, rest
         "==> Confirming the agent managers came back\n"
         "0 agent manager(s) back up; no event has failed since the restart.\n")
     assert [call.cmd[:2] for call in machine.system.calls] == [
-        ["tmux", "list-panes"], ["launchctl", "bootout"], ["launchctl", "bootstrap"],
+        ["launchctl", "print"], ["tmux", "list-panes"], ["launchctl", "bootout"], ["launchctl", "bootstrap"],
         ["launchctl", "kickstart"], ["launchctl", "print"]]
 
 

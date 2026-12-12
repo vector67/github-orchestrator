@@ -17,6 +17,7 @@ from github_orchestrator.cli._restart import (
     stop_server,
 )
 from github_orchestrator.cli._service import Service
+from github_orchestrator.cli._start import refuse_if_claimed
 from github_orchestrator.domain import HubState, LocalClock, Pr, Sleep
 from github_orchestrator.pr_event_queue import Queues
 from github_orchestrator.pr_processes import PrProcesses
@@ -138,6 +139,8 @@ def restart_instances(config: CliConfig, sleep: Sleep, clock: LocalClock, run: R
         print("If no stress test is running, run github-orchestrator allow-restarts "
               "and restart again.")
         return
+    for instance in instances:
+        refuse_if_claimed(instance.service)
     config.restart_lock.parent.mkdir(parents=True, exist_ok=True)
     with open(config.restart_lock, "a+") as lock:
         _take(lock, sleep)

@@ -20,7 +20,7 @@ def test_start_writes_and_loads_the_launchagent_and_waits_for_the_hub(machine, r
     assert ran.out == f"Started the watcher. Hub: {HUB} (watching)\n"
     assert machine.system.loaded_plist == str(plist)
     assert plistlib.loads(plist.read_bytes())["ProgramArguments"][0] == machine.python
-    assert _launchctl(machine) == ["print", "bootout", "bootstrap", "kickstart", "print"]
+    assert _launchctl(machine) == ["print", "print", "bootout", "bootstrap", "kickstart", "print"]
 
 
 def test_start_says_so_and_changes_nothing_when_the_watcher_is_already_running(
@@ -29,7 +29,7 @@ def test_start_says_so_and_changes_nothing_when_the_watcher_is_already_running(
 
     assert ran.code == 0, ran.out
     assert ran.out == f"The watcher is already running. Hub: {HUB}\n"
-    assert _launchctl(machine) == ["print"]
+    assert _launchctl(machine) == ["print", "print"]
     assert restartable.read_text() == "<plist/>"
 
 
@@ -74,3 +74,80 @@ def test_ctrl_c_ends_a_foreground_watcher_quietly(machine, run_cli):
 
     assert ran.code == 0
     assert ran.out == ""
+
+
+def _other_install(tmp_path, folder: str, *, python: bool = True):
+    other = tmp_path / folder
+    (other / "bin").mkdir(parents=True)
+    config = other / "config.toml"
+    config.write_text("")
+    if python:
+        (other / "bin" / "python").write_text("")
+    return other / "bin" / "python", config
+
+
+def _owned_by(plist, python, config):
+    plist.parent.mkdir(parents=True, exist_ok=True)
+    plist.write_bytes(plistlib.dumps({
+        "Label": "com.github-orchestrator.watcher",
+        "ProgramArguments": [str(python), "-m", "github_orchestrator.watcher", "--loop"],
+        "EnvironmentVariables": {"GITHUB_ORCHESTRATOR_CONFIG": str(config)},
+    }))
+
+
+def _refusal(plist, python, config):
+    return (f"The watcher service com.github-orchestrator.watcher belongs to another install: "
+            f"{plist} runs {python} with the config {config}. Starting it from here would "
+            "replace that install's watcher. Run this one as its own instance with "
+            "--instance <name>, or stop and uninstall the other install first.\n")
+
+
+def test_start_refuses_to_replace_the_service_another_checkout_installed(machine, run_cli, tmp_path):
+    python, config = _other_install(tmp_path, "other-checkout")
+    plist = machine.home / "Library" / "LaunchAgents" / PLIST
+    _owned_by(plist, python, config)
+
+    ran = run_cli("start")
+
+    assert ran.code == 1
+    assert ran.out == _refusal(plist, python, config)
+    assert "bootout" not in _launchctl(machine)
+
+
+def test_start_refuses_to_replace_the_service_another_home_loaded(machine, run_cli, tmp_path):
+    python, config = _other_install(tmp_path, "real-home")
+    plist = tmp_path / "real-home" / "Library" / "LaunchAgents" / PLIST
+    _owned_by(plist, python, config)
+    machine.system.job = Job(plist=str(plist))
+
+    ran = run_cli("start")
+
+    assert ran.code == 1
+    assert ran.out == _refusal(plist, python, config)
+    assert "bootout" not in _launchctl(machine)
+
+
+def test_restart_refuses_before_stopping_anything_of_another_install(
+        machine, run_cli, restartable, tmp_path):
+    python, config = _other_install(tmp_path, "other-checkout")
+    _owned_by(restartable, python, config)
+
+    ran = run_cli("restart")
+
+    assert ran.code == 1
+    assert ran.out == _refusal(restartable, python, config)
+    assert "bootout" not in _launchctl(machine)
+    assert machine.server.pid is not None
+
+
+def test_start_replaces_a_service_whose_install_is_gone(machine, run_cli, tmp_path):
+    python, config = _other_install(tmp_path, "removed", python=False)
+    config.unlink()
+    plist = machine.home / "Library" / "LaunchAgents" / PLIST
+    _owned_by(plist, python, config)
+    machine.answering_hubs.add(HUB)
+
+    ran = run_cli("start")
+
+    assert ran.code == 0, ran.out
+    assert plistlib.loads(plist.read_bytes())["ProgramArguments"][0] == machine.python

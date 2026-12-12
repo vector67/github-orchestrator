@@ -40,7 +40,7 @@ def test_restart_all_restarts_every_other_instance_after_this_one(machine, run_c
         "The hub answers from the new server, pid 4243.\n"
         "==> Confirming the agent managers came back for second\n"
         "0 agent manager(s) back up; no event has failed since the restart.\n")
-    assert _launchctl(machine)[4:] == [
+    assert _launchctl(machine)[6:] == [
         ["bootout", f"gui/501/{SECOND}"],
         ["bootstrap", "gui/501", str(plist)],
         ["kickstart", f"gui/501/{SECOND}"],
