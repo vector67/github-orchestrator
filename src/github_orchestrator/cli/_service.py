@@ -58,16 +58,15 @@ class Owner:
     config: str
 
 
-def _differs(theirs: str, ours: str) -> bool:
-    return bool(theirs) and theirs != ours and Path(theirs).exists()
+def _another_config(theirs: str, ours: str) -> bool:
+    return bool(theirs) and Path(theirs).exists() and Path(theirs).resolve() != Path(ours).resolve()
 
 
 def _claimed(name: str, definition: Path, owner: Owner | None, ours: Owner) -> str | None:
-    if owner is None or not (_differs(owner.python, ours.python)
-                             or _differs(owner.config, ours.config)):
+    if owner is None or not _another_config(owner.config, ours.config):
         return None
     return (f"The watcher service {name} belongs to another install: {definition} runs "
-            f"{owner.python} with the config {owner.config}. Starting it from here would replace "
+            f"with the config {owner.config}. Starting it from here would replace "
             "that install's watcher. Run this one as its own instance with --instance <name>, "
             "or stop and uninstall the other install first.")
 
