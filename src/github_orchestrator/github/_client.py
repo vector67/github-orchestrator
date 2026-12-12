@@ -160,22 +160,22 @@ class GhCliGitHub:
         try:
             self._gh.api_json(f"repos/{pr.repo}/pulls/{pr.number}", {"state": state},
                               method="PATCH")
-        except GhError as refused:
-            return str(refused)
+        except (GhError, subprocess.TimeoutExpired) as refused:
+            return _said(refused)
         return None
 
     def set_draft(self, pr: Pr, draft: bool) -> str | None:
         try:
             _pull_requests.set_draft(self._gh, pr, draft)
-        except GhError as refused:
-            return str(refused)
+        except (GhError, subprocess.TimeoutExpired) as refused:
+            return _said(refused)
         return None
 
     def assign_reviewers(self, pr: Pr, reviewers: Sequence[str], detailed: str | None) -> str | None:
         try:
             _pull_requests.assign_reviewers(self._gh, pr, reviewers, detailed)
-        except GhError as refused:
-            return str(refused)
+        except (GhError, subprocess.TimeoutExpired) as refused:
+            return _said(refused)
         return None
 
     def edit_description(self, pr: Pr, title: str, body: str, *, title_started_from: str,
@@ -183,8 +183,8 @@ class GhCliGitHub:
         try:
             return _pull_requests.edit_description(self._gh, pr, title, body,
                                                    title_started_from, started_from)
-        except GhError as refused:
-            return str(refused)
+        except (GhError, subprocess.TimeoutExpired) as refused:
+            return _said(refused)
 
     def url(self, pr: Pr) -> str:
         return _pages.pr_url(pr)
@@ -244,6 +244,12 @@ class GhCliGitHub:
     def comment_exists(self, pr: Pr, kind: CommentKind,
                        comment_id: int) -> bool | None:
         return _threads.comment_exists(self._gh, pr, kind, comment_id)
+
+
+def _said(refused: GhError | subprocess.TimeoutExpired) -> str:
+    if isinstance(refused, subprocess.TimeoutExpired):
+        return f"GitHub did not answer within {refused.timeout:g} seconds"
+    return str(refused)
 
 
 def _listed(found: dict[str, Any], mine: set[Repo]) -> Listed:

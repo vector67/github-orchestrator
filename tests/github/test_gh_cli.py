@@ -338,6 +338,30 @@ def test_a_repo_named_like_a_number_or_keyword_still_loads_its_threads_and_state
     assert github.pr_state(a_pr(7, repo)).head_sha == "a" * 40
 
 
+def _github_where_every_pr_call_hangs():
+    gh = ScriptedGh(_world())
+    for route in (f"PATCH repos/{REPO}/pulls/7", PULL, f"POST repos/{REPO}/pulls/7/requested_reviewers"):
+        gh.always(route, Timeout())
+    return real_github(gh=gh)
+
+
+@pytest.mark.parametrize("write", [
+    lambda github, pr: github.close(pr),
+    lambda github, pr: github.reopen(pr),
+    lambda github, pr: github.set_draft(pr, True),
+    lambda github, pr: github.assign_reviewers(pr, ["anna"], None),
+    lambda github, pr: github.edit_description(pr, "t", "b", title_started_from="", started_from=""),
+], ids=["close", "reopen", "set_draft", "assign_reviewers", "edit_description"])
+def test_a_write_gh_never_answers_comes_back_as_a_plain_refusal(write):
+    refused = write(_github_where_every_pr_call_hangs(), a_pr(7, REPO))
+
+    assert refused == "GitHub did not answer within 120 seconds"
+
+
+def test_a_head_branch_gh_never_answers_is_unknown():
+    assert _github_where_every_pr_call_hangs().head_branch(a_pr(7, REPO)) is None
+
+
 def test_a_write_github_refuses_carries_its_reason():
     gh = ScriptedGh().answer(f"POST repos/{REPO}/pulls/7/comments",
                              Failure("gh: Validation Failed (HTTP 422)"))
