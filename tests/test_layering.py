@@ -26,7 +26,12 @@ DOCUMENT_CALLERS = frozenset({
 })
 
 
+@functools.cache
 def _modules(package):
+    return tuple(_each_module(package))
+
+
+def _each_module(package):
     root = SOURCE.joinpath(*package.split(".")[1:])
     for path in sorted(root.rglob("*.py")):
         parts = path.relative_to(SOURCE).with_suffix("").parts
@@ -36,7 +41,12 @@ def _modules(package):
         yield ".".join(("github_orchestrator", *parts)), path, is_package
 
 
+@functools.cache
 def _every_module():
+    return tuple(_each_module_with_tests())
+
+
+def _each_module_with_tests():
     for base, prefix in ((REPO_ROOT / "src", ()), (REPO_ROOT / "tests", ("tests",))):
         for path in sorted(base.rglob("*.py")):
             parts = path.relative_to(base).with_suffix("").parts
@@ -53,7 +63,7 @@ def _imported(name, path, is_package):
 
 def _walk_imports(name, path, is_package):
     own_package = name if is_package else name.rsplit(".", 1)[0]
-    for node in ast.walk(ast.parse(path.read_text())):
+    for node in ast.walk(_parsed(path)):
         if isinstance(node, ast.Import):
             for alias in node.names:
                 yield alias.name
@@ -151,7 +161,7 @@ def test_a_kernel_entry_is_used_by_two_modules_at_least(entry):
 
 
 def _port_attributes(path, port: str):
-    for node in ast.walk(ast.parse(path.read_text())):
+    for node in ast.walk(_parsed(path)):
         if (isinstance(node, ast.Attribute)
                 and isinstance(node.value, ast.Attribute)
                 and node.value.attr == port):
@@ -159,7 +169,7 @@ def _port_attributes(path, port: str):
 
 
 def _records_protocol_names():
-    for node in ast.parse(PORTS.read_text()).body:
+    for node in _parsed(PORTS).body:
         if isinstance(node, ast.ClassDef) and node.name == "Records":
             return {item.name for item in node.body if isinstance(item, ast.FunctionDef)}
     return set()
@@ -411,6 +421,7 @@ def _full(short):
     return f"{ROOT}.{short}"
 
 
+@functools.cache
 def _submodule_stems(short):
     return frozenset(
         path.stem if path.is_file() else path.name
@@ -540,7 +551,7 @@ def test_only_the_notifications_pass_the_desktop_a_badge():
         if _under(name, NOTIFICATIONS) or _under(name, DESKTOP):
             continue
         walked += 1
-        tree = ast.parse(path.read_text())
+        tree = _parsed(path)
         named = {alias.name for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)
                  for alias in node.names}
         assert "Badge" not in named, (
@@ -844,7 +855,7 @@ PREVIEW_NAMES_FROM_CONVERSATION = frozenset({
 
 
 def _names_from_conversation(path):
-    parsed = ast.parse(path.read_text())
+    parsed = _parsed(path)
     aliases = set()
     for node in ast.walk(parsed):
         if isinstance(node, ast.ImportFrom) and node.module == CONVERSATION:
@@ -875,7 +886,7 @@ def test_the_board_api_names_only_the_checkout_and_the_diff_values_of_the_workin
     walked = 0
     for name, path, _ in _modules(BOARD_API):
         walked += 1
-        named = {alias.name for node in ast.walk(ast.parse(path.read_text()))
+        named = {alias.name for node in ast.walk(_parsed(path))
                  if isinstance(node, ast.ImportFrom) and node.module == WORKING_COPIES
                  for alias in node.names}
         assert named <= BOARD_API_NAMES_FROM_WORKING_COPIES, (
