@@ -120,6 +120,7 @@ import {
   saidOf,
   tried,
   whyOf,
+  type ThreadNamed,
   type Tried,
 } from 'frontend/data/tried';
 import { SharedStreams, type StreamState } from 'frontend/data/stream';
@@ -707,6 +708,7 @@ export default class StoreService extends Service {
   resetStanding(repo: string, number: number): ResetStanding | null {
     return resetStandingOf(
       this.prs[keyOf(repo, number)]?.drawn?.system.reset_to_origin,
+      this.watcher,
       threadNamedIn(this.conversations(repo, number)),
     );
   }
@@ -1088,7 +1090,7 @@ export default class StoreService extends Service {
     if (Object.keys(trouble.fields).length) {
       return trouble.fields['config'] ?? null;
     }
-    return saidOf(trouble.code, trouble.detail);
+    return saidOf(trouble.code, trouble.detail, this.watcher);
   }
 
   dropSetupOperation(): void {
@@ -1197,7 +1199,7 @@ export default class StoreService extends Service {
   async prepareHarvestExtension(): Promise<void> {
     const write = this.sending(null, 'prepare-harvest-extension', null);
     this.harvestExtension = { ...this.harvestExtension, write };
-    const prepared = await tried(
+    const prepared = await this.tried(
       'prepare /api/harvest-extension:prepare',
       posted<HarvestExtensionFolder>(
         '/api/harvest-extension:prepare',
@@ -1225,7 +1227,7 @@ export default class StoreService extends Service {
 
   async closeSessionsAndMigrate(): Promise<void> {
     this.closingSessions = true;
-    const closed = await tried(
+    const closed = await this.tried(
       'close /api/thread-names-migration:close-sessions-and-migrate',
       posted<ThreadNamesMigration>(
         '/api/thread-names-migration:close-sessions-and-migrate',
@@ -1328,7 +1330,7 @@ export default class StoreService extends Service {
         void reportError(`read ${path}`, trouble);
         this.prDiffsRefused = {
           ...this.prDiffsRefused,
-          [path]: whyOf(trouble),
+          [path]: whyOf(trouble, this.watcher),
         };
         return known ? 'unchanged' : 'failed';
       }
@@ -1452,7 +1454,7 @@ export default class StoreService extends Service {
     pr: Numbered,
     asked: DescriptionSaveRequest,
   ): Promise<Tried<DescriptionSave>> {
-    const taken = await tried(
+    const taken = await this.tried(
       'save the description',
       write<DescriptionSave>(
         `${this.here.prefixOf(pr)}${DESCRIPTION}:save`,
@@ -1465,7 +1467,7 @@ export default class StoreService extends Service {
   }
 
   async checkDescription(pr: Numbered, body: string): Promise<Tried<void>> {
-    const taken = await tried(
+    const taken = await this.tried(
       'check the description',
       write<PullRequest>(
         `${this.here.prefixOf(pr)}${DESCRIPTION}:check`,
@@ -1592,7 +1594,7 @@ export default class StoreService extends Service {
   }
 
   checkForFixes(key: string): Promise<Tried<void>> {
-    return tried(
+    return this.tried(
       'write',
       handed(this.here.api(`${under(key)}/operations:check-for-fixes`)),
     );
@@ -1644,7 +1646,7 @@ export default class StoreService extends Service {
     const local = opensTerminal(kind)
       ? await this.listing(pr, this.hold(pr, sent))
       : this.hold(pr, sent);
-    const written = await tried(
+    const written = await this.tried(
       'write',
       write<Outcome>(
         this.here.api(`${under(key)}/operations:${verb}`),
@@ -1669,7 +1671,7 @@ export default class StoreService extends Service {
     asked: ReactRequest,
   ): Promise<Tried<void>> {
     const local = this.hold(pr, this.sending(key, 'react', null));
-    const answer = await tried(
+    const answer = await this.tried(
       'react',
       posted<Conversation>(
         `${this.here.prefixOf(pr)}${under(key)}/comments/${comment}:react`,
@@ -1684,7 +1686,7 @@ export default class StoreService extends Service {
   }
 
   async deferMention(asked: DeferMentionRequest): Promise<Tried<void>> {
-    const answer = await tried(
+    const answer = await this.tried(
       'defer mention',
       handed('/api/mentions:defer', asked),
     );
@@ -1700,7 +1702,7 @@ export default class StoreService extends Service {
   async stopDeferringMention(
     asked: DismissMentionRequest,
   ): Promise<Tried<void>> {
-    const answer = await tried(
+    const answer = await this.tried(
       'stop deferring mention',
       handed('/api/mentions:stop-deferring', asked),
     );
@@ -1743,7 +1745,7 @@ export default class StoreService extends Service {
   }
 
   async openMention(asked: DismissMentionRequest): Promise<Tried<void>> {
-    const answer = await tried(
+    const answer = await this.tried(
       'open mention',
       handed('/api/mentions:open', asked),
     );
@@ -1752,7 +1754,7 @@ export default class StoreService extends Service {
   }
 
   async addToWall(asked: AddToWallRequest): Promise<Tried<void>> {
-    const answer = await tried(
+    const answer = await this.tried(
       'add to wall',
       handed('/api/mentions:add-to-wall', asked),
     );
@@ -1768,7 +1770,7 @@ export default class StoreService extends Service {
   }
 
   async closeTerminalSession(one: WatchedSession): Promise<Tried<void>> {
-    const answer = await tried(
+    const answer = await this.tried(
       'close terminal session',
       handed(
         `${one.board_url}/api/terminal/sessions/${encodeURIComponent(one.id)}:close`,
@@ -1783,7 +1785,7 @@ export default class StoreService extends Service {
   }
 
   async openShellBeside(one: WatchedSession): Promise<Tried<void>> {
-    const answer = await tried(
+    const answer = await this.tried(
       'open shell beside a session',
       this.shellBeside(one),
     );
@@ -1804,7 +1806,7 @@ export default class StoreService extends Service {
   }
 
   async dismissMention(asked: DismissMentionRequest): Promise<Tried<void>> {
-    const answer = await tried(
+    const answer = await this.tried(
       'dismiss mention',
       handed('/api/mentions:dismiss', asked),
     );
@@ -1850,7 +1852,7 @@ export default class StoreService extends Service {
     asked: unknown,
   ): Promise<Operation | null> {
     const local = this.hold(pr, this.sending(null, verb, null));
-    const made = await tried(
+    const made = await this.tried(
       'write',
       write<Operation>(
         `${this.here.prefixOf(pr)}/api/operations:${verb}`,
@@ -1869,7 +1871,7 @@ export default class StoreService extends Service {
 
   async sendReview(pr: Numbered, review: unknown): Promise<void> {
     const local = this.hold(pr, this.sending(null, 'send-review', null));
-    const answer = await tried(
+    const answer = await this.tried(
       'review',
       posted<Operation>(
         `${this.here.prefixOf(pr)}/api/operations:send-review`,
@@ -2306,13 +2308,21 @@ export default class StoreService extends Service {
     );
   }
 
+  private tried<T>(
+    where: string,
+    asking: Promise<T>,
+    named?: ThreadNamed,
+  ): Promise<Tried<T>> {
+    return tried(where, asking, this.watcher, named);
+  }
+
   private async sendHeld<T>(
     pr: Numbered,
     local: StoredOperation,
     asking: () => Promise<T>,
     where: string,
   ): Promise<{ taken: Tried<T>; local: StoredOperation }> {
-    const taken = await tried(
+    const taken = await this.tried(
       where,
       asking(),
       threadNamedIn(this.conversations(pr.repo, pr.number)),

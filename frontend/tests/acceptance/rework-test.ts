@@ -13,6 +13,7 @@ import {
   context,
   diffOf,
   proposal,
+  runLedger,
   setupFakeBoard,
 } from 'frontend/tests/helpers/fake-board';
 
@@ -145,6 +146,28 @@ module('Acceptance | rework', function (hooks) {
     assert
       .dom('#panel-actions [data-test-refusal]')
       .containsText('Agents are switched off');
+  });
+
+  test('a refusal for a watcher of a named instance that never polled says to start it with that instance', async function (assert) {
+    board().ledger = runLedger({
+      watcher: { running: false, instance: 'work', polled_at: null },
+    });
+    await visit('/pr/o/r/7/conversations/k1');
+    board().refusal = {
+      status: 409,
+      code: 'watcher-not-running',
+      detail: 'the watcher is not running',
+    };
+
+    await click('[data-test-decision="rework"]');
+    await fillIn('[data-test-rework-body]', 'try again');
+    await click('[data-test-send-rework]');
+
+    assert
+      .dom('#panel-actions [data-test-refusal]')
+      .containsText(
+        'The watcher is not running. Run `github-orchestrator start --instance work` in a terminal to start it.',
+      );
   });
 
   test('it names itself and says what to write in the box', async function (assert) {

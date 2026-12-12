@@ -12,6 +12,7 @@ import type {
   SetupClone,
   SetupCloneProgress,
   SetupRepoChoice,
+  WatcherHealth,
 } from 'frontend/data/api';
 import type { Pressed } from 'frontend/data/decisions';
 import { Refusal } from 'frontend/data/refusal';
@@ -60,9 +61,9 @@ function checkedOf(event: Event): boolean {
   return (event.target as HTMLInputElement).checked;
 }
 
-function troubleOf(trouble: unknown): string {
+function troubleOf(trouble: unknown, watcher: WatcherHealth | null): string {
   return trouble instanceof Refusal
-    ? saidOf(trouble.code, trouble.detail)
+    ? saidOf(trouble.code, trouble.detail, watcher)
     : String(trouble);
 }
 
@@ -296,7 +297,7 @@ export default class SetupPage extends Component {
     try {
       await this.store.readRepoByName(this.checked, repo);
     } catch (trouble) {
-      this.byNameTrouble = troubleOf(trouble);
+      this.byNameTrouble = troubleOf(trouble, this.store.watcher);
       return;
     }
     this.byName = '';

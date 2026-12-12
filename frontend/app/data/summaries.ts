@@ -24,6 +24,7 @@ import type {
   ResetToOrigin,
   WitnessProgress,
   WallGroup,
+  WatcherHealth,
 } from 'frontend/data/api';
 import { edgeOf } from 'frontend/data/dashboard';
 import { MILESTONES, whenOf } from 'frontend/data/defer-time';
@@ -2244,6 +2245,7 @@ export function threadNamedIn(conversations: Conversation[]): ThreadNamed {
 
 export function resetStandingOf(
   kept: ResetToOrigin | null | undefined,
+  watcher: WatcherHealth | null,
   named: ThreadNamed,
 ): ResetStanding | null {
   if (!kept) return null;
@@ -2254,7 +2256,7 @@ export function resetStandingOf(
         ? null
         : kept.refused === null
           ? 'Reset to origin when the agent finished.'
-          : `The queued reset didn't run: ${saidOf(kept.refused.code, kept.refused.detail, named) ?? ''}`,
+          : `The queued reset didn't run: ${saidOf(kept.refused.code, kept.refused.detail, watcher, named) ?? ''}`,
     ranAt: kept.ran_at,
   };
 }

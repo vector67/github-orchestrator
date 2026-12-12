@@ -1,6 +1,11 @@
-import type { ReasonCode, ResetRefusalCode } from 'frontend/data/api';
+import type {
+  ReasonCode,
+  ResetRefusalCode,
+  WatcherHealth,
+} from 'frontend/data/api';
 import { Refusal, type Refused } from 'frontend/data/refusal';
 import { reportError } from 'frontend/data/report';
+import { startCommandOf } from 'frontend/data/runs';
 import { local } from 'frontend/data/thread';
 import { DOWN } from 'frontend/services/reachability';
 
@@ -12,7 +17,13 @@ const unnamed: ThreadNamed = (key) => `thread ${key}`;
 
 type Code = Refused['code'] | ResetRefusalCode;
 
-type Said = string | ((detail: string | null, named: ThreadNamed) => string);
+type Said =
+  | string
+  | ((
+      detail: string | null,
+      named: ThreadNamed,
+      watcher: WatcherHealth | null,
+    ) => string);
 
 function beside(said: string): Said {
   return (detail) => (detail ? `${said}: ${detail}` : said);
@@ -118,9 +129,9 @@ const SAID: Record<Code, Said> = {
   'watcher-starting':
     'The watcher has not finished its first look yet; try again in a moment.',
   'watcher-failing': plainly('The watcher is failing'),
-  'watcher-not-running':
-    'The watcher is not running. Run github-orchestrator restart in a ' +
-    'terminal to start it again.',
+  'watcher-not-running': (_detail, _named, watcher) =>
+    `The watcher is not running. Run \`${startCommandOf(watcher)}\` in a ` +
+    'terminal to start it.',
   'not-watching': beside('The board watches nothing until its config is fixed'),
   'waiting-to-migrate':
     'Terminal sessions are open in folders the board needs to move; close ' +
@@ -240,21 +251,26 @@ export function reasonOf(one: {
   const reason = one.reason ?? '';
   if (local(one) || !one.reason_code) return reason;
   const said = REASONS[one.reason_code as ReasonCode];
-  return typeof said === 'function' ? said(reason, unnamed) : said;
+  return typeof said === 'function' ? said(reason, unnamed, null) : said;
 }
 
 export function saidOf(
   code: Code,
   detail: string | null,
+  watcher: WatcherHealth | null,
   named: ThreadNamed = unnamed,
 ): string {
   const said = SAID[code];
-  return typeof said === 'function' ? said(detail, named) : said;
+  return typeof said === 'function' ? said(detail, named, watcher) : said;
 }
 
-export function whyOf(trouble: unknown, named: ThreadNamed = unnamed): string {
+export function whyOf(
+  trouble: unknown,
+  watcher: WatcherHealth | null,
+  named: ThreadNamed = unnamed,
+): string {
   return trouble instanceof Refusal
-    ? saidOf(trouble.code, trouble.detail, named)
+    ? saidOf(trouble.code, trouble.detail, watcher, named)
     : DOWN;
 }
 
@@ -264,6 +280,7 @@ export type Tried<T> =
 export async function tried<T>(
   where: string,
   asking: Promise<T>,
+  watcher: WatcherHealth | null,
   named: ThreadNamed = unnamed,
 ): Promise<Tried<T>> {
   try {
@@ -272,7 +289,7 @@ export async function tried<T>(
     void reportError(where, trouble);
     return {
       done: false,
-      why: whyOf(trouble, named),
+      why: whyOf(trouble, watcher, named),
       code: trouble instanceof Refusal ? trouble.code : null,
     };
   }
