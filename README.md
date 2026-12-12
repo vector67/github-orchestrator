@@ -123,7 +123,9 @@ Claude with a Jira tracker, whether the Atlassian MCP server is connected; for C
 logged in) and desktop notifications. Then, for every instance, it checks the
 config, the hub's port, the requirements on your `PATH` and on the service's, the
 service itself, GitHub, each repo's clone, the hub and the watcher. It prints the
-fix for anything that is not ok, and changes nothing.
+fix for anything that is not ok, and changes nothing. When another install's hub
+already answers on the port, it says so and suggests a free `hub_port` to run
+this install beside it.
 
 ## Configuration
 
