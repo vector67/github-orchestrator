@@ -475,6 +475,45 @@ module('Acceptance | dialog', function (hooks) {
     assert.dom('[data-test-dialog-body]').hasValue('Thanks, pushed.');
   });
 
+  test('accept counts the unpushed commits the push takes along', async function (assert) {
+    board().manager = dashboard({
+      pr: { branch: 'PROJ-45-split-invoice-writer' },
+      system: {
+        unpushed_commits: [
+          { sha: 'c0ffee1', subject: 'Second change' },
+          { sha: 'badf00d', subject: 'First change' },
+        ],
+        diverged: false,
+      },
+    });
+    await visit('/pr/o/r/7/conversations/k1');
+
+    await click('[data-test-decision="approve"]');
+
+    assert
+      .dom('[data-test-dialog-note]')
+      .includesText(
+        '3 commits on the PR branch: this fix and 2 not pushed yet.',
+      );
+  });
+
+  test('accept leaves out commits origin no longer has, which the push does not take', async function (assert) {
+    board().manager = dashboard({
+      pr: { branch: 'PROJ-45-split-invoice-writer' },
+      system: {
+        unpushed_commits: [{ sha: 'c0ffee1', subject: 'Dropped on origin' }],
+        diverged: true,
+      },
+    });
+    await visit('/pr/o/r/7/conversations/k1');
+
+    await click('[data-test-decision="approve"]');
+
+    assert
+      .dom('[data-test-dialog-note]')
+      .includesText('One commit on the PR branch.');
+  });
+
   test('S under an open dialog opens no review behind it', async function (assert) {
     await visit('/pr/o/r/7/conversations/k1');
     await click('[data-test-decision="reject"]');

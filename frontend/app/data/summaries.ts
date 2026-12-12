@@ -2300,19 +2300,32 @@ function offOriginOf(standing: Standing, sha: string): string | null {
 
 const lastStandings = new WeakMap<
   PullRequestCommits,
-  { pushed: PullRequestCommits | undefined; standing: Standing }
+  {
+    pushed: PullRequestCommits | undefined;
+    rewritten: boolean;
+    standing: Standing;
+  }
 >();
 
 function standingBuilt(
   history: PullRequestCommits,
   pushed: PullRequestCommits | undefined,
+  rewritten: boolean,
 ): Standing {
   if (!pushed) return { offOrigin: new Set(), diverged: null };
   const local = history.commits.map((one) => one.sha);
   const originHead = pushed.commits.at(-1)?.sha ?? pushed.fork;
   const at = local.indexOf(originHead);
-  if (at >= 0 || originHead === history.fork)
-    return { offOrigin: new Set(local.slice(at + 1)), diverged: null };
+  if (at >= 0 || originHead === history.fork) {
+    const offOrigin = new Set(local.slice(at + 1));
+    return {
+      offOrigin,
+      diverged:
+        rewritten && offOrigin.size
+          ? { here: offOrigin.size, there: [] }
+          : null,
+    };
+  }
   const onOrigin = new Set(pushed.commits.map((one) => one.sha));
   const here = local.filter((sha) => !onOrigin.has(sha));
   if (!here.length) return { offOrigin: new Set(), diverged: null };
@@ -2329,12 +2342,18 @@ function standingBuilt(
 export function standingOf(
   history: PullRequestCommits,
   pushed: PullRequestCommits | undefined,
+  rewritten: boolean,
 ): Standing {
   const last = lastStandings.get(history);
-  if (last && last.pushed === pushed) return last.standing;
-  const standing = standingBuilt(history, pushed);
-  lastStandings.set(history, { pushed, standing });
+  if (last && last.pushed === pushed && last.rewritten === rewritten)
+    return last.standing;
+  const standing = standingBuilt(history, pushed, rewritten);
+  lastStandings.set(history, { pushed, rewritten, standing });
   return standing;
+}
+
+function rewrittenOf(pr: PrEntity): boolean {
+  return pr.drawn?.system.diverged ?? false;
 }
 
 interface Matching {
@@ -2381,6 +2400,7 @@ function stepperBuilt(
   picked: Picked | null,
   skipMerges: boolean,
   pushed: PullRequestCommits | undefined,
+  rewritten: boolean,
   across: number,
 ): Stepper | null {
   const { commits } = history;
@@ -2424,7 +2444,7 @@ function stepperBuilt(
     marking: null,
     markRefused: null,
     merge: isMerge(commit),
-    offOrigin: offOriginOf(standingOf(history, pushed), commit.sha),
+    offOrigin: offOriginOf(standingOf(history, pushed, rewritten), commit.sha),
     range: rangeOf(history, at, at),
     previous: commits.slice(0, at).findLast(stops)?.sha ?? null,
     next: commits.slice(at + 1).find(stops)?.sha ?? null,
@@ -2447,12 +2467,14 @@ const lastSteppers = new WeakMap<
     picked: Picked | null;
     skipMerges: boolean;
     pushed: PullRequestCommits | undefined;
+    rewritten: boolean;
     across: number;
     stepper: Stepper | null;
   }
 >();
 
 export function stepperOf(
+  pr: PrEntity,
   history: PullRequestCommits | undefined,
   marks: ReadMark[] | null,
   chosen: string | null,
@@ -2463,6 +2485,7 @@ export function stepperOf(
   across: number,
 ): Stepper | null | undefined {
   if (!history || !marks) return undefined;
+  const rewritten = rewrittenOf(pr);
   const last = lastSteppers.get(history);
   if (
     last?.marks === marks &&
@@ -2471,6 +2494,7 @@ export function stepperOf(
     last.picked === picked &&
     last.skipMerges === skipMerges &&
     last.pushed === pushed &&
+    last.rewritten === rewritten &&
     last.across === across
   )
     return last.stepper;
@@ -2482,6 +2506,7 @@ export function stepperOf(
     picked,
     skipMerges,
     pushed,
+    rewritten,
     across,
   );
   lastSteppers.set(history, {
@@ -2491,6 +2516,7 @@ export function stepperOf(
     picked,
     skipMerges,
     pushed,
+    rewritten,
     across,
     stepper,
   });
@@ -2667,7 +2693,7 @@ export function timelineOf(
     hidden,
     repo: pr.repo,
     basePr,
-    standing: standingOf(history, pushed),
+    standing: standingOf(history, pushed, rewrittenOf(pr)),
     across,
   });
   lastTimelines.set(history, {
