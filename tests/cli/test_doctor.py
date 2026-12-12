@@ -1,6 +1,7 @@
 import fcntl
 import json
 import os
+import plistlib
 import re
 import shutil
 import socket
@@ -346,6 +347,7 @@ def test_a_watcher_whose_hub_answers_is_running_whatever_its_lock_says(started, 
 
 
 def test_a_hub_that_does_not_answer_says_to_restart(started, run_cli):
+    _beat(started, 34)
     started.answering_hubs.clear()
 
     ran = run_cli("doctor")
@@ -569,12 +571,36 @@ def test_a_watcher_that_stopped_polling_says_to_restart(machine, run_cli):
 
 
 def test_a_watcher_that_is_not_running_says_to_restart(machine, run_cli):
+    (machine.home / PLIST).parent.mkdir(parents=True)
+    (machine.home / PLIST).write_bytes(plistlib.dumps({}))
     _beat(machine, 34)
 
     ran = run_cli("doctor")
 
     stopped = _finding(ran.out, "the watcher is not running")
     assert (stopped.level, stopped.fix) == ("FAIL", "github-orchestrator restart")
+
+
+def test_a_watcher_with_no_service_installed_says_to_start(machine, run_cli):
+    _beat(machine, 34)
+
+    ran = run_cli("doctor")
+
+    stopped = _finding(ran.out, "the watcher is not running")
+    assert (stopped.level, stopped.fix) == ("FAIL", "github-orchestrator start")
+    assert _finding(ran.out, f"the hub at {HUB} does not answer").fix.startswith(
+        "github-orchestrator start;")
+
+
+def test_a_watcher_that_never_ran_says_to_start(started, run_cli):
+    started.answering_hubs.clear()
+
+    ran = run_cli("doctor")
+
+    stopped = _finding(ran.out, "the watcher is not running")
+    assert (stopped.level, stopped.fix) == ("FAIL", "github-orchestrator start")
+    assert _finding(ran.out, f"the hub at {HUB} does not answer").fix.startswith(
+        "github-orchestrator start;")
 
 
 def test_a_watcher_that_has_not_polled_yet_is_a_warning(machine, run_cli):
@@ -591,7 +617,7 @@ def test_another_instance_s_hub_on_the_port_does_not_make_this_watcher_running(m
     ran = run_cli("doctor")
 
     stopped = _finding(ran.out, "the watcher is not running")
-    assert (stopped.level, stopped.fix) == ("FAIL", "github-orchestrator restart")
+    assert (stopped.level, stopped.fix) == ("FAIL", "github-orchestrator start")
 
 
 REPO = "octocat/hello-world"
@@ -621,6 +647,16 @@ def test_no_token_for_the_account_says_to_log_in(machine, run_cli):
 
     refused = _finding(ran.out, "gh auth token --user octocat failed")
     assert (refused.level, refused.fix) == ("FAIL", "gh auth login, as octocat")
+
+
+def test_without_a_gh_login_the_clones_are_still_checked(machine, clone, run_cli):
+    machine.github.tokens.clear()
+    clone.rmdir()
+
+    ran = run_cli("doctor")
+
+    assert _finding(ran.out, f"no clone of {REPO} at {clone}").level == "FAIL"
+    assert f"octocat can see {REPO}" not in ran.out
 
 
 def test_a_repo_the_account_can_see_is_ok(clone, run_cli):

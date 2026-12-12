@@ -21,7 +21,7 @@ from github_orchestrator.cli._poll_failures import (
     watcher_finding,
     watcher_fix,
 )
-from github_orchestrator.cli._service import RESTART, Service
+from github_orchestrator.cli._service import RESTART, START, Service
 from github_orchestrator.cli._skill import skill_findings
 from github_orchestrator.cli._status import ago
 from github_orchestrator.cli._tool_install import (
@@ -104,17 +104,20 @@ class InstanceChecks:
 
     def findings(self) -> list[Finding]:
         service = self._service.check()
+        health = self._watcher_health.health()
+        never_ran = health.since_last_poll is None and health.last_error is None
+        revive = START if not service.installed or never_ran else RESTART
         return [
             *self._parses(),
             *(finding for requirement in requirements_for(self._config.agent)
               for finding in self._requirement(requirement, service.path)),
             *service.findings,
             *self._github(),
-            *self._hub_and_watcher(),
+            *self._hub_and_watcher(revive),
             *self._mentions(),
         ]
 
-    def _hub_and_watcher(self) -> list[Finding]:
+    def _hub_and_watcher(self, revive: str) -> list[Finding]:
         if self._config_file.check() is not None and (
                 self._config_file.state() is HubState.BROKEN):
             return [warn("the hub and the watcher are not checked while the config is broken, "
@@ -124,8 +127,9 @@ class InstanceChecks:
         server = self._server.pid()
         return [
             *self._hub_port(answer, server),
-            self._hub(answer, server),
-            self._watcher(answer if answer is None or answer.get("pid") == server else None),
+            self._hub(answer, server, revive),
+            self._watcher(answer if answer is None or answer.get("pid") == server else None,
+                          revive),
         ]
 
     def _mentions(self) -> list[Finding]:
@@ -135,16 +139,19 @@ class InstanceChecks:
         return [mentions_finding(health.mentions_error, self._config_file.location())]
 
     def _github(self) -> list[Finding]:
-        if self._config_file.check() is not None or self._which("gh") is None:
+        if self._config_file.check() is not None:
             return []
+        clones = [clone_finding(self._run, repo, clone.path)
+                  for repo, clone in self._config.repos.items()]
+        if self._which("gh") is None:
+            return clones
         account = self._config.gh_account
         refused = self._access.check_login(account)
         if refused is not None:
-            return [fail(refused, f"gh auth login, as {account}")]
+            return [fail(refused, f"gh auth login, as {account}"), *clones]
         return [ok(f"gh has a token for {account}"),
-                *(finding for repo, clone in self._config.repos.items()
-                  for finding in (self._sees(account, repo),
-                                  clone_finding(self._run, repo, clone.path)))]
+                *(finding for repo, cloned in zip(self._config.repos, clones, strict=True)
+                  for finding in (self._sees(account, repo), cloned))]
 
     def _sees(self, account: str, repo: Repo) -> Finding:
         unseen = self._access.check_access(account, repo)
@@ -168,12 +175,12 @@ class InstanceChecks:
                      f"{self._config_file.location()} to a free port, or stop what holds it "
                      f"({names_it} names it)")]
 
-    def _hub(self, answer: HealthBody | None, pid: int | None) -> Finding:
+    def _hub(self, answer: HealthBody | None, pid: int | None, revive: str) -> Finding:
         hub_url = self._config.hub_url
         if answer is None:
             return fail(f"the hub at {hub_url} does not answer /api/health within "
                         f"{PROBE_SECONDS:g}s",
-                        f"{RESTART}; github-orchestrator logs shows why")
+                        f"{revive}; github-orchestrator logs shows why")
         answering = answer.get("pid")
         location = self._config_file.location()
         theirs = other_install(answer, pid, location)
@@ -192,7 +199,7 @@ class InstanceChecks:
                         RESTART)
         return ok(f"the hub answers at {hub_url} from the server, pid {pid}, {state}")
 
-    def _watcher(self, answer: HealthBody | None) -> Finding:
+    def _watcher(self, answer: HealthBody | None, revive: str) -> Finding:
         if answer is not None and answer.get("state") != HubState.WATCHING:
             return ok("the watcher polls nothing until the config is complete")
         health = self._watcher_health.health()
@@ -204,7 +211,7 @@ class InstanceChecks:
                               health.config_path)
             return watcher_finding(health.last_error, health.last_error_fault, fix, good)
         if not (answer is not None or health.alive):
-            return fail("the watcher is not running", RESTART)
+            return fail("the watcher is not running", revive)
         if since is None:
             return warn("the watcher is running but has not finished a poll yet",
                         "github-orchestrator logs shows what it is doing")

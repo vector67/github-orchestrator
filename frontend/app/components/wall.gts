@@ -607,8 +607,8 @@ export default class Wall extends Component<WallSignature> {
             </div>
           {{else if (eq this.store.unheld "watcher-not-running")}}
             <p class="wall-empty" data-test-wall-unheld="watcher-not-running">
-              The watcher is not running, so the wall cannot fill in. Run `{{this.hub.restartCommand}}`
-              in a terminal to start it again.
+              The watcher is not running, so the wall cannot fill in. Run `{{this.hub.startCommand}}`
+              in a terminal to start it.
             </p>
           {{else if (eq this.store.unheld "watcher-starting")}}
             <p class="wall-empty" data-test-wall-unheld="watcher-starting">

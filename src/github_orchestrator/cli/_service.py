@@ -33,6 +33,7 @@ class ServiceCheck:
     findings: list[Finding]
     path: str | None
     pid: int | None
+    installed: bool = True
 
 
 class Service(Protocol):
@@ -292,7 +293,8 @@ class LaunchdService:
 
     def check(self) -> ServiceCheck:
         if not self._plist.exists():
-            return ServiceCheck([fail(f"no LaunchAgent at {self._plist}", START)], None, None)
+            return ServiceCheck([fail(f"no LaunchAgent at {self._plist}", START)], None, None,
+                                installed=False)
         path = _plist_path(self._plist)
         printed = self._launchctl(["launchctl", "print", self._target])
         if printed.returncode != 0:
@@ -469,7 +471,7 @@ class SystemdService:
                 "github-orchestrator start --foreground"), self._lingering()], None, None)
         if not self._unit_file.exists():
             return ServiceCheck([fail(f"no systemd unit at {self._unit_file}", START),
-                                 self._lingering()], None, None)
+                                 self._lingering()], None, None, installed=False)
         facts = _facts(str(shown.stdout))
         found = re.search(r"path=(\S+)", facts.get("ExecStart", ""))
         program = found.group(1) if found else ""
