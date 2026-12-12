@@ -46,6 +46,23 @@ store_test_build() {
 	ls -1t "$store" | tail -n +$((kept_test_builds + 1)) | while read -r old; do rm -rf "${store:?}/$old"; done
 }
 
+shared_eslint_cache=${SHARED_CACHE:-}/eslintcache
+frontend_placeholder=@FRONTEND@
+
+restore_eslint_cache() {
+	frontend=$(cd "$1" && pwd -P)
+	[ ! -e "$frontend/.eslintcache" ] && [ -e "$shared_eslint_cache" ] || return 0
+	sed "s#$frontend_placeholder/#$frontend/#g" "$shared_eslint_cache" > "$frontend/.eslintcache"
+}
+
+store_eslint_cache() {
+	frontend=$(cd "$1" && pwd -P)
+	[ -e "$frontend/.eslintcache" ] || return 0
+	mkdir -p "$SHARED_CACHE"
+	sed "s#$frontend/#$frontend_placeholder/#g" "$frontend/.eslintcache" > "$shared_eslint_cache.$$" &&
+		mv "$shared_eslint_cache.$$" "$shared_eslint_cache"
+}
+
 durations() {
 	seconds=.pytest_cache/v/forked_run/seconds
 	[ -e "$seconds" ] || [ ! -e "$MAIN_CHECKOUT/$seconds" ] || {
@@ -54,10 +71,10 @@ durations() {
 }
 
 case "${1:-}" in
-clone_node_modules | restore_test_build | store_test_build) "$1" "$2" ;;
+clone_node_modules | restore_test_build | store_test_build | restore_eslint_cache | store_eslint_cache) "$1" "$2" ;;
 durations) durations ;;
 *)
-	echo "usage: $0 clone_node_modules|restore_test_build|store_test_build <frontend> | durations" >&2
+	echo "usage: $0 clone_node_modules|restore_test_build|store_test_build|restore_eslint_cache|store_eslint_cache <frontend> | durations" >&2
 	exit 2
 	;;
 esac

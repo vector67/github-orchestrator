@@ -29,6 +29,8 @@ import n from 'eslint-plugin-n';
 
 import babelParser from '@babel/eslint-parser/experimental-worker';
 
+const FRONTEND = dirname(fileURLToPath(import.meta.url));
+
 const parserOptions = {
   esm: {
     js: {
@@ -37,7 +39,7 @@ const parserOptions = {
     },
     ts: {
       projectService: true,
-      tsconfigRootDir: dirname(fileURLToPath(import.meta.url)),
+      ...(process.cwd() === FRONTEND ? {} : { tsconfigRootDir: FRONTEND }),
     },
   },
 };

@@ -1,2 +1,8 @@
 #!/bin/sh
 printf "%s\n" "npm $*" >> "$STUB_LOG"
+case "$*" in
+"run lint" | "run --silent lint:js")
+	printf "cache %s\n" "$(cat .eslintcache 2>/dev/null || echo none)" >> "$STUB_LOG"
+	printf '{"%s/app/app.ts":"1"}' "$(pwd -P)" > .eslintcache
+	;;
+esac
