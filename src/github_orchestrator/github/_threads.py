@@ -481,12 +481,20 @@ def _listed_in_review(gh: Gh, pr: Pr, review_id: int) -> list[dict[str, Any]]:
     return [comment for comment in listed if isinstance(comment, dict)]
 
 
-def _identity(comment: dict[str, Any]) -> tuple[Any, Any, Any]:
-    return comment.get("path"), comment.get("line"), comment.get("body")
+_Identity = tuple[Any, Any, Any, Any, Any]
+
+
+def _identity(comment: dict[str, Any]) -> _Identity:
+    return (comment.get("path"), comment.get("line"), comment.get("side"),
+            comment.get("start_line"), comment.get("body"))
+
+
+def _identity_of(where: Location, text: str) -> _Identity:
+    return where.path, where.line, _WORDS[where.side], where.start_line, text
 
 
 def _added_without_an_answer(gh: Gh, pr: Pr, review_id: int, before: set[Any],
-                             sent: set[tuple[Any, Any, Any]]) -> list[int]:
+                             sent: set[_Identity]) -> list[int]:
     try:
         listed = _listed_in_review(gh, pr, review_id)
     except (GhError, subprocess.TimeoutExpired, ValueError) as exc:
@@ -518,7 +526,7 @@ def _submitted_pending_review(gh: Gh, pr: Pr, pending: tuple[str, int], verdict:
     added: list[int] = []
     try:
         for where, text in comments:
-            identity = (where.path, where.line, text)
+            identity = _identity_of(where, text)
             if already_there[identity]:
                 already_there[identity] -= 1
                 continue
@@ -526,7 +534,7 @@ def _submitted_pending_review(gh: Gh, pr: Pr, pending: tuple[str, int], verdict:
     except subprocess.TimeoutExpired:
         unanswered = _added_without_an_answer(
             gh, pr, review_id, {comment.get("id") for comment in before},
-            {(where.path, where.line, text) for where, text in comments})
+            {_identity_of(where, text) for where, text in comments})
         _taken_back_out(gh, pr, list(dict.fromkeys([*added, *unanswered])))
         raise
     except GhError:

@@ -235,6 +235,14 @@ def _rest_comment(comment: ThreadComment, **extra: Any) -> dict[str, Any]:
             "updated_at": comment.updated_at, **extra}
 
 
+def _rest_placement(thread: Thread | None) -> dict[str, Any]:
+    if thread is None or thread.anchor is None:
+        return {"line": None}
+    return {"line": thread.line,
+            "side": None if thread.anchor.side is None else _WORDS[thread.anchor.side],
+            "start_line": thread.anchor.original_start_line}
+
+
 def _reaction_groups(comment: ThreadComment) -> list[dict[str, Any]]:
     had = {reaction.content: reaction for reaction in comment.reactions}
     return [{"content": content.value,
@@ -475,9 +483,10 @@ class _World:
     def _review_comments(self, request: GhRequest, repo: str, number: str,
                          review_id: str) -> Any:
         record = self._record(repo, int(number))
-        lines = {comment.id: thread.line for thread in record.threads
-                 for comment in thread.comments}
-        return [_rest_comment(one.comment, path=one.path, line=lines.get(one.comment.id))
+        threads = {comment.id: thread for thread in record.threads
+                   for comment in thread.comments}
+        return [_rest_comment(one.comment, path=one.path,
+                              **_rest_placement(threads.get(one.comment.id)))
                 for one in self.world.review_comments(record.pr, int(review_id))]
 
     def _comment_on_pr(self, request: GhRequest, repo: str, number: str) -> Any:
