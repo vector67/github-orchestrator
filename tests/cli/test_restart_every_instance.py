@@ -1,5 +1,6 @@
 import fcntl
 import plistlib
+from datetime import timedelta
 
 from tests.builders import a_pr
 from tests.cli.scripted_system import Job
@@ -108,6 +109,21 @@ def test_each_instance_says_it_is_restarting_only_while_its_own_watcher_restarts
     assert ran.code == 0, ran.out
     assert held_at_each_kickstart == [(True, False), (False, True)]
     assert [_held(lock) for lock in locks] == [False, False]
+
+
+def test_a_restart_lets_go_of_the_restarting_lock_before_it_waits_for_the_first_poll(
+        machine, run_cli, restartable):
+    machine.settings().watcher_heartbeat.write_text((machine.now - timedelta(minutes=1)).isoformat())
+    lock = machine.settings().restarting_lock
+    held_while_waiting = []
+    machine.while_asleep.append(lambda: held_while_waiting.append(_held(lock)))
+    machine.while_asleep.append(lambda: machine.settings().watcher_heartbeat.write_text(
+        (machine.now + timedelta(minutes=1)).isoformat()))
+
+    ran = run_cli("restart")
+
+    assert ran.code == 0, ran.out
+    assert held_while_waiting == [False]
 
 
 def test_restart_waits_for_a_restart_all_holding_the_restart_lock(machine, run_cli, restartable):
