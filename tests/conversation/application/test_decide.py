@@ -34,7 +34,9 @@ from tests.conversation.support import (
     propose,
     repo_at,
     said,
+    sigterm,
     start_run,
+    stopped_by_sigterm,
     world,
 )
 from tests.disk_layout import thread_file, thread_intent_file
@@ -330,6 +332,38 @@ def test_a_composer_reply_github_took_is_never_dropped_by_a_write_that_fails(
     assert (waiting.kind, waiting.state, waiting.text) == (
         OperationKind.REPLY, OperationState.PENDING, "please also bump the lockfile"), (
         "the reply is on GitHub, the inbox is empty and no record carries its id")
+
+
+def test_a_reply_github_took_as_the_manager_was_stopped_is_not_posted_again(
+    settings, tmp_path,
+):
+    github = WhileReplying()
+    s = _on_disk(settings, tmp_path, github)
+    s.ask("reply", "What did you mean by that?")
+    github.meanwhile = sigterm
+
+    with stopped_by_sigterm(), pytest.raises(SystemExit):
+        drain(s.threads)
+    github.meanwhile = lambda: None
+    drain(s.threads)
+
+    assert s.replies() == ["What did you mean by that?"]
+
+
+def test_an_accepts_answer_github_took_as_the_manager_was_stopped_is_not_posted_again(
+    settings, tmp_path,
+):
+    github = WhileReplying()
+    s = _on_disk(settings, tmp_path, github)
+    s.ask("approve", reply="Renamed in the fix.")
+    github.meanwhile = sigterm
+
+    with stopped_by_sigterm(), pytest.raises(SystemExit):
+        drain(s.threads)
+    github.meanwhile = lambda: None
+    drain(s.threads)
+
+    assert len(s.replies()) == 1
 
 
 def test_a_decision_nobody_touched_is_cleared_when_it_is_done(settings, tmp_path):
