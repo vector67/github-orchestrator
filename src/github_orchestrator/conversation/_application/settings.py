@@ -13,6 +13,7 @@ class ThreadsConfig:
     max_thread_runs: int
     agent_timeout: int
     poll_interval: int
+    reconciles_allowed: bool = True
     tracker: str | None = None
     tracker_project: str | None = None
     untested_repos: frozenset[Repo] = frozenset()

@@ -98,6 +98,32 @@ def test_a_primary_limit_waits_until_the_reset(tmp_path):
     assert len(octocat.search(_answered()).calls) == 1
 
 
+def test_a_graphql_primary_limit_answered_with_200_waits_until_the_reset(tmp_path):
+    octocat = Account(tmp_path)
+    reset = int((START + timedelta(minutes=40)).timestamp())
+    octocat.search(Failure(exchange(
+        "https://api.github.com/graphql", "POST", status="200 OK",
+        headers=("X-Ratelimit-Remaining: 0", f"X-Ratelimit-Reset: {reset}"),
+        body='{"errors":[{"type":"RATE_LIMITED","message":"API rate limit exceeded for user ID 1."}]}')
+        + "gh: API rate limit exceeded for user ID 1.\n"))
+
+    octocat.clock.at(39 * 60)
+    octocat.refused()
+    octocat.clock.at(40 * 60 + 1)
+    assert len(octocat.search(_answered()).calls) == 1
+
+
+def test_a_graphql_answer_that_spends_the_last_point_holds_nothing(tmp_path):
+    octocat = Account(tmp_path)
+    reset = int((START + timedelta(minutes=40)).timestamp())
+    octocat.search(Raw("[]", exchange(
+        "https://api.github.com/graphql", "POST", status="200 OK",
+        headers=("X-Ratelimit-Remaining: 0", f"X-Ratelimit-Reset: {reset}"),
+        body='{"data":{"viewer":{"login":"octocat"}}}')))
+
+    assert len(octocat.search(_answered()).calls) == 1
+
+
 def test_a_429_holds_the_account_too(tmp_path):
     octocat = Account(tmp_path)
     octocat.search(_limited(status="429 Too Many Requests", body='{"message":"slow down"}'))

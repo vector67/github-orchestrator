@@ -1,3 +1,4 @@
+import fcntl
 import json
 
 from tests.builders import a_pr
@@ -12,8 +13,12 @@ def test_status_lists_a_healthy_pr_beside_a_state_file_that_will_not_parse(machi
     corrupt.write_text("not json")
     machine.serving("http://127.0.0.1:8720")
     machine.settings().watcher_heartbeat.write_text(machine.now.isoformat())
+    lock = machine.settings().watcher_lock
+    lock.write_text("")
 
-    ran = run_cli("status")
+    with open(lock, "a") as holder:
+        fcntl.flock(holder, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        ran = run_cli("status")
 
     assert ran.code == 0
     lines = ran.out.splitlines()

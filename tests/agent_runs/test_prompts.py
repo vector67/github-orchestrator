@@ -215,6 +215,19 @@ def test_a_review_of_a_pr_that_names_no_ticket_asks_for_none(runs, claude, tmp_p
 
 
 @pytest.mark.parametrize("additions", [100, 500])
+def test_a_review_names_the_ticket_of_the_tracker_project_over_another_key(
+        world, claude, tmp_path, additions):
+    runs = real_agent_runs(world, claude, tmp_path, tracker_project="PROJ")
+
+    prompt = _prompted(runs, claude, runs.review(
+        str(tmp_path), PR_ON_O_N, "review-requested", title="[OPS-3] Move the exporter",
+        url="https://example.com/pr/1", branch="PROJ-7-exporter", additions=additions,
+        deletions=0))
+
+    assert "Jira ticket PROJ-7 via" in prompt
+
+
+@pytest.mark.parametrize("additions", [100, 500])
 def test_a_review_without_a_jira_tracker_asks_for_no_ticket(world, claude, tmp_path, additions):
     runs = real_agent_runs(world, claude, tmp_path, jira_tickets=False)
 

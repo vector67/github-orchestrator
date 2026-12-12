@@ -3,7 +3,7 @@ from github_orchestrator.conversation._domain.conversation import (
     ROLE_AUTHOR,
     ROLE_REVIEWER,
 )
-from github_orchestrator.domain import Pr
+from github_orchestrator.domain import Pr, ticket_key
 from github_orchestrator.github import PullRequests as GitHubPullRequests
 from github_orchestrator.working_copies import WorkingCopies
 
@@ -44,9 +44,9 @@ class PullRequests:
         facts = self._facts()
         return (facts.branch if facts else None) or None
 
-    def ticket(self) -> str | None:
+    def ticket(self, project: str | None) -> str | None:
         facts = self._facts()
-        return None if facts is None else facts.ticket
+        return None if facts is None else ticket_key(facts.title, facts.branch, project)
 
     def title(self) -> str | None:
         facts = self._facts()

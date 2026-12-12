@@ -35,6 +35,16 @@ def test_the_dashboard_holds_the_pr_and_its_status_as_values(settings, tmp_path)
     assert dashboard.since_commits is None
 
 
+def test_the_dashboard_names_the_ticket_of_the_tracker_project_over_another_key(
+        settings, tmp_path):
+    tracking = replace(settings, config=replace(settings.config, tracker_project="PROJ"))
+    seed(tracking, polled_pr(title="[OPS-3] Remove the changes field"))
+
+    dashboard = _drawn(tracking, tmp_path)
+
+    assert dashboard.ticket == "PROJ-34"
+
+
 def test_the_dashboard_names_who_only_commented_and_when_each_pending_reviewer_was_asked(
         settings, tmp_path):
     seed(settings, polled_pr(reviews=(Review("bob", ReviewState.CHANGES_REQUESTED),

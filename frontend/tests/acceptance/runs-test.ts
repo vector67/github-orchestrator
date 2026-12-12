@@ -255,6 +255,43 @@ module('Acceptance | runs', function (hooks) {
     assert.strictEqual(text('[data-test-health="poll"]'), 'no poll yet');
   });
 
+  test('a watcher that is not running says so as an alarm, in place of its last poll or error', async function (assert) {
+    onTheHub();
+    board().ledger = runLedger({
+      watcher: {
+        ...polledAt().watcher,
+        last_error: 'poll blew up',
+        last_error_cause: 'operator',
+        running: false,
+      },
+    });
+    clock().now = POLLED + 19_000;
+
+    await visit('/');
+
+    assert.strictEqual(
+      text('[data-test-health="poll"]'),
+      'watcher not running',
+    );
+    assert.dom('[data-test-health="poll"][data-test-health-alarm]').exists();
+  });
+
+  test('a watcher that is not running yet while a restart is under way is no alarm', async function (assert) {
+    onTheHub();
+    board().ledger = runLedger({
+      watcher: { ...polledAt().watcher, running: false, restarting: true },
+    });
+    clock().now = POLLED + 19_000;
+
+    await visit('/');
+
+    assert.strictEqual(
+      text('[data-test-health="poll"]'),
+      'polled 14:32:05, 19s ago',
+    );
+    assert.dom('[data-test-health-alarm]').doesNotExist();
+  });
+
   test('the top bar counts today’s runs and what they would have cost', async function (assert) {
     onTheHub();
     board().ledger = runLedger({ today: { runs: 12, cost_usd: 8.14 } });
@@ -684,5 +721,17 @@ module('Acceptance | runs', function (hooks) {
         'Today 3 runs · ~$0.75, 1 without a cost',
       ],
     );
+  });
+
+  test('the runs page says a watcher that is not running is not running, not watching', async function (assert) {
+    onTheHub();
+    board().ledger = runLedger({
+      watcher: { ...polledAt().watcher, running: false },
+    });
+    clock().now = POLLED + 19_000;
+
+    await visit('/runs');
+
+    assert.deepEqual(facts(['Watcher']), ['Watcher not running']);
   });
 });

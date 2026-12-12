@@ -250,8 +250,10 @@ class GitWorkingCopies:
         self._agent_configs.answer_agent_config(pr, digest, allowed=allowed)
 
     def commits_since(self, worktree: Path | str, sha: str | None, *,
-                      behind: bool = False) -> tuple[str, ...] | None:
-        return self._status.commits_since(worktree, sha, behind=behind)
+                      behind: bool = False,
+                      beyond_origin: bool = False) -> tuple[str, ...] | None:
+        return self._status.commits_since(worktree, sha, behind=behind,
+                                          beyond_origin=beyond_origin)
 
     def checkout(self, pr: Pr) -> BoundCheckout:
         return BoundCheckout(self, pr)

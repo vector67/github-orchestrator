@@ -88,7 +88,7 @@ class ThreadAgents:
             ticket_title=None if ticket is None else ticket.title,
             ticket_body=None if ticket is None else ticket.body,
             tracker=self.tracker, tracker_project=self.tracker_project,
-            branch_ticket=self.pull_requests.ticket(),
+            branch_ticket=self.pull_requests.ticket(self.tracker_project),
             pr_branch=self.pull_requests.branch(),
             pr_base=self.pull_requests.base_branch(),
             note=brief.note if brief else "",

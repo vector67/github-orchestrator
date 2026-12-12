@@ -1,5 +1,6 @@
 import json
 import logging
+import subprocess
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -410,6 +411,71 @@ def test_a_review_github_refuses_partway_into_a_pending_review_leaves_that_revie
     assert [one.comment.body for one in world.review_comments(a_pr(7, REPO), pending)] == [
         "drafted on github"]
     assert [t.comments[0].body for t in world.threads(a_pr(7, REPO))] == ["drafted on github"]
+
+
+def _lands_then_times_out(gh):
+    def answer(request):
+        gh.world_answers(request)
+        return Timeout()
+    return answer
+
+
+def test_a_comment_whose_add_timed_out_after_landing_is_taken_back_out_of_the_pending_review():
+    world = _world()
+    pending = world.start_pending_review(a_pr(7, REPO), [
+        (Location("a.py", 3, Side.AFTER), "drafted on github")])
+    gh = ScriptedGh(world)
+    landed_silently = _lands_then_times_out(gh)
+
+    def second_times_out(request):
+        if request.variables["body"] == "second":
+            return landed_silently(request)
+        return gh.world_answers(request)
+
+    gh.always("graphql addPullRequestReviewThread(", second_times_out)
+    github = real_github(gh=gh)
+    comments = [(Location("a.py", 3, Side.AFTER), "first"),
+                (Location("a.py", 9, Side.AFTER), "second")]
+
+    with pytest.raises(subprocess.TimeoutExpired):
+        github.post_review(a_pr(7, REPO), "a" * 40, Verdict.COMMENT, None, comments)
+
+    assert [one.comment.body for one in world.review_comments(a_pr(7, REPO), pending)] == [
+        "drafted on github"]
+
+
+def test_a_submit_that_timed_out_after_going_through_reports_the_review_sent():
+    world = _world()
+    pending = world.start_pending_review(a_pr(7, REPO), [
+        (Location("a.py", 1, Side.AFTER), "drafted on github")])
+    gh = ScriptedGh(world)
+    gh.answer(f"POST repos/{REPO}/pulls/7/reviews/{pending}/events", _lands_then_times_out(gh))
+    github = real_github(gh=gh)
+
+    sent = github.post_review(a_pr(7, REPO), "a" * 40, Verdict.COMMENT, None,
+                              [(Location("a.py", 3, Side.AFTER), "first")])
+
+    assert sent.id == pending
+    assert sorted(one.comment.body for one in sent.comments) == ["drafted on github", "first"]
+
+
+def test_a_retry_after_a_failed_submit_sends_the_comments_already_added_once():
+    world = _world()
+    pending = world.start_pending_review(a_pr(7, REPO), [
+        (Location("a.py", 1, Side.AFTER), "drafted on github")])
+    gh = ScriptedGh(world)
+    gh.answer(f"POST repos/{REPO}/pulls/7/reviews/{pending}/events",
+              Failure("gh: Server Error (HTTP 502)"))
+    github = real_github(gh=gh)
+    comments = [(Location("a.py", 3, Side.AFTER), "same"),
+                (Location("a.py", 3, Side.AFTER), "same")]
+
+    with pytest.raises(GhError):
+        github.post_review(a_pr(7, REPO), "a" * 40, Verdict.COMMENT, None, comments)
+    sent = github.post_review(a_pr(7, REPO), "a" * 40, Verdict.COMMENT, None, comments)
+
+    assert sorted(one.comment.body for one in sent.comments) == [
+        "drafted on github", "same", "same"]
 
 
 def test_a_conflicting_pr_is_not_mergeable_and_dirty():

@@ -391,8 +391,7 @@ class _World:
             ("POST", r"repos/([^/]+/[^/]+)/pulls/(\d+)/reviews/(\d+)/events", self._submit),
             ("GET", r"repos/([^/]+/[^/]+)/pulls/comments/(\d+)", self._exists(CommentKind.REVIEW)),
             ("GET", r"repos/([^/]+/[^/]+)/issues/comments/(\d+)", self._exists(CommentKind.ISSUE)),
-            ("GET", r"repos/([^/]+/[^/]+)/pulls/(\d+)/reviews/(\d+)",
-             self._exists(CommentKind.REVIEW_SUMMARY)),
+            ("GET", r"repos/([^/]+/[^/]+)/pulls/(\d+)/reviews/(\d+)", self._review_state),
             ("DELETE", r"repos/([^/]+/[^/]+)/pulls/comments/(\d+)", self._delete(CommentKind.REVIEW)),
             ("DELETE", r"repos/([^/]+/[^/]+)/issues/comments/(\d+)", self._delete(CommentKind.ISSUE)),
             ("DELETE", r"repos/([^/]+/[^/]+)/pulls/(\d+)/reviews/(\d+)",
@@ -475,8 +474,11 @@ class _World:
 
     def _review_comments(self, request: GhRequest, repo: str, number: str,
                          review_id: str) -> Any:
-        listed = self.world.review_comments(a_pr(int(number), repo), int(review_id))
-        return [_rest_comment(one.comment, path=one.path) for one in listed]
+        record = self._record(repo, int(number))
+        lines = {comment.id: thread.line for thread in record.threads
+                 for comment in thread.comments}
+        return [_rest_comment(one.comment, path=one.path, line=lines.get(one.comment.id))
+                for one in self.world.review_comments(record.pr, int(review_id))]
 
     def _comment_on_pr(self, request: GhRequest, repo: str, number: str) -> Any:
         try:
@@ -526,6 +528,18 @@ class _World:
                                  record.state.head_sha, Verdict(payload["event"]),
                                  payload.get("body"))
         return {"id": int(review_id), "state": payload["event"]}
+
+    def _review_state(self, request: GhRequest, repo: str, number: str,
+                      review_id: str) -> Any:
+        record = self._record(repo, int(number))
+        if record is not None and record.pending_review == int(review_id):
+            return {"id": int(review_id), "state": "PENDING"}
+        if record is None or not (
+                int(review_id) in record.review_comments
+                or self.world.comment_exists(record.pr, CommentKind.REVIEW_SUMMARY,
+                                             int(review_id))):
+            return Failure(NOT_FOUND)
+        return {"id": int(review_id), "state": "COMMENTED"}
 
     def _exists(self, kind: CommentKind) -> Any:
         def exists(request: GhRequest, repo: str, *ids: str) -> Any:

@@ -144,19 +144,25 @@ class DiskCourier:
             asking = _Asking(paths, now)
             if self._ask([decoded(json.loads(path.read_text())) for path in paths], asking):
                 self._asking[group.name] = asking
-        items = [decoded(json.loads(path.read_text())) for path in asking.paths]
         with self._lock:
             summary, gists, answered = asking.summary, asking.gists, asking.answered
         if group.name in self._asking and not answered and now - asking.asked_at < SUMMARY_WAIT:
             return
-        opened = min(self._posted_at(path) for path in asking.paths)
+        paths = self._news([path for path in asking.paths if path.exists()])
+        if not paths:
+            self._asking.pop(group.name, None)
+            return
+        if paths != asking.paths:
+            summary, gists = None, None
+        items = [decoded(json.loads(path.read_text())) for path in paths]
+        opened = min(self._posted_at(path) for path in paths)
         pr, badge, title, body = rendered(items, summary, gists or (), self._fix_of)
-        key = hashlib.sha1("".join(path.stem for path in asking.paths).encode()).hexdigest()
+        key = hashlib.sha1("".join(path.stem for path in paths).encode()).hexdigest()
         if not self._shown(pr, badge, self._titled(title, opened, now), body,
                            f"{group.name}-{key}"):
             return
         self._asking.pop(group.name, None)
-        for path in asking.paths:
+        for path in paths:
             path.unlink()
 
     def _settling(self, paths: list[Path]) -> bool:

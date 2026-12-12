@@ -3,6 +3,7 @@ import json
 import logging
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import time
@@ -35,6 +36,7 @@ GLANCE_SECONDS = 1.0
 LOST = "github-orchestrator lost the run: it ended without an exit status.\n"
 NEEDS_GITHUB_API = 3
 ATTEMPTS = 2
+TIMED_OUT = -signal.SIGKILL
 IN_THE_LOG = " The details are in the orchestrator's log.\n"
 RECORDING_THE_EXIT = """
 import json, os, signal, subprocess, sys
@@ -329,5 +331,6 @@ class LocalSummaryLane:
                     argv, cwd=self._clones[pr.repo], stdout=stdout, stderr=stderr,
                     start_new_session=True, pass_fds=(slot,))
             process.wait()
-            if _failure(*_exit_status(outputs)) is None:
+            ended, exit_status = _exit_status(outputs)
+            if _failure(ended, exit_status) is None or exit_status == TIMED_OUT:
                 return
