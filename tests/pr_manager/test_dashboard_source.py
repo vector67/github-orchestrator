@@ -388,6 +388,21 @@ def test_a_worktree_origin_dropped_commits_from_has_diverged(settings, tmp_path)
             unmanaged.diverged) == (["soon dropped"], True)
 
 
+def test_a_force_push_dropping_the_boards_push_reads_as_diverged_before_anything_fetches(
+        settings, tmp_path):
+    copies = _worktree_on_origin(tmp_path)
+    kept = copies.origin[BRANCH]
+    copies.commit(tmp_path, {"c": "2\n"}, "pushed from the board")
+    assert copies.checkout(THE_PR).push() is None
+    copies.origin[BRANCH] = kept
+    seed(settings, polled_pr(head_sha=kept))
+
+    _, unmanaged = _both(settings, tmp_path, working_copies=copies)
+
+    assert ([commit.subject for commit in unmanaged.unpushed_commits or ()],
+            unmanaged.diverged) == (["pushed from the board"], True)
+
+
 def test_the_boards_own_push_leaves_nothing_unpushed_before_the_next_poll(settings, tmp_path):
     copies = _worktree_on_origin(tmp_path)
     polled_head = copies.origin[BRANCH]
