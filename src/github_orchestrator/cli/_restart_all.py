@@ -1,6 +1,8 @@
 import fcntl
 import json
 import os
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import IO, Protocol
@@ -94,19 +96,21 @@ def stop_managers_and_server(instance: Instance) -> tuple[set[Pr], int | None]:
     return stopped, stop_server(instance.server)
 
 
-def _restart_instance(sleep: Sleep, clock: LocalClock, instance: Instance) -> None:
+@contextmanager
+def restarting(instance: Instance) -> Iterator[None]:
     instance.restarting_lock.parent.mkdir(parents=True, exist_ok=True)
-    with open(instance.restarting_lock, "a") as restarting:
-        fcntl.flock(restarting, fcntl.LOCK_EX)
-        _restart_held(sleep, clock, instance)
+    with open(instance.restarting_lock, "a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        yield
 
 
-def _restart_held(sleep: Sleep, clock: LocalClock, instance: Instance) -> None:
+def _restart_instance(sleep: Sleep, clock: LocalClock, instance: Instance) -> None:
     named = _named(instance)
     restarted = clock()
-    stopped, gone = stop_managers_and_server(instance)
-    _heading(f"Restarting the watcher{named}")
-    restart_watcher(instance.service)
+    with restarting(instance):
+        stopped, gone = stop_managers_and_server(instance)
+        _heading(f"Restarting the watcher{named}")
+        restart_watcher(instance.service)
     _heading(f"Confirming the server came back{named}")
     await_server(instance.hub_url, instance.hub_health, instance.server, gone, sleep,
                  log=instance.server_log)

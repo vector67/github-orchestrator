@@ -10,7 +10,7 @@ import {
   WALL_GROUPS,
 } from 'frontend/tests/helpers/fake-board';
 import { setupFakeClock } from 'frontend/tests/helpers/fake-clock';
-import type { WatcherHealth } from 'frontend/data/api';
+import type { RunLedger, WatcherHealth } from 'frontend/data/api';
 
 const LIST = 5000;
 const POLLED = new Date(2026, 8, 28, 14, 32, 5).getTime();
@@ -281,6 +281,29 @@ module('Acceptance | runs', function (hooks) {
     board().ledger = runLedger({
       watcher: { ...polledAt().watcher, running: false, restarting: true },
     });
+    clock().now = POLLED + 19_000;
+
+    await visit('/');
+
+    assert.strictEqual(
+      text('[data-test-health="poll"]'),
+      'polled 14:32:05, 19s ago',
+    );
+    assert.dom('[data-test-health-alarm]').doesNotExist();
+  });
+
+  function fromAnOlderHub(): RunLedger {
+    const ledger = runLedger(polledAt());
+    const watcher: Partial<WatcherHealth> = ledger.watcher;
+    delete watcher.running;
+    delete watcher.restarting;
+    return ledger;
+  }
+
+  test('a hub too old to say whether its watcher runs raises no alarm', async function (assert) {
+    onTheHub();
+    board().servesAnOlderContract = true;
+    board().ledger = fromAnOlderHub();
     clock().now = POLLED + 19_000;
 
     await visit('/');
@@ -733,5 +756,16 @@ module('Acceptance | runs', function (hooks) {
     await visit('/runs');
 
     assert.deepEqual(facts(['Watcher']), ['Watcher not running']);
+  });
+
+  test('the runs page says a hub too old to say whether its watcher runs is watching', async function (assert) {
+    onTheHub();
+    board().servesAnOlderContract = true;
+    board().ledger = fromAnOlderHub();
+    clock().now = POLLED + 19_000;
+
+    await visit('/runs');
+
+    assert.deepEqual(facts(['Watcher']), ['Watcher watching']);
   });
 });

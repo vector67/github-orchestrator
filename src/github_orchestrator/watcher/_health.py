@@ -8,6 +8,8 @@ from github_orchestrator.watcher._diagnosis import diagnose, names_in
 from github_orchestrator.watcher._failures import WatcherFailures, read_failures
 from github_orchestrator.watcher.interface import Health
 
+RELAUNCH_GRACE = datetime.timedelta(seconds=15)
+
 
 class HealthFiles:
     def __init__(self, config: WatcherConfig, clock: UtcClock) -> None:
@@ -22,16 +24,23 @@ class HealthFiles:
         self._config_path = config.config_location
         self._instance = config.instance
         self._clock = clock
+        self._last_seen_alive: datetime.datetime | None = None
 
     def health(self) -> Health:
         failures = read_failures(self._failures)
         fault = self._fault(failures)
         mentions = read_failures(self._mentions_failure)
         mentions_fault = Fault.CONFIG if mentions.consecutive else None
+        alive = _held(self._lock) is True
+        read_at = self._clock()
+        if alive:
+            self._last_seen_alive = read_at
+        relaunching = (not alive and self._last_seen_alive is not None
+                       and read_at - self._last_seen_alive <= RELAUNCH_GRACE)
         return Health(
-            alive=_held(self._lock) is True,
+            alive=alive,
             polled_at=_polled_at(self._heartbeat),
-            read_at=self._clock(),
+            read_at=read_at,
             last_error=failures.last_error if fault else None,
             polls_every=datetime.timedelta(seconds=self._poll_interval),
             mentions_error=mentions.last_error if mentions_fault else None,
@@ -41,7 +50,7 @@ class HealthFiles:
             account=self._account,
             config_path=self._config_path,
             instance=self._instance,
-            restarting=_held(self._restarting_lock) is True,
+            restarting=relaunching or _held(self._restarting_lock) is True,
         )
 
     def _fault(self, failures: WatcherFailures) -> Fault | None:

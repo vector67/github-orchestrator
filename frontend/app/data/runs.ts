@@ -95,7 +95,7 @@ export function pollOf(
   now: number,
 ): Said {
   if (state && state !== 'watching') return STATE_WORDS[state];
-  if (!watcher.running && !watcher.restarting)
+  if (watcher.running === false && !watcher.restarting)
     return { text: 'watcher not running', alarm: true };
   const polled = watcher.polled_at;
   if (watcher.last_error) {
@@ -181,7 +181,7 @@ export function factsOf(
       ? `, ${today.unpriced} without a cost`
       : '';
   const stateWords =
-    state === 'watching' && !watcher.running && !watcher.restarting
+    state === 'watching' && watcher.running === false && !watcher.restarting
       ? { text: 'not running', alarm: true }
       : state && STATE_WORDS[state];
   const facts: Fact[] = [

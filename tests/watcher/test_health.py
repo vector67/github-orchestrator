@@ -484,6 +484,22 @@ def test_the_health_says_a_restart_is_under_way_while_one_holds_the_restarting_l
     assert health(settings).restarting is False
 
 
+def test_a_watcher_seen_running_reads_as_restarting_while_its_service_relaunches_it(settings):
+    now = [NOW]
+    watcher_health = watcher_container(settings, clock=lambda: now[0]).get(WatcherHealth)
+    with _held(settings):
+        assert watcher_health.health().alive is True
+
+    now[0] += timedelta(seconds=15)
+    assert watcher_health.health().restarting is True
+    now[0] += timedelta(seconds=1)
+    assert watcher_health.health().restarting is False
+
+
+def test_a_watcher_never_seen_running_reads_as_down_at_once(settings):
+    assert health(settings).restarting is False
+
+
 def test_the_health_names_no_instance_for_the_default_one(settings):
     assert health(settings).instance is None
 

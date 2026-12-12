@@ -1259,6 +1259,7 @@ export class FakeBoard {
   }
 
   private drift: string[] = [];
+  servesAnOlderContract = false;
 
   fetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const url = input instanceof Request ? input.url : String(input);
@@ -1282,9 +1283,10 @@ export class FakeBoard {
           'the fake board answered with a response respond() did not build',
         );
       }
-      this.drift.push(
-        ...knownDriftOf(init?.method ?? 'GET', url, response.status, text),
-      );
+      if (!this.servesAnOlderContract)
+        this.drift.push(
+          ...knownDriftOf(init?.method ?? 'GET', url, response.status, text),
+        );
       return response;
     });
   };
