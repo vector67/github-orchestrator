@@ -5,7 +5,7 @@ import pytest
 from github_orchestrator.change_detection import PrClosed
 from github_orchestrator.domain import Repo
 from github_orchestrator.github import PullRequestState
-from github_orchestrator.github.fake import Check
+from github_orchestrator.github.fake import Check, FakeGitHub, Mine
 from github_orchestrator.pr_event_queue.fake import FakePrEventQueue
 from github_orchestrator.pr_processes import ManagerPane
 from github_orchestrator.settings.fake import RepoEntry, fake_settings
@@ -119,6 +119,46 @@ def test_an_open_pr_i_am_not_engaged_in_is_torn_down_as_no_longer_relevant(setti
     assert disk_change_detection(settings.state_dir).closing(a_pr(64, REPO)) is True
     [event] = _closed(settings, REPO, 64)
     assert event == closed(merged=False, no_longer_relevant=True)
+
+
+class _SearchThatMisses(FakeGitHub):
+    missing = False
+
+    def search_mine(self, repos):
+        found = super().search_mine(repos)
+        return Mine(found.authored, []) if self.missing else found
+
+
+def _asking_for_my_review(settings):
+    github = _SearchThatMisses(account=settings.config.gh_account)
+    github.repos.update(settings.repos)
+    github.add_pr(a_pr(64, REPO), PullRequestState(author="someone-else"), review_requested=True)
+    return github
+
+
+def test_a_pr_still_asking_for_my_review_is_kept_when_the_search_misses_it(settings, capsys):
+    github = _asking_for_my_review(settings)
+    _cycle(settings, capsys, github)
+    github.missing = True
+
+    out = _cycle(settings, capsys, github)
+
+    assert "0 torn down" in out
+    assert disk_change_detection(settings.state_dir).closing(a_pr(64, REPO)) is False
+    assert _closed(settings, REPO, 64) == []
+
+
+def test_a_pr_the_search_finds_again_withdraws_its_no_longer_relevant_teardown(settings, capsys):
+    github = _asking_for_my_review(settings)
+    _cycle(settings, capsys, github)
+    github.prs[a_pr(64, REPO)].review_requested = False
+    _cycle(settings, capsys, github)
+    github.prs[a_pr(64, REPO)].review_requested = True
+
+    _cycle(settings, capsys, github)
+
+    assert disk_change_detection(settings.state_dir).closing(a_pr(64, REPO)) is False
+    assert _closed(settings, REPO, 64) == []
 
 
 def test_an_open_pr_i_took_over_is_kept_once_my_review_request_is_withdrawn(settings, capsys):

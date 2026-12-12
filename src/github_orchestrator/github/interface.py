@@ -171,6 +171,7 @@ class Relevance:
     state: str | None
     viewer_did_author: bool
     viewer_reviewed: bool
+    viewer_requested: bool = False
 
     @property
     def is_open(self) -> bool:
