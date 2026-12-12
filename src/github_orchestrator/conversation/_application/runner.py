@@ -120,7 +120,8 @@ def _failed(conversation: Conversation, effect: Effect, exc: Exception) -> str:
 def _diverged(ports: Ports, diverged: Diverged) -> CheckoutDiverged:
     return CheckoutDiverged(origin=diverged.origin, head=diverged.head,
                             unmatched=diverged.unmatched,
-                            reconciles_allowed=ports.config.agents_enabled,
+                            reconciles_allowed=(ports.config.agents_enabled
+                                                and ports.config.reconciles_allowed),
                             at=ports.clock.now())
 
 
