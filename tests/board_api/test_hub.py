@@ -210,6 +210,25 @@ def test_the_hub_serves_the_board_app_at_any_page_path(tmp_path):
     assert "the board app" in answer.text
 
 
+@pytest.mark.parametrize("path", ["/pr/acme/api/7", "/pr/api/widgets/7", "/pr/acme/widgets/7"])
+def test_a_pull_request_page_opened_from_a_link_on_another_site_is_the_board_app(tmp_path, path):
+    (tmp_path / "index.html").write_text("<p>the board app</p>")
+
+    answer = client(FakeHoldings(), app_root=tmp_path).get(
+        path, headers={"Sec-Fetch-Site": "cross-site"})
+
+    assert answer.status_code == 200
+    assert "the board app" in answer.text
+
+
+def test_a_read_of_a_pull_requests_api_from_another_sites_page_is_refused():
+    answer = client(FakeHoldings(), MINE).get(
+        f"/pr/{REPO}/54/api/pull-request", headers={"Sec-Fetch-Site": "cross-site"})
+
+    assert answer.status_code == 403
+    assert answer.json()["errors"][0]["code"] == "foreign-origin"
+
+
 def test_the_hub_serves_nothing_at_a_path_it_does_not_know():
     answer = client(FakeHoldings()).get("/api/conversations")
 

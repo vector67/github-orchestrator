@@ -1,5 +1,6 @@
 import ipaddress
 import logging
+import re
 import time
 from collections.abc import Awaitable, Callable
 from pathlib import Path
@@ -17,6 +18,8 @@ from github_orchestrator.board_api._loopback import loopback_url
 log = logging.getLogger(__name__)
 
 MAX_REQUEST_BYTES = 1024 * 1024
+
+API_PATH = re.compile(r"^(/pr/[^/]+/[^/]+/[^/]+)?/api/")
 
 POLICY = ("default-src 'self'; img-src 'self' https://github.githubassets.com; object-src 'none'; "
           "style-src-elem 'self' 'unsafe-inline'; style-src-attr 'unsafe-inline'; "
@@ -77,7 +80,7 @@ def _foreign_site(headers: Headers, port: int) -> bool:
 
 
 def _foreign_read(request: Request, port: int) -> Response | None:
-    if ("/api/" in request.url.path and request.headers.get("Sec-Fetch-Site") != "none"
+    if (API_PATH.match(request.url.path) and request.headers.get("Sec-Fetch-Site") != "none"
             and _foreign_site(request.headers, port)):
         return _refusal(403, ErrorCode.FOREIGN_ORIGIN,
                         "a read from another site's page is refused")
