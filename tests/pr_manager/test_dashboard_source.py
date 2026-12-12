@@ -311,9 +311,9 @@ class _AskedCopies(FakeWorkingCopies):
         super().__init__()
         self.asked = []
 
-    def commits_since(self, worktree, sha, *, behind=False):
+    def commits_since(self, worktree, sha, *, behind=False, beyond_origin=False):
         self.asked.append(worktree)
-        return super().commits_since(worktree, sha, behind=behind)
+        return super().commits_since(worktree, sha, behind=behind, beyond_origin=beyond_origin)
 
 
 def test_a_pr_with_no_worktree_says_git_cannot_count_its_commits(settings, tmp_path):
@@ -332,7 +332,7 @@ class _ListedCopies(FakeWorkingCopies):
         self.listed = listed
         self.behind = behind
 
-    def commits_since(self, worktree, sha, *, behind=False):
+    def commits_since(self, worktree, sha, *, behind=False, beyond_origin=False):
         return self.behind if behind else self.listed
 
 
@@ -360,6 +360,44 @@ def test_a_worktree_has_diverged_when_each_side_holds_commits_the_other_lacks(
     _, unmanaged = _both(settings, tmp_path, working_copies=copies)
 
     assert unmanaged.diverged is diverged
+
+
+def _worktree_on_origin(tmp_path):
+    copies = FakeWorkingCopies()
+    base = copies.add_repo(tmp_path / "repo", {"a": "0\n"}, "init")
+    copies.add_worktree(tmp_path, BRANCH)
+    copies.place(THE_PR, tmp_path)
+    copies.publish(BRANCH, base, {"b": "1\n"}, "kept")
+    copies.check_out(tmp_path, BRANCH)
+    assert copies.checkout(THE_PR).fetch(None) is None
+    return copies
+
+
+def test_a_worktree_origin_dropped_commits_from_has_diverged(settings, tmp_path):
+    copies = _worktree_on_origin(tmp_path)
+    kept = copies.origin[BRANCH]
+    copies.commit(tmp_path, {"c": "2\n"}, "soon dropped")
+    assert copies.checkout(THE_PR).push() is None
+    copies.origin[BRANCH] = kept
+    assert copies.checkout(THE_PR).fetch(None) is None
+    seed(settings, polled_pr(head_sha=kept))
+
+    _, unmanaged = _both(settings, tmp_path, working_copies=copies)
+
+    assert ([commit.subject for commit in unmanaged.unpushed_commits or ()],
+            unmanaged.diverged) == (["soon dropped"], True)
+
+
+def test_the_boards_own_push_leaves_nothing_unpushed_before_the_next_poll(settings, tmp_path):
+    copies = _worktree_on_origin(tmp_path)
+    polled_head = copies.origin[BRANCH]
+    copies.commit(tmp_path, {"c": "2\n"}, "pushed from the board")
+    assert copies.checkout(THE_PR).push() is None
+    seed(settings, polled_pr(head_sha=polled_head))
+
+    _, unmanaged = _both(settings, tmp_path, working_copies=copies)
+
+    assert (unmanaged.unpushed_commits, unmanaged.diverged) == ((), False)
 
 
 def test_a_frozen_pr_dismissed_until_its_next_event_carries_both(

@@ -122,9 +122,9 @@ class CountingCopies(FakeWorkingCopies):
         super().__init__()
         self.counted = 0
 
-    def commits_since(self, worktree, sha, *, behind=False):
+    def commits_since(self, worktree, sha, *, behind=False, beyond_origin=False):
         self.counted += 1
-        return super().commits_since(worktree, sha, behind=behind)
+        return super().commits_since(worktree, sha, behind=behind, beyond_origin=beyond_origin)
 
 
 def _one_commit_ahead(settings, tmp_path):

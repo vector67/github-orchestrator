@@ -868,6 +868,7 @@ export default class StoreService extends Service {
     const stepper =
       held &&
       stepperOf(
+        held,
         held.history[source],
         held.read,
         chosen,

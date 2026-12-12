@@ -1172,9 +1172,11 @@ export function timelineBuilt(input: TimelineInput): Timeline | null {
       diverged: diverged
         ? {
             here: diverged.here,
-            other: `${plural(there.length, 'other commit')}`,
+            other: there.length ? plural(there.length, 'other commit') : '',
             from: there[0]?.parents[0]?.slice(0, SHORT) ?? '',
-            chip: `diverged from origin · ${diverged.here} here, ${there.length} on origin`,
+            chip: there.length
+              ? `diverged from origin · ${diverged.here} here, ${there.length} on origin`
+              : `diverged from origin · ${diverged.here} here, dropped on origin`,
             dropped: history.commits
               .filter((one) => input.standing.offOrigin.has(one.sha))
               .map((one) => ({

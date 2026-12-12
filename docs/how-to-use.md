@@ -457,7 +457,8 @@ move is something else, is red; on a PR you review nothing is. The chips are
 not the move, **N fixes to decide**, **N unsent** review comments, **N
 unresolved** GitHub threads, **N answered** of your threads, **N unpushed**
 commits (**diverged from origin** instead, with no count, when origin also holds
-commits the worktree lacks), **N queued** events, **N terminals waiting** for you
+commits the worktree lacks or was force-pushed without commits the worktree
+still holds), **N queued** events, **N terminals waiting** for you
 on the [Terminals page](#the-terminals-page), **approved**, **mentioned**, **detailed
 reviewer** (the PR description's `Detailed reviewer: @<login>` line names you)
 and **draft**. Hovering a chip says what it means. A run is
@@ -782,7 +783,11 @@ stays at the top of the pane while you scroll past it.
 
 When the worktree has diverged from origin, the timeline's header counts the
 commits in the worktree and the ones origin has since the fork, and a **Reset
-to origin** button sits beside them. It asks first, listing each commit that
+to origin** button sits beside them. A force-push that only dropped commits
+from the branch diverges it too: the header counts the dropped commits the
+worktree still holds as **dropped on origin**, and the board's own push never
+puts them back. A commit the board pushed stops counting as unpushed as soon as
+the push succeeds. It asks first, listing each commit that
 isn't on origin and will be dropped, by short sha and subject, and the
 dialog's **Reset to origin** moves the worktree to origin's head. A reset is
 refused, with the reason under the header, when the worktree has uncommitted

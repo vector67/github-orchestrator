@@ -1240,6 +1240,17 @@ function acceptOf(
     : accepting;
 }
 
+function pushedAlongOf(pullRequest: PrEntity | null): string {
+  const system = pullRequest?.drawn?.system;
+  const unpushed = system?.diverged
+    ? 0
+    : (system?.unpushed_commits?.length ?? 0);
+  return unpushed
+    ? `${counted(unpushed + 1, 'commit')} on the PR branch: this fix and ` +
+        `${unpushed} not pushed yet.`
+    : 'One commit on the PR branch.';
+}
+
 function acceptingOf(
   conversation: Conversation,
   proposal: Proposal | undefined,
@@ -1254,7 +1265,7 @@ function acceptingOf(
   const accept = {
     title: `Accept: push ${changes} to ${branch}`,
     lead:
-      'One commit on the PR branch. Decide here how ' +
+      `${pushedAlongOf(context.pullRequest)} Decide here how ` +
       `${reviewer || 'the reviewer'} hears about it.`,
     files,
     reply_kicker: reviewer

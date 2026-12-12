@@ -213,12 +213,14 @@ export default class CommitTimeline extends Component<CommitTimelineSignature> {
               aren't in this diff</span>
           {{else if @timeline.header.tip}}, {{@timeline.header.tip}}{{/if}}
           {{#if @timeline.header.diverged}}
-            · origin has
-            {{@timeline.header.diverged.other}}
-            from
-            <code
-              class="timeline-fork"
-            >{{@timeline.header.diverged.from}}</code>
+            {{#if @timeline.header.diverged.other}}
+              · origin has
+              {{@timeline.header.diverged.other}}
+              from
+              <code
+                class="timeline-fork"
+              >{{@timeline.header.diverged.from}}</code>
+            {{/if}}
             <span
               class="timeline-behind"
               data-test-diverged

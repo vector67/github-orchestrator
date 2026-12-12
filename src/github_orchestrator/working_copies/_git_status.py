@@ -86,6 +86,16 @@ def head_state(path: Path) -> HeadState | None:
     return head, value
 
 
+def _origin_tip(worktree: Path, branch: str) -> str | None:
+    try:
+        found = subprocess.run(["git", "-C", str(worktree), "rev-parse", "--verify", "--quiet",
+                                f"refs/remotes/origin/{branch}^{{commit}}"],
+                               capture_output=True, timeout=5)
+    except (subprocess.TimeoutExpired, OSError):
+        return None
+    return found.stdout.decode().strip() or None if found.returncode == 0 else None
+
+
 class GitStatus:
     def __init__(self) -> None:
         self._answers: dict[tuple[Path, str], tuple[HeadState, str, str]] = {}
@@ -115,7 +125,8 @@ class GitStatus:
         return branch
 
     def commits_since(self, worktree: Path | str, sha: str | None, *,
-                      behind: bool = False) -> tuple[str, ...] | None:
+                      behind: bool = False,
+                      beyond_origin: bool = False) -> tuple[str, ...] | None:
         if not sha:
             return None
         worktree = Path(worktree)
@@ -125,8 +136,12 @@ class GitStatus:
             if not _has_commit(worktree, sha):
                 return self._not_on_any_remote(worktree, behind=behind)
             self._unfetched.discard((worktree, sha))
+        branch = self.current_branch(worktree) if beyond_origin and not behind else None
+        tracked = None if branch is None else _origin_tip(worktree, branch)
+        beyond = (f"^{tracked}",) if tracked and tracked != sha else ()
         span = f"HEAD..{sha}" if behind else f"{sha}..HEAD"
-        listed = self._git(worktree, "behind" if behind else "since", "log", "-z", "--format=%h %s", span)
+        listed = self._git(worktree, "behind" if behind else "since", "log", "-z", "--format=%h %s",
+                           span, *beyond)
         if listed is None:
             if _has_commit(worktree, sha):
                 return None

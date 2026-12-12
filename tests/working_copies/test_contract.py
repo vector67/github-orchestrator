@@ -1005,6 +1005,44 @@ def test_a_push_is_held_back_when_origin_dropped_commits_the_checkout_still_hold
     assert Sha(world.head_of(pr_worktree)) == landed.landed_sha
 
 
+def test_a_checkout_reads_origin_dropping_commits_it_still_holds_as_a_drop(
+        world, pr_worktree, pr_checkout):
+    world.push_to_branch({"h": "soon dropped\n"}, "soon dropped")
+    assert fetch_and_reset(pr_checkout) is None
+    assert pr_checkout.origin_dropped() is False
+    world.drop_from_branch(1)
+
+    assert pr_checkout.fetch(None) is None
+
+    assert pr_checkout.origin_dropped() is True
+
+
+def test_a_checkout_origin_dropped_commits_from_resets_to_origin(
+        world, pr_worktree, pr_checkout):
+    dropped = world.push_to_branch({"h": "soon dropped\n"}, "soon dropped")
+    assert fetch_and_reset(pr_checkout) is None
+    kept = world.drop_from_branch(1)
+    assert pr_checkout.fetch(None) is None
+
+    refused = pr_checkout.reset_to_origin(BRANCH, Sha(dropped))
+
+    assert (refused, world.head_of(pr_worktree)) == (None, kept)
+    assert pr_checkout.origin_dropped() is False
+
+
+def test_the_commits_beyond_origin_leave_out_what_the_checkout_pushed_since_the_sha(
+        world, pr_worktree, pr_checkout):
+    stale = world.head_of(pr_worktree)
+    world.commit(pr_worktree, {"h": "x\n"}, "pushed work")
+    assert pr_checkout.push() is None
+    world.commit(pr_worktree, {"i": "y\n"}, "local work")
+
+    beyond = world.copies.commits_since(pr_worktree, stale, beyond_origin=True)
+
+    assert [line.split(" ", 1)[1] for line in beyond] == ["local work"]
+    assert len(world.copies.commits_since(pr_worktree, stale)) == 2
+
+
 def test_a_landed_fix_can_be_pushed(world, pr_worktree, cut, pr_checkout):
     tip = Sha(world.commit(cut.path, {"g": "one\n2\nthree\n"}, "fix"))
     landed = cut.pick(tip)

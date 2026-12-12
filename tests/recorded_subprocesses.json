@@ -110390,6 +110390,85 @@
      }
     }
    ],
+   "[[\"git\", \"-C\", \"<TMP>/worktree\", \"rev-parse\", \"--abbrev-ref\", \"HEAD\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/worktree",
+      "rev-parse",
+      "--abbrev-ref",
+      "HEAD"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": {
+      "b64": ""
+     },
+     "stdout": {
+      "b64": "cmV3b3JrLXRoZS1pbnZvaWNlLXdyaXRlcgo="
+     }
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/worktree\", \"rev-parse\", \"--verify\", \"--quiet\", \"refs/remotes/origin/rework-the-invoice-writer^{commit}\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/worktree",
+      "rev-parse",
+      "--verify",
+      "--quiet",
+      "refs/remotes/origin/rework-the-invoice-writer^{commit}"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": {
+      "b64": ""
+     },
+     "stdout": {
+      "b64": "ZjUzYmMwOGU5NTEzMGEzYjM5MDA5NWJlNDczOTlmOTNkM2U5MGIyYgo="
+     }
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/worktree",
+      "rev-parse",
+      "--verify",
+      "--quiet",
+      "refs/remotes/origin/rework-the-invoice-writer^{commit}"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": {
+      "b64": ""
+     },
+     "stdout": {
+      "b64": "ZjUzYmMwOGU5NTEzMGEzYjM5MDA5NWJlNDczOTlmOTNkM2U5MGIyYgo="
+     }
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/worktree",
+      "rev-parse",
+      "--verify",
+      "--quiet",
+      "refs/remotes/origin/rework-the-invoice-writer^{commit}"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": {
+      "b64": ""
+     },
+     "stdout": {
+      "b64": "ZjUzYmMwOGU5NTEzMGEzYjM5MDA5NWJlNDczOTlmOTNkM2U5MGIyYgo="
+     }
+    }
+   ],
    "[[\"git\", \"-C\", \"<TMP>/worktree\", \"worktree\", \"list\", \"--porcelain\"], null, null]": [
     {
      "argv": [
@@ -111085,6 +111164,85 @@
      },
      "stdout": {
       "b64": ""
+     }
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/worktree\", \"rev-parse\", \"--abbrev-ref\", \"HEAD\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/worktree",
+      "rev-parse",
+      "--abbrev-ref",
+      "HEAD"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": {
+      "b64": ""
+     },
+     "stdout": {
+      "b64": "cmV3b3JrLXRoZS1pbnZvaWNlLXdyaXRlcgo="
+     }
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/worktree\", \"rev-parse\", \"--verify\", \"--quiet\", \"refs/remotes/origin/rework-the-invoice-writer^{commit}\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/worktree",
+      "rev-parse",
+      "--verify",
+      "--quiet",
+      "refs/remotes/origin/rework-the-invoice-writer^{commit}"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": {
+      "b64": ""
+     },
+     "stdout": {
+      "b64": "MDhhY2E3M2E0ZGJiZWVmMmNlNjI4M2FkYmRkOWFiNWIxY2ViZjNjNwo="
+     }
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/worktree",
+      "rev-parse",
+      "--verify",
+      "--quiet",
+      "refs/remotes/origin/rework-the-invoice-writer^{commit}"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": {
+      "b64": ""
+     },
+     "stdout": {
+      "b64": "MDhhY2E3M2E0ZGJiZWVmMmNlNjI4M2FkYmRkOWFiNWIxY2ViZjNjNwo="
+     }
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/worktree",
+      "rev-parse",
+      "--verify",
+      "--quiet",
+      "refs/remotes/origin/rework-the-invoice-writer^{commit}"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": {
+      "b64": ""
+     },
+     "stdout": {
+      "b64": "MDhhY2E3M2E0ZGJiZWVmMmNlNjI4M2FkYmRkOWFiNWIxY2ViZjNjNwo="
      }
     }
    ],
@@ -116274,6 +116432,24 @@
      "stdout": {
       "b64": "cmV3b3JrLXRoZS1pbnZvaWNlLXdyaXRlcgo="
      }
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/worktree",
+      "rev-parse",
+      "--abbrev-ref",
+      "HEAD"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": {
+      "b64": ""
+     },
+     "stdout": {
+      "b64": "SEVBRAo="
+     }
     }
    ],
    "[[\"git\", \"-C\", \"<TMP>/worktree\", \"rev-parse\", \"--verify\", \"--end-of-options\", \"033832c6e28c95185c2185373b64c8d264e7a1a5^{commit}\"], null, null]": [
@@ -117542,6 +117718,19 @@
      "returncode": 0,
      "stderr": "",
      "stdout": "85da5862a69c593e8b578941ddac6a9172a71fbd\n"
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/worktree",
+      "rev-parse",
+      "HEAD"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "3f8a6ccb62391f6b87b5af002e4b5f959f209f24\n"
     },
     {
      "argv": [
@@ -152950,6 +153139,91 @@
       "b64": ""
      }
     }
+   ],
+   "[[\"git\", \"-C\", \"<BASETEMP>/tests.preview.test_preview.client_for_preview-be2787a5/worktree\", \"rev-list\", \"--count\", \"29c10647614bcf93fb80e0cc0e14f49838a5bff4\", \"^575a6ec7c1ff2224ef1f642108b8620ff9650c15\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<BASETEMP>/tests.preview.test_preview.client_for_preview-be2787a5/worktree",
+      "rev-list",
+      "--count",
+      "29c10647614bcf93fb80e0cc0e14f49838a5bff4",
+      "^575a6ec7c1ff2224ef1f642108b8620ff9650c15"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "0\n"
+    }
+   ],
+   "[[\"git\", \"-C\", \"<BASETEMP>/tests.preview.test_preview.client_for_preview-be2787a5/worktree\", \"rev-parse\", \"--verify\", \"--quiet\", \"refs/remotes/origin/rework-the-invoice-writer@{1}^{commit}\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<BASETEMP>/tests.preview.test_preview.client_for_preview-be2787a5/worktree",
+      "rev-parse",
+      "--verify",
+      "--quiet",
+      "refs/remotes/origin/rework-the-invoice-writer@{1}^{commit}"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "29c10647614bcf93fb80e0cc0e14f49838a5bff4\n"
+    }
+   ],
+   "[[\"git\", \"-C\", \"<BASETEMP>/tests.preview.test_preview.client_for_preview-be2787a5/worktree\", \"rev-parse\", \"--verify\", \"--quiet\", \"refs/remotes/origin/rework-the-invoice-writer^{commit}\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<BASETEMP>/tests.preview.test_preview.client_for_preview-be2787a5/worktree",
+      "rev-parse",
+      "--verify",
+      "--quiet",
+      "refs/remotes/origin/rework-the-invoice-writer^{commit}"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": {
+      "b64": ""
+     },
+     "stdout": {
+      "b64": "NTc1YTZlYzdjMWZmMjIyNGVmMWY2NDIxMDhiODYyMGZmOTY1MGMxNQo="
+     }
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<BASETEMP>/tests.preview.test_preview.client_for_preview-be2787a5/worktree",
+      "rev-parse",
+      "--verify",
+      "--quiet",
+      "refs/remotes/origin/rework-the-invoice-writer^{commit}"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "575a6ec7c1ff2224ef1f642108b8620ff9650c15\n"
+    }
+   ],
+   "[[\"git\", \"-C\", \"<BASETEMP>/tests.preview.test_preview.client_for_preview-be2787a5/worktree\", \"rev-parse\", \"HEAD\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<BASETEMP>/tests.preview.test_preview.client_for_preview-be2787a5/worktree",
+      "rev-parse",
+      "HEAD"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "3f8a6ccb62391f6b87b5af002e4b5f959f209f24\n"
+    }
    ]
   },
   "tests/preview/test_preview.py::test_the_preview_settles_an_operation_the_board_queues": {
@@ -163488,6 +163762,134 @@
       "b64": ""
      }
     }
+   ],
+   "[[\"git\", \"-C\", \"<BASETEMP>/tests.preview.test_preview.client_for_preview-8917fe3d/worktree\", \"rev-parse\", \"--abbrev-ref\", \"HEAD\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<BASETEMP>/tests.preview.test_preview.client_for_preview-8917fe3d/worktree",
+      "rev-parse",
+      "--abbrev-ref",
+      "HEAD"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": {
+      "b64": ""
+     },
+     "stdout": {
+      "b64": "cmV3b3JrLXRoZS1pbnZvaWNlLXdyaXRlcgo="
+     }
+    }
+   ],
+   "[[\"git\", \"-C\", \"<BASETEMP>/tests.preview.test_preview.client_for_preview-8917fe3d/worktree\", \"rev-parse\", \"--verify\", \"--quiet\", \"refs/remotes/origin/rework-the-invoice-writer^{commit}\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<BASETEMP>/tests.preview.test_preview.client_for_preview-8917fe3d/worktree",
+      "rev-parse",
+      "--verify",
+      "--quiet",
+      "refs/remotes/origin/rework-the-invoice-writer^{commit}"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": {
+      "b64": ""
+     },
+     "stdout": {
+      "b64": "NDYyZmMyMTZmMzBkMzU1YjNhM2ZiYzEyNTE4N2U1NGVkYmQ0OTZkNgo="
+     }
+    }
+   ]
+  },
+  "tests/preview/test_preview.py::test_the_previews_dashboard_rows_the_threads_its_board_holds[seeded]": {
+   "[[\"git\", \"-C\", \"<BASETEMP>/tests.preview.test_preview.client_for_preview-be2787a5/worktree\", \"rev-list\", \"--count\", \"29c10647614bcf93fb80e0cc0e14f49838a5bff4\", \"^575a6ec7c1ff2224ef1f642108b8620ff9650c15\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<BASETEMP>/tests.preview.test_preview.client_for_preview-be2787a5/worktree",
+      "rev-list",
+      "--count",
+      "29c10647614bcf93fb80e0cc0e14f49838a5bff4",
+      "^575a6ec7c1ff2224ef1f642108b8620ff9650c15"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "0\n"
+    }
+   ],
+   "[[\"git\", \"-C\", \"<BASETEMP>/tests.preview.test_preview.client_for_preview-be2787a5/worktree\", \"rev-parse\", \"--verify\", \"--quiet\", \"refs/remotes/origin/rework-the-invoice-writer@{1}^{commit}\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<BASETEMP>/tests.preview.test_preview.client_for_preview-be2787a5/worktree",
+      "rev-parse",
+      "--verify",
+      "--quiet",
+      "refs/remotes/origin/rework-the-invoice-writer@{1}^{commit}"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "29c10647614bcf93fb80e0cc0e14f49838a5bff4\n"
+    }
+   ],
+   "[[\"git\", \"-C\", \"<BASETEMP>/tests.preview.test_preview.client_for_preview-be2787a5/worktree\", \"rev-parse\", \"--verify\", \"--quiet\", \"refs/remotes/origin/rework-the-invoice-writer^{commit}\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<BASETEMP>/tests.preview.test_preview.client_for_preview-be2787a5/worktree",
+      "rev-parse",
+      "--verify",
+      "--quiet",
+      "refs/remotes/origin/rework-the-invoice-writer^{commit}"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": {
+      "b64": ""
+     },
+     "stdout": {
+      "b64": "NTc1YTZlYzdjMWZmMjIyNGVmMWY2NDIxMDhiODYyMGZmOTY1MGMxNQo="
+     }
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<BASETEMP>/tests.preview.test_preview.client_for_preview-be2787a5/worktree",
+      "rev-parse",
+      "--verify",
+      "--quiet",
+      "refs/remotes/origin/rework-the-invoice-writer^{commit}"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "575a6ec7c1ff2224ef1f642108b8620ff9650c15\n"
+    }
+   ],
+   "[[\"git\", \"-C\", \"<BASETEMP>/tests.preview.test_preview.client_for_preview-be2787a5/worktree\", \"rev-parse\", \"HEAD\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<BASETEMP>/tests.preview.test_preview.client_for_preview-be2787a5/worktree",
+      "rev-parse",
+      "HEAD"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "3f8a6ccb62391f6b87b5af002e4b5f959f209f24\n"
+    }
    ]
   },
   "tests/preview/test_preview.py::test_the_previews_pr_board_draws_its_dashboard_as_the_wall_does_after_a_queued_reset": {
@@ -172115,6 +172517,63 @@
      "returncode": 0,
      "stderr": "",
      "stdout": "de5dfa0d5b395b907afc02aac91521f81089713e\n"
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/worktree",
+      "rev-parse",
+      "--verify",
+      "--quiet",
+      "refs/remotes/origin/rework-the-invoice-writer^{commit}"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": {
+      "b64": ""
+     },
+     "stdout": {
+      "b64": "OTU3NzZiMmM0OGRhNGNmMjAzM2Y1ZTc3NWExNDgzYzNlZjc0OTJkMQo="
+     }
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/worktree",
+      "rev-parse",
+      "--verify",
+      "--quiet",
+      "refs/remotes/origin/rework-the-invoice-writer^{commit}"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": {
+      "b64": ""
+     },
+     "stdout": {
+      "b64": "OTU3NzZiMmM0OGRhNGNmMjAzM2Y1ZTc3NWExNDgzYzNlZjc0OTJkMQo="
+     }
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/worktree",
+      "rev-parse",
+      "--verify",
+      "--quiet",
+      "refs/remotes/origin/rework-the-invoice-writer^{commit}"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": {
+      "b64": ""
+     },
+     "stdout": {
+      "b64": "OTU3NzZiMmM0OGRhNGNmMjAzM2Y1ZTc3NWExNDgzYzNlZjc0OTJkMQo="
+     }
     }
    ],
    "[[\"git\", \"-C\", \"<TMP>/worktree\", \"rev-parse\", \"HEAD\"], null, null]": [
@@ -178728,6 +179187,47 @@
      },
      "stdout": {
       "b64": ""
+     }
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/worktree\", \"rev-parse\", \"--abbrev-ref\", \"HEAD\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/worktree",
+      "rev-parse",
+      "--abbrev-ref",
+      "HEAD"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": {
+      "b64": ""
+     },
+     "stdout": {
+      "b64": "cmV3b3JrLXRoZS1pbnZvaWNlLXdyaXRlcgo="
+     }
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/worktree\", \"rev-parse\", \"--verify\", \"--quiet\", \"refs/remotes/origin/rework-the-invoice-writer^{commit}\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/worktree",
+      "rev-parse",
+      "--verify",
+      "--quiet",
+      "refs/remotes/origin/rework-the-invoice-writer^{commit}"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": {
+      "b64": ""
+     },
+     "stdout": {
+      "b64": "MDhhY2E3M2E0ZGJiZWVmMmNlNjI4M2FkYmRkOWFiNWIxY2ViZjNjNwo="
      }
     }
    ],
@@ -188677,6 +189177,1480 @@
      "returncode": 0,
      "stderr": "",
      "stdout": "worktree <TMP>/repo\nHEAD 7e39035e431d1b7d75cde4b06d0a4d7c922f104f\nbranch refs/heads/main\n\nworktree <TMP>/local\nHEAD 7e39035e431d1b7d75cde4b06d0a4d7c922f104f\nbranch refs/heads/local-only\n\n"
+    }
+   ]
+  },
+  "tests/working_copies/test_contract.py::test_a_checkout_origin_dropped_commits_from_resets_to_origin[git]": {
+   "[[\"git\", \"-C\", \"<TMP>/repo\", \"fetch\", \"origin\", \"+refs/heads/feature:refs/remotes/origin/feature\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo",
+      "fetch",
+      "origin",
+      "+refs/heads/feature:refs/remotes/origin/feature"
+     ],
+     "fs": {
+      "repo/.git/FETCH_HEAD": {
+       "text": "971346d94231895fcf62bd66bb9b198edde3cf67\t\tbranch 'feature' of <TMP>/origin\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo\", \"rev-parse\", \"--verify\", \"--quiet\", \"refs/heads/feature\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo",
+      "rev-parse",
+      "--verify",
+      "--quiet",
+      "refs/heads/feature"
+     ],
+     "fs": {},
+     "returncode": 1,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo\", \"worktree\", \"add\", \"-B\", \"feature\", \"--end-of-options\", \"<TMP>/repo-worktrees/feature\", \"refs/remotes/origin/feature\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo",
+      "worktree",
+      "add",
+      "-B",
+      "feature",
+      "--end-of-options",
+      "<TMP>/repo-worktrees/feature",
+      "refs/remotes/origin/feature"
+     ],
+     "fs": {
+      "repo-worktrees": {
+       "dir": true
+      },
+      "repo-worktrees/feature": {
+       "dir": true
+      },
+      "repo-worktrees/feature/.git": {
+       "text": "gitdir: <TMP>/repo/.git/worktrees/feature\n"
+      },
+      "repo-worktrees/feature/f": {
+       "text": "1\n"
+      },
+      "repo-worktrees/feature/g": {
+       "text": "one\ntwo\nthree\n"
+      },
+      "repo/.git/refs/heads/feature": {
+       "text": "971346d94231895fcf62bd66bb9b198edde3cf67\n"
+      },
+      "repo/.git/worktrees/feature/HEAD": {
+       "text": "ref: refs/heads/feature\n"
+      },
+      "repo/.git/worktrees/feature/commondir": {
+       "text": "../..\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "Preparing worktree (new branch 'feature')\n",
+     "stdout": "branch 'feature' set up to track 'origin/feature'.\nHEAD is now at 971346d feature work\n"
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo\", \"worktree\", \"list\", \"--porcelain\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo",
+      "worktree",
+      "list",
+      "--porcelain"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "worktree <TMP>/repo\nHEAD 7e39035e431d1b7d75cde4b06d0a4d7c922f104f\nbranch refs/heads/main\n\nworktree <TMP>/repo-worktrees/feature\nHEAD 971346d94231895fcf62bd66bb9b198edde3cf67\nbranch refs/heads/feature\n\n"
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo\", \"worktree\", \"prune\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo",
+      "worktree",
+      "prune"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"diff\", \"--name-only\", \"-z\", \"--no-renames\", \"--diff-filter=A\", \"--end-of-options\", \"971346d94231895fcf62bd66bb9b198edde3cf67\", \"d1fc7929e8e6a1c739385e2c654447b22a7e597a\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "diff",
+      "--name-only",
+      "-z",
+      "--no-renames",
+      "--diff-filter=A",
+      "--end-of-options",
+      "971346d94231895fcf62bd66bb9b198edde3cf67",
+      "d1fc7929e8e6a1c739385e2c654447b22a7e597a"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "h\u0000"
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"diff\", \"--name-only\", \"-z\", \"--no-renames\", \"--diff-filter=A\", \"--end-of-options\", \"d1fc7929e8e6a1c739385e2c654447b22a7e597a\", \"971346d94231895fcf62bd66bb9b198edde3cf67\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "diff",
+      "--name-only",
+      "-z",
+      "--no-renames",
+      "--diff-filter=A",
+      "--end-of-options",
+      "d1fc7929e8e6a1c739385e2c654447b22a7e597a",
+      "971346d94231895fcf62bd66bb9b198edde3cf67"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"fetch\", \"origin\", \"+refs/heads/feature:refs/remotes/origin/feature\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "fetch",
+      "origin",
+      "+refs/heads/feature:refs/remotes/origin/feature"
+     ],
+     "fs": {
+      "repo/.git/worktrees/feature/FETCH_HEAD": {
+       "text": "d1fc7929e8e6a1c739385e2c654447b22a7e597a\t\tbranch 'feature' of <TMP>/origin\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "From <TMP>/origin\n   971346d..d1fc792  feature    -> origin/feature\n",
+     "stdout": ""
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "fetch",
+      "origin",
+      "+refs/heads/feature:refs/remotes/origin/feature"
+     ],
+     "fs": {
+      "repo/.git/worktrees/feature/FETCH_HEAD": {
+       "text": "971346d94231895fcf62bd66bb9b198edde3cf67\t\tbranch 'feature' of <TMP>/origin\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "From <TMP>/origin\n + d1fc792...971346d feature    -> origin/feature  (forced update)\n",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"fetch\", \"origin\", \"+refs/heads/main:refs/remotes/origin/main\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "fetch",
+      "origin",
+      "+refs/heads/main:refs/remotes/origin/main"
+     ],
+     "fs": {
+      "repo/.git/worktrees/feature/FETCH_HEAD": {
+       "text": "7e39035e431d1b7d75cde4b06d0a4d7c922f104f\t\tbranch 'main' of <TMP>/origin\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"merge-base\", \"--is-ancestor\", \"--end-of-options\", \"971346d94231895fcf62bd66bb9b198edde3cf67\", \"d1fc7929e8e6a1c739385e2c654447b22a7e597a\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "merge-base",
+      "--is-ancestor",
+      "--end-of-options",
+      "971346d94231895fcf62bd66bb9b198edde3cf67",
+      "d1fc7929e8e6a1c739385e2c654447b22a7e597a"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"merge-base\", \"--is-ancestor\", \"--end-of-options\", \"d1fc7929e8e6a1c739385e2c654447b22a7e597a\", \"971346d94231895fcf62bd66bb9b198edde3cf67\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "merge-base",
+      "--is-ancestor",
+      "--end-of-options",
+      "d1fc7929e8e6a1c739385e2c654447b22a7e597a",
+      "971346d94231895fcf62bd66bb9b198edde3cf67"
+     ],
+     "fs": {},
+     "returncode": 1,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"reset\", \"--keep\", \"--end-of-options\", \"971346d94231895fcf62bd66bb9b198edde3cf67\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "reset",
+      "--keep",
+      "--end-of-options",
+      "971346d94231895fcf62bd66bb9b198edde3cf67"
+     ],
+     "fs": {
+      "repo-worktrees/feature/h": null,
+      "repo/.git/refs/heads/feature": {
+       "text": "971346d94231895fcf62bd66bb9b198edde3cf67\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"reset\", \"--keep\", \"--end-of-options\", \"d1fc7929e8e6a1c739385e2c654447b22a7e597a\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "reset",
+      "--keep",
+      "--end-of-options",
+      "d1fc7929e8e6a1c739385e2c654447b22a7e597a"
+     ],
+     "fs": {
+      "repo-worktrees/feature/h": {
+       "text": "soon dropped\n"
+      },
+      "repo/.git/refs/heads/feature": {
+       "text": "d1fc7929e8e6a1c739385e2c654447b22a7e597a\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"rev-list\", \"--count\", \"d1fc7929e8e6a1c739385e2c654447b22a7e597a\", \"^971346d94231895fcf62bd66bb9b198edde3cf67\", \"^971346d94231895fcf62bd66bb9b198edde3cf67\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "rev-list",
+      "--count",
+      "d1fc7929e8e6a1c739385e2c654447b22a7e597a",
+      "^971346d94231895fcf62bd66bb9b198edde3cf67",
+      "^971346d94231895fcf62bd66bb9b198edde3cf67"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "1\n"
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"rev-list\", \"--count\", \"d1fc7929e8e6a1c739385e2c654447b22a7e597a\", \"^971346d94231895fcf62bd66bb9b198edde3cf67\", \"^d1fc7929e8e6a1c739385e2c654447b22a7e597a\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "rev-list",
+      "--count",
+      "d1fc7929e8e6a1c739385e2c654447b22a7e597a",
+      "^971346d94231895fcf62bd66bb9b198edde3cf67",
+      "^d1fc7929e8e6a1c739385e2c654447b22a7e597a"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "0\n"
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"rev-list\", \"--count\", \"d1fc7929e8e6a1c739385e2c654447b22a7e597a\", \"^971346d94231895fcf62bd66bb9b198edde3cf67\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "rev-list",
+      "--count",
+      "d1fc7929e8e6a1c739385e2c654447b22a7e597a",
+      "^971346d94231895fcf62bd66bb9b198edde3cf67"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "1\n"
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "rev-list",
+      "--count",
+      "d1fc7929e8e6a1c739385e2c654447b22a7e597a",
+      "^971346d94231895fcf62bd66bb9b198edde3cf67"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "1\n"
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"rev-parse\", \"--abbrev-ref\", \"HEAD\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "rev-parse",
+      "--abbrev-ref",
+      "HEAD"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": {
+      "b64": ""
+     },
+     "stdout": {
+      "b64": "ZmVhdHVyZQo="
+     }
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "rev-parse",
+      "--abbrev-ref",
+      "HEAD"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": {
+      "b64": ""
+     },
+     "stdout": {
+      "b64": "ZmVhdHVyZQo="
+     }
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "rev-parse",
+      "--abbrev-ref",
+      "HEAD"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": {
+      "b64": ""
+     },
+     "stdout": {
+      "b64": "ZmVhdHVyZQo="
+     }
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"rev-parse\", \"--verify\", \"--quiet\", \"refs/remotes/origin/feature@{1}^{commit}\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "rev-parse",
+      "--verify",
+      "--quiet",
+      "refs/remotes/origin/feature@{1}^{commit}"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "d1fc7929e8e6a1c739385e2c654447b22a7e597a\n"
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "rev-parse",
+      "--verify",
+      "--quiet",
+      "refs/remotes/origin/feature@{1}^{commit}"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "d1fc7929e8e6a1c739385e2c654447b22a7e597a\n"
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"rev-parse\", \"--verify\", \"--quiet\", \"refs/remotes/origin/feature^{commit}\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "rev-parse",
+      "--verify",
+      "--quiet",
+      "refs/remotes/origin/feature^{commit}"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "d1fc7929e8e6a1c739385e2c654447b22a7e597a\n"
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "rev-parse",
+      "--verify",
+      "--quiet",
+      "refs/remotes/origin/feature^{commit}"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "971346d94231895fcf62bd66bb9b198edde3cf67\n"
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "rev-parse",
+      "--verify",
+      "--quiet",
+      "refs/remotes/origin/feature^{commit}"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "971346d94231895fcf62bd66bb9b198edde3cf67\n"
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"rev-parse\", \"HEAD\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "rev-parse",
+      "HEAD"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "971346d94231895fcf62bd66bb9b198edde3cf67\n"
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "rev-parse",
+      "HEAD"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "971346d94231895fcf62bd66bb9b198edde3cf67\n"
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "rev-parse",
+      "HEAD"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "d1fc7929e8e6a1c739385e2c654447b22a7e597a\n"
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "rev-parse",
+      "HEAD"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "971346d94231895fcf62bd66bb9b198edde3cf67\n"
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "rev-parse",
+      "HEAD"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "971346d94231895fcf62bd66bb9b198edde3cf67\n"
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"status\", \"--porcelain\", \"--untracked-files=no\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "status",
+      "--porcelain",
+      "--untracked-files=no"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "status",
+      "--porcelain",
+      "--untracked-files=no"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/seed\", \"add\", \"h\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/seed",
+      "add",
+      "h"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/seed\", \"checkout\", \"-q\", \"feature\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/seed",
+      "checkout",
+      "-q",
+      "feature"
+     ],
+     "fs": {
+      "seed/.git/HEAD": {
+       "text": "ref: refs/heads/feature\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/seed",
+      "checkout",
+      "-q",
+      "feature"
+     ],
+     "fs": {
+      "seed/.git/HEAD": {
+       "text": "ref: refs/heads/feature\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/seed\", \"commit\", \"-q\", \"-m\", \"soon dropped\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/seed",
+      "commit",
+      "-q",
+      "-m",
+      "soon dropped"
+     ],
+     "fs": {
+      "seed/.git/refs/heads/feature": {
+       "text": "d1fc7929e8e6a1c739385e2c654447b22a7e597a\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/seed\", \"pull\", \"-q\", \"--ff-only\", \"origin\", \"feature\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/seed",
+      "pull",
+      "-q",
+      "--ff-only",
+      "origin",
+      "feature"
+     ],
+     "fs": {
+      "seed/.git/FETCH_HEAD": {
+       "text": "971346d94231895fcf62bd66bb9b198edde3cf67\t\tbranch 'feature' of <TMP>/origin\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/seed",
+      "pull",
+      "-q",
+      "--ff-only",
+      "origin",
+      "feature"
+     ],
+     "fs": {
+      "seed/.git/FETCH_HEAD": {
+       "text": "d1fc7929e8e6a1c739385e2c654447b22a7e597a\t\tbranch 'feature' of <TMP>/origin\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/seed\", \"push\", \"-q\", \"--force\", \"origin\", \"feature\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/seed",
+      "push",
+      "-q",
+      "--force",
+      "origin",
+      "feature"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/seed\", \"push\", \"-q\", \"origin\", \"feature\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/seed",
+      "push",
+      "-q",
+      "origin",
+      "feature"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/seed\", \"reset\", \"-q\", \"--hard\", \"HEAD~1\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/seed",
+      "reset",
+      "-q",
+      "--hard",
+      "HEAD~1"
+     ],
+     "fs": {
+      "seed/.git/refs/heads/feature": {
+       "text": "971346d94231895fcf62bd66bb9b198edde3cf67\n"
+      },
+      "seed/h": null
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/seed\", \"rev-parse\", \"HEAD\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/seed",
+      "rev-parse",
+      "HEAD"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "d1fc7929e8e6a1c739385e2c654447b22a7e597a\n"
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/seed",
+      "rev-parse",
+      "HEAD"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "971346d94231895fcf62bd66bb9b198edde3cf67\n"
+    }
+   ]
+  },
+  "tests/working_copies/test_contract.py::test_a_checkout_reads_origin_dropping_commits_it_still_holds_as_a_drop[git]": {
+   "[[\"git\", \"-C\", \"<TMP>/repo\", \"fetch\", \"origin\", \"+refs/heads/feature:refs/remotes/origin/feature\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo",
+      "fetch",
+      "origin",
+      "+refs/heads/feature:refs/remotes/origin/feature"
+     ],
+     "fs": {
+      "repo/.git/FETCH_HEAD": {
+       "text": "971346d94231895fcf62bd66bb9b198edde3cf67\t\tbranch 'feature' of <TMP>/origin\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo\", \"rev-parse\", \"--verify\", \"--quiet\", \"refs/heads/feature\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo",
+      "rev-parse",
+      "--verify",
+      "--quiet",
+      "refs/heads/feature"
+     ],
+     "fs": {},
+     "returncode": 1,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo\", \"worktree\", \"add\", \"-B\", \"feature\", \"--end-of-options\", \"<TMP>/repo-worktrees/feature\", \"refs/remotes/origin/feature\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo",
+      "worktree",
+      "add",
+      "-B",
+      "feature",
+      "--end-of-options",
+      "<TMP>/repo-worktrees/feature",
+      "refs/remotes/origin/feature"
+     ],
+     "fs": {
+      "repo-worktrees": {
+       "dir": true
+      },
+      "repo-worktrees/feature": {
+       "dir": true
+      },
+      "repo-worktrees/feature/.git": {
+       "text": "gitdir: <TMP>/repo/.git/worktrees/feature\n"
+      },
+      "repo-worktrees/feature/f": {
+       "text": "1\n"
+      },
+      "repo-worktrees/feature/g": {
+       "text": "one\ntwo\nthree\n"
+      },
+      "repo/.git/refs/heads/feature": {
+       "text": "971346d94231895fcf62bd66bb9b198edde3cf67\n"
+      },
+      "repo/.git/worktrees/feature/HEAD": {
+       "text": "ref: refs/heads/feature\n"
+      },
+      "repo/.git/worktrees/feature/commondir": {
+       "text": "../..\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "Preparing worktree (new branch 'feature')\n",
+     "stdout": "branch 'feature' set up to track 'origin/feature'.\nHEAD is now at 971346d feature work\n"
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo\", \"worktree\", \"list\", \"--porcelain\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo",
+      "worktree",
+      "list",
+      "--porcelain"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "worktree <TMP>/repo\nHEAD 7e39035e431d1b7d75cde4b06d0a4d7c922f104f\nbranch refs/heads/main\n\nworktree <TMP>/repo-worktrees/feature\nHEAD 971346d94231895fcf62bd66bb9b198edde3cf67\nbranch refs/heads/feature\n\n"
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo\", \"worktree\", \"prune\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo",
+      "worktree",
+      "prune"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"diff\", \"--name-only\", \"-z\", \"--no-renames\", \"--diff-filter=A\", \"--end-of-options\", \"971346d94231895fcf62bd66bb9b198edde3cf67\", \"d1fc7929e8e6a1c739385e2c654447b22a7e597a\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "diff",
+      "--name-only",
+      "-z",
+      "--no-renames",
+      "--diff-filter=A",
+      "--end-of-options",
+      "971346d94231895fcf62bd66bb9b198edde3cf67",
+      "d1fc7929e8e6a1c739385e2c654447b22a7e597a"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "h\u0000"
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"fetch\", \"origin\", \"+refs/heads/feature:refs/remotes/origin/feature\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "fetch",
+      "origin",
+      "+refs/heads/feature:refs/remotes/origin/feature"
+     ],
+     "fs": {
+      "repo/.git/worktrees/feature/FETCH_HEAD": {
+       "text": "d1fc7929e8e6a1c739385e2c654447b22a7e597a\t\tbranch 'feature' of <TMP>/origin\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "From <TMP>/origin\n   971346d..d1fc792  feature    -> origin/feature\n",
+     "stdout": ""
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "fetch",
+      "origin",
+      "+refs/heads/feature:refs/remotes/origin/feature"
+     ],
+     "fs": {
+      "repo/.git/worktrees/feature/FETCH_HEAD": {
+       "text": "971346d94231895fcf62bd66bb9b198edde3cf67\t\tbranch 'feature' of <TMP>/origin\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "From <TMP>/origin\n + d1fc792...971346d feature    -> origin/feature  (forced update)\n",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"fetch\", \"origin\", \"+refs/heads/main:refs/remotes/origin/main\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "fetch",
+      "origin",
+      "+refs/heads/main:refs/remotes/origin/main"
+     ],
+     "fs": {
+      "repo/.git/worktrees/feature/FETCH_HEAD": {
+       "text": "7e39035e431d1b7d75cde4b06d0a4d7c922f104f\t\tbranch 'main' of <TMP>/origin\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"merge-base\", \"--is-ancestor\", \"--end-of-options\", \"d1fc7929e8e6a1c739385e2c654447b22a7e597a\", \"971346d94231895fcf62bd66bb9b198edde3cf67\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "merge-base",
+      "--is-ancestor",
+      "--end-of-options",
+      "d1fc7929e8e6a1c739385e2c654447b22a7e597a",
+      "971346d94231895fcf62bd66bb9b198edde3cf67"
+     ],
+     "fs": {},
+     "returncode": 1,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"reset\", \"--keep\", \"--end-of-options\", \"d1fc7929e8e6a1c739385e2c654447b22a7e597a\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "reset",
+      "--keep",
+      "--end-of-options",
+      "d1fc7929e8e6a1c739385e2c654447b22a7e597a"
+     ],
+     "fs": {
+      "repo-worktrees/feature/h": {
+       "text": "soon dropped\n"
+      },
+      "repo/.git/refs/heads/feature": {
+       "text": "d1fc7929e8e6a1c739385e2c654447b22a7e597a\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"rev-list\", \"--count\", \"971346d94231895fcf62bd66bb9b198edde3cf67\", \"^d1fc7929e8e6a1c739385e2c654447b22a7e597a\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "rev-list",
+      "--count",
+      "971346d94231895fcf62bd66bb9b198edde3cf67",
+      "^d1fc7929e8e6a1c739385e2c654447b22a7e597a"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "0\n"
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"rev-list\", \"--count\", \"d1fc7929e8e6a1c739385e2c654447b22a7e597a\", \"^971346d94231895fcf62bd66bb9b198edde3cf67\", \"^d1fc7929e8e6a1c739385e2c654447b22a7e597a\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "rev-list",
+      "--count",
+      "d1fc7929e8e6a1c739385e2c654447b22a7e597a",
+      "^971346d94231895fcf62bd66bb9b198edde3cf67",
+      "^d1fc7929e8e6a1c739385e2c654447b22a7e597a"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "0\n"
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"rev-list\", \"--count\", \"d1fc7929e8e6a1c739385e2c654447b22a7e597a\", \"^971346d94231895fcf62bd66bb9b198edde3cf67\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "rev-list",
+      "--count",
+      "d1fc7929e8e6a1c739385e2c654447b22a7e597a",
+      "^971346d94231895fcf62bd66bb9b198edde3cf67"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "1\n"
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"rev-parse\", \"--abbrev-ref\", \"HEAD\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "rev-parse",
+      "--abbrev-ref",
+      "HEAD"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": {
+      "b64": ""
+     },
+     "stdout": {
+      "b64": "ZmVhdHVyZQo="
+     }
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "rev-parse",
+      "--abbrev-ref",
+      "HEAD"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": {
+      "b64": ""
+     },
+     "stdout": {
+      "b64": "ZmVhdHVyZQo="
+     }
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"rev-parse\", \"--verify\", \"--quiet\", \"refs/remotes/origin/feature@{1}^{commit}\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "rev-parse",
+      "--verify",
+      "--quiet",
+      "refs/remotes/origin/feature@{1}^{commit}"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "971346d94231895fcf62bd66bb9b198edde3cf67\n"
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "rev-parse",
+      "--verify",
+      "--quiet",
+      "refs/remotes/origin/feature@{1}^{commit}"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "d1fc7929e8e6a1c739385e2c654447b22a7e597a\n"
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"rev-parse\", \"--verify\", \"--quiet\", \"refs/remotes/origin/feature^{commit}\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "rev-parse",
+      "--verify",
+      "--quiet",
+      "refs/remotes/origin/feature^{commit}"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "d1fc7929e8e6a1c739385e2c654447b22a7e597a\n"
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "rev-parse",
+      "--verify",
+      "--quiet",
+      "refs/remotes/origin/feature^{commit}"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "d1fc7929e8e6a1c739385e2c654447b22a7e597a\n"
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "rev-parse",
+      "--verify",
+      "--quiet",
+      "refs/remotes/origin/feature^{commit}"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "971346d94231895fcf62bd66bb9b198edde3cf67\n"
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"rev-parse\", \"HEAD\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "rev-parse",
+      "HEAD"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "971346d94231895fcf62bd66bb9b198edde3cf67\n"
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "rev-parse",
+      "HEAD"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "971346d94231895fcf62bd66bb9b198edde3cf67\n"
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "rev-parse",
+      "HEAD"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "d1fc7929e8e6a1c739385e2c654447b22a7e597a\n"
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "rev-parse",
+      "HEAD"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "d1fc7929e8e6a1c739385e2c654447b22a7e597a\n"
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"status\", \"--porcelain\", \"--untracked-files=no\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "status",
+      "--porcelain",
+      "--untracked-files=no"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/seed\", \"add\", \"h\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/seed",
+      "add",
+      "h"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/seed\", \"checkout\", \"-q\", \"feature\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/seed",
+      "checkout",
+      "-q",
+      "feature"
+     ],
+     "fs": {
+      "seed/.git/HEAD": {
+       "text": "ref: refs/heads/feature\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/seed",
+      "checkout",
+      "-q",
+      "feature"
+     ],
+     "fs": {
+      "seed/.git/HEAD": {
+       "text": "ref: refs/heads/feature\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/seed\", \"commit\", \"-q\", \"-m\", \"soon dropped\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/seed",
+      "commit",
+      "-q",
+      "-m",
+      "soon dropped"
+     ],
+     "fs": {
+      "seed/.git/refs/heads/feature": {
+       "text": "d1fc7929e8e6a1c739385e2c654447b22a7e597a\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/seed\", \"pull\", \"-q\", \"--ff-only\", \"origin\", \"feature\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/seed",
+      "pull",
+      "-q",
+      "--ff-only",
+      "origin",
+      "feature"
+     ],
+     "fs": {
+      "seed/.git/FETCH_HEAD": {
+       "text": "971346d94231895fcf62bd66bb9b198edde3cf67\t\tbranch 'feature' of <TMP>/origin\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/seed",
+      "pull",
+      "-q",
+      "--ff-only",
+      "origin",
+      "feature"
+     ],
+     "fs": {
+      "seed/.git/FETCH_HEAD": {
+       "text": "d1fc7929e8e6a1c739385e2c654447b22a7e597a\t\tbranch 'feature' of <TMP>/origin\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/seed\", \"push\", \"-q\", \"--force\", \"origin\", \"feature\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/seed",
+      "push",
+      "-q",
+      "--force",
+      "origin",
+      "feature"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/seed\", \"push\", \"-q\", \"origin\", \"feature\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/seed",
+      "push",
+      "-q",
+      "origin",
+      "feature"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/seed\", \"reset\", \"-q\", \"--hard\", \"HEAD~1\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/seed",
+      "reset",
+      "-q",
+      "--hard",
+      "HEAD~1"
+     ],
+     "fs": {
+      "seed/.git/refs/heads/feature": {
+       "text": "971346d94231895fcf62bd66bb9b198edde3cf67\n"
+      },
+      "seed/h": null
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/seed\", \"rev-parse\", \"HEAD\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/seed",
+      "rev-parse",
+      "HEAD"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "d1fc7929e8e6a1c739385e2c654447b22a7e597a\n"
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/seed",
+      "rev-parse",
+      "HEAD"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "971346d94231895fcf62bd66bb9b198edde3cf67\n"
     }
    ]
   },
@@ -218044,6 +220018,433 @@
     }
    ]
   },
+  "tests/working_copies/test_contract.py::test_the_commits_beyond_origin_leave_out_what_the_checkout_pushed_since_the_sha[git]": {
+   "[[\"git\", \"-C\", \"<TMP>/repo\", \"fetch\", \"origin\", \"+refs/heads/feature:refs/remotes/origin/feature\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo",
+      "fetch",
+      "origin",
+      "+refs/heads/feature:refs/remotes/origin/feature"
+     ],
+     "fs": {
+      "repo/.git/FETCH_HEAD": {
+       "text": "971346d94231895fcf62bd66bb9b198edde3cf67\t\tbranch 'feature' of <TMP>/origin\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo\", \"rev-parse\", \"--verify\", \"--quiet\", \"refs/heads/feature\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo",
+      "rev-parse",
+      "--verify",
+      "--quiet",
+      "refs/heads/feature"
+     ],
+     "fs": {},
+     "returncode": 1,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo\", \"worktree\", \"add\", \"-B\", \"feature\", \"--end-of-options\", \"<TMP>/repo-worktrees/feature\", \"refs/remotes/origin/feature\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo",
+      "worktree",
+      "add",
+      "-B",
+      "feature",
+      "--end-of-options",
+      "<TMP>/repo-worktrees/feature",
+      "refs/remotes/origin/feature"
+     ],
+     "fs": {
+      "repo-worktrees": {
+       "dir": true
+      },
+      "repo-worktrees/feature": {
+       "dir": true
+      },
+      "repo-worktrees/feature/.git": {
+       "text": "gitdir: <TMP>/repo/.git/worktrees/feature\n"
+      },
+      "repo-worktrees/feature/f": {
+       "text": "1\n"
+      },
+      "repo-worktrees/feature/g": {
+       "text": "one\ntwo\nthree\n"
+      },
+      "repo/.git/refs/heads/feature": {
+       "text": "971346d94231895fcf62bd66bb9b198edde3cf67\n"
+      },
+      "repo/.git/worktrees/feature/HEAD": {
+       "text": "ref: refs/heads/feature\n"
+      },
+      "repo/.git/worktrees/feature/commondir": {
+       "text": "../..\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "Preparing worktree (new branch 'feature')\n",
+     "stdout": "branch 'feature' set up to track 'origin/feature'.\nHEAD is now at 971346d feature work\n"
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo\", \"worktree\", \"list\", \"--porcelain\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo",
+      "worktree",
+      "list",
+      "--porcelain"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "worktree <TMP>/repo\nHEAD 7e39035e431d1b7d75cde4b06d0a4d7c922f104f\nbranch refs/heads/main\n\nworktree <TMP>/repo-worktrees/feature\nHEAD f23c2319e110e053f0de5fc627865a4c86a6ab7a\nbranch refs/heads/feature\n\n"
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo\", \"worktree\", \"prune\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo",
+      "worktree",
+      "prune"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"add\", \"h\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "add",
+      "h"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"add\", \"i\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "add",
+      "i"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"commit\", \"-q\", \"-m\", \"local work\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "commit",
+      "-q",
+      "-m",
+      "local work"
+     ],
+     "fs": {
+      "repo/.git/refs/heads/feature": {
+       "text": "066a9875a2fd84a768079ae20a69178a4f44472d\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"commit\", \"-q\", \"-m\", \"pushed work\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "commit",
+      "-q",
+      "-m",
+      "pushed work"
+     ],
+     "fs": {
+      "repo/.git/refs/heads/feature": {
+       "text": "f23c2319e110e053f0de5fc627865a4c86a6ab7a\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"fetch\", \"origin\", \"+refs/heads/feature:refs/remotes/origin/feature\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "fetch",
+      "origin",
+      "+refs/heads/feature:refs/remotes/origin/feature"
+     ],
+     "fs": {
+      "repo/.git/worktrees/feature/FETCH_HEAD": {
+       "text": "971346d94231895fcf62bd66bb9b198edde3cf67\t\tbranch 'feature' of <TMP>/origin\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"log\", \"-z\", \"--format=%h %s\", \"971346d94231895fcf62bd66bb9b198edde3cf67..HEAD\", \"^f23c2319e110e053f0de5fc627865a4c86a6ab7a\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "log",
+      "-z",
+      "--format=%h %s",
+      "971346d94231895fcf62bd66bb9b198edde3cf67..HEAD",
+      "^f23c2319e110e053f0de5fc627865a4c86a6ab7a"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": {
+      "b64": ""
+     },
+     "stdout": {
+      "b64": "MDY2YTk4NyBsb2NhbCB3b3JrAA=="
+     }
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"log\", \"-z\", \"--format=%h %s\", \"971346d94231895fcf62bd66bb9b198edde3cf67..HEAD\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "log",
+      "-z",
+      "--format=%h %s",
+      "971346d94231895fcf62bd66bb9b198edde3cf67..HEAD"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": {
+      "b64": ""
+     },
+     "stdout": {
+      "b64": "MDY2YTk4NyBsb2NhbCB3b3JrAGYyM2MyMzEgcHVzaGVkIHdvcmsA"
+     }
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"merge-base\", \"--is-ancestor\", \"--end-of-options\", \"971346d94231895fcf62bd66bb9b198edde3cf67\", \"f23c2319e110e053f0de5fc627865a4c86a6ab7a\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "merge-base",
+      "--is-ancestor",
+      "--end-of-options",
+      "971346d94231895fcf62bd66bb9b198edde3cf67",
+      "f23c2319e110e053f0de5fc627865a4c86a6ab7a"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"push\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "push"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "To <TMP>/origin.git\n   971346d..f23c231  feature -> feature\n",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"rev-parse\", \"--abbrev-ref\", \"HEAD\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "rev-parse",
+      "--abbrev-ref",
+      "HEAD"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": {
+      "b64": ""
+     },
+     "stdout": {
+      "b64": "ZmVhdHVyZQo="
+     }
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "rev-parse",
+      "--abbrev-ref",
+      "HEAD"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": {
+      "b64": ""
+     },
+     "stdout": {
+      "b64": "ZmVhdHVyZQo="
+     }
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"rev-parse\", \"--verify\", \"--quiet\", \"refs/remotes/origin/feature@{1}^{commit}\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "rev-parse",
+      "--verify",
+      "--quiet",
+      "refs/remotes/origin/feature@{1}^{commit}"
+     ],
+     "fs": {},
+     "returncode": 1,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"rev-parse\", \"--verify\", \"--quiet\", \"refs/remotes/origin/feature^{commit}\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "rev-parse",
+      "--verify",
+      "--quiet",
+      "refs/remotes/origin/feature^{commit}"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "971346d94231895fcf62bd66bb9b198edde3cf67\n"
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "rev-parse",
+      "--verify",
+      "--quiet",
+      "refs/remotes/origin/feature^{commit}"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": {
+      "b64": ""
+     },
+     "stdout": {
+      "b64": "ZjIzYzIzMTllMTEwZTA1M2YwZGU1ZmM2Mjc4NjVhNGM4NmE2YWI3YQo="
+     }
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"rev-parse\", \"HEAD\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "rev-parse",
+      "HEAD"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "971346d94231895fcf62bd66bb9b198edde3cf67\n"
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "rev-parse",
+      "HEAD"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "f23c2319e110e053f0de5fc627865a4c86a6ab7a\n"
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "rev-parse",
+      "HEAD"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "f23c2319e110e053f0de5fc627865a4c86a6ab7a\n"
+    },
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "rev-parse",
+      "HEAD"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "066a9875a2fd84a768079ae20a69178a4f44472d\n"
+    }
+   ]
+  },
   "tests/working_copies/test_contract.py::test_the_commits_since_a_sha_name_each_commit_on_head_after_it[git]": {
    "[[\"git\", \"-C\", \"<TMP>/repo\", \"fetch\", \"origin\", \"+refs/heads/feature:refs/remotes/origin/feature\"], null, null]": [
     {
@@ -236172,6 +238573,23 @@
      "stdout": {
       "b64": "ZmVhdHVyZQo="
      }
+    }
+   ],
+   "[[\"git\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"rev-parse\", \"--verify\", \"--quiet\", \"refs/remotes/origin/feature@{1}^{commit}\"], null, null]": [
+    {
+     "argv": [
+      "git",
+      "-C",
+      "<TMP>/repo-worktrees/feature",
+      "rev-parse",
+      "--verify",
+      "--quiet",
+      "refs/remotes/origin/feature@{1}^{commit}"
+     ],
+     "fs": {},
+     "returncode": 1,
+     "stderr": "",
+     "stdout": ""
     }
    ],
    "[[\"git\", \"-C\", \"<TMP>/repo-worktrees/feature\", \"rev-parse\", \"--verify\", \"--quiet\", \"refs/remotes/origin/feature^{commit}\"], null, null]": [
