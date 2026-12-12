@@ -1,6 +1,7 @@
 import fcntl
 import json
 import os
+import plistlib
 import re
 import shutil
 import socket
@@ -346,6 +347,7 @@ def test_a_watcher_whose_hub_answers_is_running_whatever_its_lock_says(started, 
 
 
 def test_a_hub_that_does_not_answer_says_to_restart(started, run_cli):
+    _beat(started, 34)
     started.answering_hubs.clear()
 
     ran = run_cli("doctor")
@@ -364,6 +366,56 @@ def test_a_hub_answering_from_another_process_names_both_pids(started, run_cli):
     assert stray.level == "FAIL"
     assert "4242" in stray.reason
     assert stray.fix == "stop pid 99, then github-orchestrator restart"
+
+
+def _another_install_answers(machine):
+    machine.answering_hubs.add(HUB)
+    machine.hub_pid = 99
+    machine.hub_config = "/elsewhere/github-orchestrator/config.toml"
+
+
+def test_a_hub_of_another_install_on_the_port_says_how_to_pick_another_port(machine, run_cli):
+    _another_install_answers(machine)
+
+    ran = run_cli("doctor")
+
+    other = _finding(ran.out, f"another install answers at {HUB}")
+    assert other.reason == (f"another install answers at {HUB}: its hub, pid 99, runs from the "
+                            "config /elsewhere/github-orchestrator/config.toml")
+    assert other.fix == (f"set hub_port in {machine.config_path} to a free port to run this "
+                         "install beside it")
+    assert "stop pid" not in ran.out
+
+
+def test_with_no_config_any_hub_on_the_port_is_another_install(machine, run_cli):
+    machine.answering_hubs.add(HUB)
+    machine.hub_pid = 99
+    machine.config_path.unlink()
+
+    ran = run_cli("doctor")
+
+    assert _finding(ran.out, f"another install answers at {HUB}").level == "FAIL"
+    assert "stop pid" not in ran.out
+
+
+def test_a_checkout_beside_another_install_is_not_told_to_reinstall_over_it(
+        machine, run_cli, tmp_path):
+    _venv(machine, tmp_path / "tool", EDITABLE)
+    checkout = tmp_path / "checkout"
+    _venv(machine, checkout / ".venv")
+    (checkout / "pyproject.toml").touch()
+    machine.located["github-orchestrator"] = str(tmp_path / "tool" / "bin" / "github-orchestrator")
+    _another_install_answers(machine)
+
+    ran = run_cli("doctor")
+
+    assert "uv tool install --force" not in ran.out
+    beside = f"none needed to run this checkout beside the install whose hub answers at {HUB}"
+    assert _finding(ran.out, "not a uv tool install").fix == beside
+    assert _finding(ran.out, "not this install's command") == Finding(
+        "warn", f"github-orchestrator on PATH ({tmp_path / 'tool' / 'bin' / 'github-orchestrator'})"
+                f" is {tmp_path / 'tool' / 'bin' / 'github-orchestrator'}, not this install's "
+                "command", beside)
 
 
 @pytest.mark.parametrize("extra", ['hub_port = "8796"\n', "hub_port = [\n"])
@@ -519,12 +571,36 @@ def test_a_watcher_that_stopped_polling_says_to_restart(machine, run_cli):
 
 
 def test_a_watcher_that_is_not_running_says_to_restart(machine, run_cli):
+    (machine.home / PLIST).parent.mkdir(parents=True)
+    (machine.home / PLIST).write_bytes(plistlib.dumps({}))
     _beat(machine, 34)
 
     ran = run_cli("doctor")
 
     stopped = _finding(ran.out, "the watcher is not running")
     assert (stopped.level, stopped.fix) == ("FAIL", "github-orchestrator restart")
+
+
+def test_a_watcher_with_no_service_installed_says_to_start(machine, run_cli):
+    _beat(machine, 34)
+
+    ran = run_cli("doctor")
+
+    stopped = _finding(ran.out, "the watcher is not running")
+    assert (stopped.level, stopped.fix) == ("FAIL", "github-orchestrator start")
+    assert _finding(ran.out, f"the hub at {HUB} does not answer").fix.startswith(
+        "github-orchestrator start;")
+
+
+def test_a_watcher_that_never_ran_says_to_start(started, run_cli):
+    started.answering_hubs.clear()
+
+    ran = run_cli("doctor")
+
+    stopped = _finding(ran.out, "the watcher is not running")
+    assert (stopped.level, stopped.fix) == ("FAIL", "github-orchestrator start")
+    assert _finding(ran.out, f"the hub at {HUB} does not answer").fix.startswith(
+        "github-orchestrator start;")
 
 
 def test_a_watcher_that_has_not_polled_yet_is_a_warning(machine, run_cli):
@@ -541,7 +617,7 @@ def test_another_instance_s_hub_on_the_port_does_not_make_this_watcher_running(m
     ran = run_cli("doctor")
 
     stopped = _finding(ran.out, "the watcher is not running")
-    assert (stopped.level, stopped.fix) == ("FAIL", "github-orchestrator restart")
+    assert (stopped.level, stopped.fix) == ("FAIL", "github-orchestrator start")
 
 
 REPO = "octocat/hello-world"
@@ -571,6 +647,16 @@ def test_no_token_for_the_account_says_to_log_in(machine, run_cli):
 
     refused = _finding(ran.out, "gh auth token --user octocat failed")
     assert (refused.level, refused.fix) == ("FAIL", "gh auth login, as octocat")
+
+
+def test_without_a_gh_login_the_clones_are_still_checked(machine, clone, run_cli):
+    machine.github.tokens.clear()
+    clone.rmdir()
+
+    ran = run_cli("doctor")
+
+    assert _finding(ran.out, f"no clone of {REPO} at {clone}").level == "FAIL"
+    assert f"octocat can see {REPO}" not in ran.out
 
 
 def test_a_repo_the_account_can_see_is_ok(clone, run_cli):

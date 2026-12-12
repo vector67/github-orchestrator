@@ -124,6 +124,7 @@ class Machine:
     off_service_path: set[str] = field(default_factory=set)
     hub_pid: int = HUB_PID
     hub_state: str = "watching"
+    hub_config: str | None = None
     located: dict[str, str] = field(default_factory=dict)
     graphical: bool = True
     interactive: bool = False
@@ -172,7 +173,8 @@ class Machine:
             return None
         return {"status": "ok", "pid": self.hub_pid, "serves": "hub", "hub_url": hub_url,
                 "state": self.hub_state, "version": "0.4.0",
-                "newest_release": self.newest_release}
+                "newest_release": self.newest_release,
+                "watcher": {"config_path": self.hub_config or str(self.config_path)}}
 
     def another_instance(self, name: str) -> "Machine":
         data_dir = self.home / ".local" / "share" / f"github-orchestrator-{name}"

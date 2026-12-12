@@ -14,7 +14,7 @@ import threading
 import time
 import urllib.request
 from collections.abc import Callable
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 
 import dishka
@@ -652,7 +652,7 @@ class _Seeding:
         checkout = self._worktree_of(card)
         _rewrite(Path(checkout), ((card.path, card.line),),
                  "    return sorted(line_items, key=str)", offset=1)
-        _git(checkout, "commit", "-qam", f"what the agent proposes for {card.key}")
+        _git(checkout, "commit", "-qam", f"Sort the line items in {card.path}")
         return _git(checkout, "rev-parse", "HEAD").strip()
 
     def propose(self, card: Card, steps: tuple[str, ...] = (), *, tests: str | None = None,
@@ -1017,6 +1017,10 @@ EMOJIS = {name: f"https://github.githubassets.com/images/icons/emoji/{picture}.p
                                 ("white_check_mark", "unicode/2705"), ("shipit", "shipit"))}
 
 
+def _utc_now() -> str:
+    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 def preview_github() -> FakeGitHub:
     github = FakeGitHub()
     github.emojis_named = dict(EMOJIS)
@@ -1066,6 +1070,7 @@ def serve(directory: Path, viewer: str, outside: Outside, reviewer: bool = False
     rebased = shape == "rebased"
     conversations = seed(conversation_managers, outside, viewer, repo, reviewer,
                          repo.head if rebased or shape == "diverged" else None, shape)
+    outside.github.now = _utc_now
     panels.panel = manager_panel(lambda: running(dashboards.dashboard(PR)), sessions=sessions,
                                  worktree=repo.worktree, working_copies=working_copies,
                                  rerequests=rerequests)

@@ -16,7 +16,8 @@ from github_orchestrator.domain import Sleep
 LAUNCHD_LABEL = "com.github-orchestrator.watcher"
 BOOTSTRAP_ATTEMPTS = 10
 COMMAND_TIMEOUT = 30
-LAUNCHCTL_PRINT_FIELDS = ("state", "program", "last exit code", "pid")
+LAUNCHCTL_PRINT_FIELDS = ("state", "program", "last exit code", "pid", "path")
+CONFIG_VARIABLE = "GITHUB_ORCHESTRATOR_CONFIG"
 START_ATTEMPTS = 10
 SYSTEMD_UNIT = "github-orchestrator"
 UNIT_TEMPLATE = "github-orchestrator.service.template"
@@ -32,6 +33,7 @@ class ServiceCheck:
     findings: list[Finding]
     path: str | None
     pid: int | None
+    installed: bool = True
 
 
 class Service(Protocol):
@@ -46,6 +48,28 @@ class Service(Protocol):
     def check(self) -> ServiceCheck: ...
 
     def remove(self) -> None: ...
+
+    def claimed_elsewhere(self) -> str | None: ...
+
+
+@dataclass(frozen=True)
+class Owner:
+    python: str
+    config: str
+
+
+def _differs(theirs: str, ours: str) -> bool:
+    return bool(theirs) and theirs != ours and Path(theirs).exists()
+
+
+def _claimed(name: str, definition: Path, owner: Owner | None, ours: Owner) -> str | None:
+    if owner is None or not (_differs(owner.python, ours.python)
+                             or _differs(owner.config, ours.config)):
+        return None
+    return (f"The watcher service {name} belongs to another install: {definition} runs "
+            f"{owner.python} with the config {owner.config}. Starting it from here would replace "
+            "that install's watcher. Run this one as its own instance with --instance <name>, "
+            "or stop and uninstall the other install first.")
 
 
 def _written(path: Path, definition: bytes, *, keep_old: bool) -> None:
@@ -136,6 +160,37 @@ def _plist_path(plist: Path) -> str | None:
     return path if isinstance(path, str) else None
 
 
+def _plist_owner(plist: Path) -> Owner | None:
+    try:
+        loaded = plistlib.loads(plist.read_bytes())
+    except (OSError, ValueError, plistlib.InvalidFileException):
+        return None
+    arguments = loaded.get("ProgramArguments") if isinstance(loaded, dict) else None
+    environment = loaded.get("EnvironmentVariables") if isinstance(loaded, dict) else None
+    if not isinstance(arguments, list) or not arguments or not isinstance(environment, dict):
+        return None
+    python, config = arguments[0], environment.get(CONFIG_VARIABLE, "")
+    if not isinstance(python, str) or not isinstance(config, str):
+        return None
+    return Owner(python, config)
+
+
+def _unit_owner(unit_file: Path) -> Owner | None:
+    try:
+        unit = unit_file.read_text()
+    except OSError:
+        return None
+    python = config = ""
+    for line in unit.splitlines():
+        key, _, value = line.partition("=")
+        if key == "ExecStart":
+            python = _unquoted(value.partition(" -m ")[0]).replace("$$", "$")
+        name, _, setting = _unquoted(value).partition("=")
+        if key == "Environment" and name == CONFIG_VARIABLE:
+            config = setting
+    return Owner(python, config) if python else None
+
+
 def _ran(run: Run, cmd: list[str]) -> subprocess.CompletedProcess[str]:
     try:
         done: subprocess.CompletedProcess[str] = run(
@@ -185,8 +240,10 @@ def _not_running(facts: dict[str, str]) -> list[str]:
 
 class LaunchdService:
     def __init__(self, run: Run, sleep: Sleep, *, uid: int, label: str, plist: Path,
-                 log: Path, definition: Callable[[], bytes]) -> None:
+                 log: Path, definition: Callable[[], bytes], owner: Owner) -> None:
         self._run = run
+        self._label = label
+        self._owner = owner
         self._log = log
         self._sleep = sleep
         self._domain = f"gui/{uid}"
@@ -229,9 +286,15 @@ class LaunchdService:
             self._plist.unlink()
             print(f"Removed {self._plist}.")
 
+    def claimed_elsewhere(self) -> str | None:
+        loaded = self._facts().get("path")
+        plist = Path(loaded) if loaded else self._plist
+        return _claimed(self._label, plist, _plist_owner(plist), self._owner)
+
     def check(self) -> ServiceCheck:
         if not self._plist.exists():
-            return ServiceCheck([fail(f"no LaunchAgent at {self._plist}", START)], None, None)
+            return ServiceCheck([fail(f"no LaunchAgent at {self._plist}", START)], None, None,
+                                installed=False)
         path = _plist_path(self._plist)
         printed = self._launchctl(["launchctl", "print", self._target])
         if printed.returncode != 0:
@@ -294,6 +357,7 @@ def _noted[T](config: CliConfig, definition: T) -> T:
 
 
 def service_for(config: CliConfig, run: Run, sleep: Sleep, log: Path) -> Service:
+    owner = Owner(config.python, config.child_environment.get(CONFIG_VARIABLE, ""))
     if config.platform != "darwin":
         unit = SYSTEMD_UNIT if config.instance is None else f"{SYSTEMD_UNIT}-{config.instance}"
         description = "github-orchestrator watcher" + (
@@ -302,7 +366,8 @@ def service_for(config: CliConfig, run: Run, sleep: Sleep, log: Path) -> Service
                               unit_file=config.home / ".config" / "systemd" / "user" / f"{unit}.service",
                               definition=lambda: _noted(config, systemd_unit(
                                   description=description, python=config.python,
-                                  path=config.shell_path, environment=config.child_environment)))
+                                  path=config.shell_path, environment=config.child_environment)),
+                              owner=owner)
     label = launchd_label(config.instance)
 
     def definition() -> bytes:
@@ -313,7 +378,7 @@ def service_for(config: CliConfig, run: Run, sleep: Sleep, log: Path) -> Service
     return LaunchdService(run, sleep, uid=config.uid, label=label,
                           plist=config.home / "Library" / "LaunchAgents" / f"{label}.plist",
                           log=log,
-                          definition=definition)
+                          definition=definition, owner=owner)
 
 
 
@@ -329,8 +394,9 @@ def _looping(facts: dict[str, str]) -> bool:
 
 class SystemdService:
     def __init__(self, run: Run, sleep: Sleep, *, uid: int, unit: str, unit_file: Path,
-                 definition: Callable[[], str]) -> None:
+                 definition: Callable[[], str], owner: Owner) -> None:
         self._run = run
+        self._owner = owner
         self._uid = uid
         self._sleep = sleep
         self._unit = unit
@@ -393,6 +459,9 @@ class SystemdService:
             print(f"Removed {self._unit_file}.")
         self._systemctl_or_exit(["daemon-reload"], ignore_failure=True)
 
+    def claimed_elsewhere(self) -> str | None:
+        return _claimed(self._unit, self._unit_file, _unit_owner(self._unit_file), self._owner)
+
     def check(self) -> ServiceCheck:
         shown = self._show()
         if shown.returncode != 0:
@@ -402,7 +471,7 @@ class SystemdService:
                 "github-orchestrator start --foreground"), self._lingering()], None, None)
         if not self._unit_file.exists():
             return ServiceCheck([fail(f"no systemd unit at {self._unit_file}", START),
-                                 self._lingering()], None, None)
+                                 self._lingering()], None, None, installed=False)
         facts = _facts(str(shown.stdout))
         found = re.search(r"path=(\S+)", facts.get("ExecStart", ""))
         program = found.group(1) if found else ""

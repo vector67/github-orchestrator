@@ -136,3 +136,25 @@ def test_quotes_backslashes_percents_and_dollars_reach_the_watcher_as_written(li
     unit = _unit_file(linux).read_text()
     assert 'ExecStart="/opt/$$HOME/py" -m github_orchestrator.watcher --loop\n' in unit
     assert f'Environment="PATH={tmp_path}/a \\"b\\" 50%% \\\\c"\n' in unit
+
+
+def test_restart_refuses_to_replace_the_unit_another_install_wrote(running, run_cli, tmp_path):
+    other = tmp_path / "other $checkout"
+    other.mkdir()
+    python, config = other / "python", other / "config.toml"
+    python.write_text("")
+    config.write_text("")
+    _unit_file(running).parent.mkdir(parents=True)
+    _unit_file(running).write_text(
+        f'ExecStart="{str(python).replace("$", "$$")}" -m github_orchestrator.watcher --loop\n'
+        f'Environment="GITHUB_ORCHESTRATOR_CONFIG={config}"\n')
+
+    ran = run_cli("restart")
+
+    assert ran.code == 1
+    assert ran.out == (
+        f"The watcher service {UNIT} belongs to another install: {_unit_file(running)} runs "
+        f"{python} with the config {config}. Starting it from here would replace that "
+        "install's watcher. Run this one as its own instance with --instance <name>, or stop "
+        "and uninstall the other install first.\n")
+    assert ["restart", UNIT] not in _systemctl(running)

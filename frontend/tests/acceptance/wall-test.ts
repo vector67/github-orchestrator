@@ -2785,8 +2785,9 @@ module('Acceptance | wall', function (hooks) {
     assert.dom('[data-test-wall-empty]').doesNotExist();
   });
 
-  test('a wall whose watcher is not running says so and how to start it, in place of waiting', async function (assert) {
+  test('a wall whose watcher has never polled says to start it, not restart it', async function (assert) {
     onTheHub();
+    board().ledger = runLedger({ watcher: { running: false } });
     board().unheld = {
       code: 'watcher-not-running',
       detail: 'the watcher is not running',
@@ -2797,7 +2798,26 @@ module('Acceptance | wall', function (hooks) {
     assert
       .dom('[data-test-wall-unheld="watcher-not-running"]')
       .hasText(
-        'The watcher is not running, so the wall cannot fill in. Run `github-orchestrator restart` in a terminal to start it again.',
+        'The watcher is not running, so the wall cannot fill in. Run `github-orchestrator start` in a terminal to start it.',
+      );
+  });
+
+  test('a wall whose watcher is not running says so and how to start it, in place of waiting', async function (assert) {
+    onTheHub();
+    board().ledger = runLedger({
+      watcher: { running: false, polled_at: '2026-01-01T00:00:00Z' },
+    });
+    board().unheld = {
+      code: 'watcher-not-running',
+      detail: 'the watcher is not running',
+    };
+
+    await visit('/');
+
+    assert
+      .dom('[data-test-wall-unheld="watcher-not-running"]')
+      .hasText(
+        'The watcher is not running, so the wall cannot fill in. Run `github-orchestrator restart` in a terminal to start it.',
       );
     assert.dom('[data-test-wall-unheld="watcher-starting"]').doesNotExist();
     assert.dom('[data-test-wall-empty]').doesNotExist();
@@ -2817,7 +2837,11 @@ module('Acceptance | wall', function (hooks) {
   test('a wall whose watcher of a named instance is not running names the instance in the restart command', async function (assert) {
     onTheHub();
     board().ledger = runLedger({
-      watcher: { running: false, instance: 'work' },
+      watcher: {
+        running: false,
+        instance: 'work',
+        polled_at: '2026-01-01T00:00:00Z',
+      },
     });
     board().unheld = {
       code: 'watcher-not-running',
@@ -2829,7 +2853,7 @@ module('Acceptance | wall', function (hooks) {
     assert
       .dom('[data-test-wall-unheld="watcher-not-running"]')
       .hasText(
-        'The watcher is not running, so the wall cannot fill in. Run `github-orchestrator restart --instance work` in a terminal to start it again.',
+        'The watcher is not running, so the wall cannot fill in. Run `github-orchestrator restart --instance work` in a terminal to start it.',
       );
   });
 

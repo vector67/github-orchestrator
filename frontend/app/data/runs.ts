@@ -62,11 +62,11 @@ export function theWatcherRetrying(watcher: WatcherHealth): string {
     : RETRYING;
 }
 
-export function restartCommandOf(watcher: WatcherHealth | null): string {
+export function startCommandOf(watcher: WatcherHealth | null): string {
   const instance = watcher?.instance;
-  return instance
-    ? `github-orchestrator restart --instance ${instance}`
-    : 'github-orchestrator restart';
+  const neverRan = watcher && !watcher.polled_at && !watcher.last_error;
+  const command = `github-orchestrator ${neverRan ? 'start' : 'restart'}`;
+  return instance ? `${command} --instance ${instance}` : command;
 }
 
 export function fixOf(watcher: WatcherHealth): string | null {

@@ -24,7 +24,15 @@ def await_hub(hub_url: str, hub_health: HubHealth, sleep: Sleep) -> HealthBody:
     sys.exit(1)
 
 
+def refuse_if_claimed(service: Service) -> None:
+    claimed = service.claimed_elsewhere()
+    if claimed is not None:
+        print(claimed)
+        sys.exit(1)
+
+
 def start(service: Service, hub_url: str, hub_health: HubHealth, sleep: Sleep) -> None:
+    refuse_if_claimed(service)
     if service.running():
         print(f"The watcher is already running. Hub: {hub_url}")
         return

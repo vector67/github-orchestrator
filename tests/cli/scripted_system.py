@@ -14,6 +14,7 @@ class Job:
     program: str = "/opt/homebrew/bin/uv"
     last_exit: str = "(never exited)"
     last_exit_reason: str | None = None
+    plist: str | None = None
 
 
 @dataclass(frozen=True)
@@ -178,7 +179,8 @@ class ScriptedSystem:
                 return self._done(cmd, 5, stderr=f"unknown domain {operands[0]}\n")
             self.loaded_plist = operands[1]
             self.jobs[Path(operands[1]).stem] = Job(
-                "spawn scheduled", self.starts_as.program, self.starts_as.last_exit)
+                "spawn scheduled", self.starts_as.program, self.starts_as.last_exit,
+                plist=operands[1])
             return self._done(cmd)
         if verb == "kickstart":
             if self.kickstart_refusal is not None:
@@ -262,9 +264,11 @@ class ScriptedSystem:
             else:
                 job = self.jobs[label] = self.starts_as
         pid = f"\tpid = {WATCHER_PID}\n" if job.state == "running" else ""
+        path = "" if job.plist is None else f"\tpath = {job.plist}\n"
         return self._done(cmd, stdout=(
             f"{target} = {{\n"
             f"\tactive count = {1 if job.state == 'running' else 0}\n"
+            f"{path}"
             f"\tstate = {job.state}\n\n"
             f"\tprogram = {job.program}\n"
             f"{pid}"
