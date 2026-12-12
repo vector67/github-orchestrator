@@ -1891,6 +1891,7 @@ def preview_container(env: Mapping[str, str], home: Path, *, data_dir: Path,
     loaded = load_settings(env, home)
     settings = replace(loaded, data_dir=data_dir,
                        config=replace(loaded.config, agents_enabled=agents_enabled,
+                                      gh_account="octocat",
                                       repos=(RepoEntry(repo, str(local_path)),),
                                       tracker=Tracker.JIRA, tracker_project="PROJ"))
     return wire(

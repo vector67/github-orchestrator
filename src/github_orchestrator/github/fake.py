@@ -1,6 +1,6 @@
 import itertools
 from collections import Counter
-from collections.abc import Collection, Sequence
+from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
@@ -125,8 +125,10 @@ def _reacted(reactions: tuple[Reaction, ...], content: ReactionContent,
 
 
 class FakeGitHub:
-    def __init__(self, account: str = "octocat") -> None:
+    def __init__(self, account: str = "octocat",
+                 now: Callable[[], str] = lambda: FAKE_NOW) -> None:
         self.account = account
+        self.now = now
         self.tokens = {account: f"gho_{account}"}
         self.repos: set[Repo] = set()
         self.listed: list[Repo] = []
@@ -439,14 +441,14 @@ class FakeGitHub:
         record.pending_review = None
         record.state = replace(record.state, reviews=(
             *record.state.reviews,
-            Review(author=self.account, state=state, submitted_at=FAKE_NOW,
+            Review(author=self.account, state=state, submitted_at=self.now(),
                    commit_id=head),
         ))
         if body:
             record.threads.append(_as_github_answers(Thread(
                 key=f"PRR_{review_id}", kind=CommentKind.REVIEW_SUMMARY,
                 comments=(ThreadComment(id=review_id, author=self.account,
-                                        body=body, created_at=FAKE_NOW),),
+                                        body=body, created_at=self.now()),),
                 state=state,
             )))
         listed = [replace(one, comment=replace(one.comment, review_state=state))
@@ -523,8 +525,9 @@ class FakeGitHub:
 
     def _new_comment(self, body: str) -> ThreadComment:
         comment_id = next(self._ids)
+        now = self.now()
         return ThreadComment(id=comment_id, author=self.account, body=body,
-                             created_at=FAKE_NOW, updated_at=FAKE_NOW,
+                             created_at=now, updated_at=now,
                              node_id=f"PRRC_{comment_id}")
 
     def _draft_thread(self, where: Location, comment: ThreadComment) -> Thread:
