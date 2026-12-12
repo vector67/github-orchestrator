@@ -179473,6 +179473,26 @@
     }
    ]
   },
+  "tests/test_makefile_checks.py::test_lint_python_runs_ty_even_when_ruff_fails#1fe946aa907d": {
+   "[[\"make\", \"-f\", \"<REPO>/Makefile\", \"lint-python\"], \"<REPO>\", null]": [
+    {
+     "argv": [
+      "make",
+      "-f",
+      "<REPO>/Makefile",
+      "lint-python"
+     ],
+     "fs": {
+      "calls": {
+       "text": "run ty check\nrun ruff check src tests plugins .claude/skills\nrun pytest tests/test_layering.py -q -p no:randomly --tb=line -rN\n"
+      }
+     },
+     "returncode": 2,
+     "stderr": "make: *** [lint-python] Error 1\n",
+     "stdout": "--> ruff\n--> ty\n--> layering tests\nruff: FAILED | ty: ok | layering: ok\nfix: make lint-python-fix, then edit what ruff still reports\n"
+    }
+   ]
+  },
   "tests/test_makefile_checks.py::test_lint_python_runs_ty_even_when_ruff_fails#4d6f26fe9335": {
    "[[\"make\", \"-f\", \"<REPO>/Makefile\", \"lint-python\"], \"<REPO>\", null]": [
     {
@@ -179514,6 +179534,32 @@
    ]
   },
   "tests/test_makefile_frontend.py::test_a_lockfile_newer_than_the_install_installs_again[build_frontend]#ac63d9d227e5": {
+   "[[\"make\", \"build_frontend\", \"FRONTEND_DIR=<TMP>/frontend\", \"SERVED_APP=<TMP>/served\"], \"<REPO>\", null]": [
+    {
+     "argv": [
+      "make",
+      "build_frontend",
+      "FRONTEND_DIR=<TMP>/frontend",
+      "SERVED_APP=<TMP>/served"
+     ],
+     "fs": {
+      "served": {
+       "dir": true
+      },
+      "served/index.html": {
+       "text": "built"
+      },
+      "stub.log": {
+       "text": "npm ci --silent\nnpm run build --silent\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "front end built into <TMP>/served\n"
+    }
+   ]
+  },
+  "tests/test_makefile_frontend.py::test_a_lockfile_newer_than_the_install_installs_again[build_frontend]#c3421b5285e2": {
    "[[\"make\", \"build_frontend\", \"FRONTEND_DIR=<TMP>/frontend\", \"SERVED_APP=<TMP>/served\"], \"<REPO>\", null]": [
     {
      "argv": [
@@ -179585,6 +179631,26 @@
     }
    ]
   },
+  "tests/test_makefile_frontend.py::test_a_lockfile_newer_than_the_install_installs_again[frontend_deps]#c3421b5285e2": {
+   "[[\"make\", \"frontend_deps\", \"FRONTEND_DIR=<TMP>/frontend\", \"SERVED_APP=<TMP>/served\"], \"<REPO>\", null]": [
+    {
+     "argv": [
+      "make",
+      "frontend_deps",
+      "FRONTEND_DIR=<TMP>/frontend",
+      "SERVED_APP=<TMP>/served"
+     ],
+     "fs": {
+      "stub.log": {
+       "text": "npm ci --silent\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ]
+  },
   "tests/test_makefile_frontend.py::test_a_lockfile_newer_than_the_install_installs_again[frontend_deps]#d7e56179acb0": {
    "[[\"make\", \"frontend_deps\", \"FRONTEND_DIR=<TMP>/frontend\", \"SERVED_APP=<TMP>/served\"], \"<REPO>\", null]": [
     {
@@ -179606,6 +179672,32 @@
    ]
   },
   "tests/test_makefile_frontend.py::test_an_install_as_new_as_the_lockfile_is_not_repeated[build_frontend]#ac63d9d227e5": {
+   "[[\"make\", \"build_frontend\", \"FRONTEND_DIR=<TMP>/frontend\", \"SERVED_APP=<TMP>/served\"], \"<REPO>\", null]": [
+    {
+     "argv": [
+      "make",
+      "build_frontend",
+      "FRONTEND_DIR=<TMP>/frontend",
+      "SERVED_APP=<TMP>/served"
+     ],
+     "fs": {
+      "served": {
+       "dir": true
+      },
+      "served/index.html": {
+       "text": "built"
+      },
+      "stub.log": {
+       "text": "npm run build --silent\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "front end built into <TMP>/served\n"
+    }
+   ]
+  },
+  "tests/test_makefile_frontend.py::test_an_install_as_new_as_the_lockfile_is_not_repeated[build_frontend]#c3421b5285e2": {
    "[[\"make\", \"build_frontend\", \"FRONTEND_DIR=<TMP>/frontend\", \"SERVED_APP=<TMP>/served\"], \"<REPO>\", null]": [
     {
      "argv": [
@@ -179673,6 +179765,22 @@
     }
    ]
   },
+  "tests/test_makefile_frontend.py::test_an_install_as_new_as_the_lockfile_is_not_repeated[frontend_deps]#c3421b5285e2": {
+   "[[\"make\", \"frontend_deps\", \"FRONTEND_DIR=<TMP>/frontend\", \"SERVED_APP=<TMP>/served\"], \"<REPO>\", null]": [
+    {
+     "argv": [
+      "make",
+      "frontend_deps",
+      "FRONTEND_DIR=<TMP>/frontend",
+      "SERVED_APP=<TMP>/served"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ]
+  },
   "tests/test_makefile_frontend.py::test_an_install_as_new_as_the_lockfile_is_not_repeated[frontend_deps]#d7e56179acb0": {
    "[[\"make\", \"frontend_deps\", \"FRONTEND_DIR=<TMP>/frontend\", \"SERVED_APP=<TMP>/served\"], \"<REPO>\", null]": [
     {
@@ -179686,6 +179794,130 @@
      "returncode": 0,
      "stderr": "",
      "stdout": ""
+    }
+   ]
+  },
+  "tests/test_makefile_restart_all.py::test_restart_all_syncs_and_builds_the_checkout_then_runs_the_cli_restart_all#3c00c9b22138": {
+   "[[\"make\", \"restart-all\", \"FRONTEND_DIR=<TMP>/frontend\", \"SERVED_APP=<TMP>/served\", \"VENV_PYTHON=<REPO>/tests/stubs/restart-all/python\", \"RESTART_LOCK=<TMP>/restart-all.lock\"], \"<REPO>\", null]": [
+    {
+     "argv": [
+      "make",
+      "restart-all",
+      "FRONTEND_DIR=<TMP>/frontend",
+      "SERVED_APP=<TMP>/served",
+      "VENV_PYTHON=<REPO>/tests/stubs/restart-all/python",
+      "RESTART_LOCK=<TMP>/restart-all.lock"
+     ],
+     "fs": {
+      "Applications": {
+       "dir": true
+      },
+      "Applications/GHO Comments.app": {
+       "dir": true
+      },
+      "Applications/GHO Comments.app/Contents": {
+       "dir": true
+      },
+      "Applications/GHO Comments.app/Contents/Info.plist": {
+       "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\"><dict>\n<key>CFBundleIdentifier</key><string>com.vector67.github-orchestrator.comments</string>\n<key>CFBundleName</key><string>GHO Comments</string>\n<key>CFBundleExecutable</key><string>notify</string>\n<key>CFBundleIconFile</key><string>AppIcon</string>\n<key>CFBundlePackageType</key><string>APPL</string>\n<key>CFBundleShortVersionString</key><string>1.0</string>\n<key>LSUIElement</key><true/>\n</dict></plist>\n"
+      },
+      "Applications/GHO Comments.app/Contents/MacOS": {
+       "dir": true
+      },
+      "Applications/GHO Comments.app/Contents/MacOS/notify": {
+       "text": "#!/bin/sh\n"
+      },
+      "Applications/GHO Comments.app/Contents/Resources": {
+       "dir": true
+      },
+      "Applications/GHO Failed.app": {
+       "dir": true
+      },
+      "Applications/GHO Failed.app/Contents": {
+       "dir": true
+      },
+      "Applications/GHO Failed.app/Contents/Info.plist": {
+       "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\"><dict>\n<key>CFBundleIdentifier</key><string>com.vector67.github-orchestrator.failed</string>\n<key>CFBundleName</key><string>GHO Failed</string>\n<key>CFBundleExecutable</key><string>notify</string>\n<key>CFBundleIconFile</key><string>AppIcon</string>\n<key>CFBundlePackageType</key><string>APPL</string>\n<key>CFBundleShortVersionString</key><string>1.0</string>\n<key>LSUIElement</key><true/>\n</dict></plist>\n"
+      },
+      "Applications/GHO Failed.app/Contents/MacOS": {
+       "dir": true
+      },
+      "Applications/GHO Failed.app/Contents/MacOS/notify": {
+       "text": "#!/bin/sh\n"
+      },
+      "Applications/GHO Failed.app/Contents/Resources": {
+       "dir": true
+      },
+      "Applications/GHO Info.app": {
+       "dir": true
+      },
+      "Applications/GHO Info.app/Contents": {
+       "dir": true
+      },
+      "Applications/GHO Info.app/Contents/Info.plist": {
+       "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\"><dict>\n<key>CFBundleIdentifier</key><string>com.vector67.github-orchestrator.info</string>\n<key>CFBundleName</key><string>GHO Info</string>\n<key>CFBundleExecutable</key><string>notify</string>\n<key>CFBundleIconFile</key><string>AppIcon</string>\n<key>CFBundlePackageType</key><string>APPL</string>\n<key>CFBundleShortVersionString</key><string>1.0</string>\n<key>LSUIElement</key><true/>\n</dict></plist>\n"
+      },
+      "Applications/GHO Info.app/Contents/MacOS": {
+       "dir": true
+      },
+      "Applications/GHO Info.app/Contents/MacOS/notify": {
+       "text": "#!/bin/sh\n"
+      },
+      "Applications/GHO Info.app/Contents/Resources": {
+       "dir": true
+      },
+      "Applications/GHO Needs You.app": {
+       "dir": true
+      },
+      "Applications/GHO Needs You.app/Contents": {
+       "dir": true
+      },
+      "Applications/GHO Needs You.app/Contents/Info.plist": {
+       "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\"><dict>\n<key>CFBundleIdentifier</key><string>com.vector67.github-orchestrator.needs-you</string>\n<key>CFBundleName</key><string>GHO Needs You</string>\n<key>CFBundleExecutable</key><string>notify</string>\n<key>CFBundleIconFile</key><string>AppIcon</string>\n<key>CFBundlePackageType</key><string>APPL</string>\n<key>CFBundleShortVersionString</key><string>1.0</string>\n<key>LSUIElement</key><true/>\n</dict></plist>\n"
+      },
+      "Applications/GHO Needs You.app/Contents/MacOS": {
+       "dir": true
+      },
+      "Applications/GHO Needs You.app/Contents/MacOS/notify": {
+       "text": "#!/bin/sh\n"
+      },
+      "Applications/GHO Needs You.app/Contents/Resources": {
+       "dir": true
+      },
+      "Applications/GHO Ready.app": {
+       "dir": true
+      },
+      "Applications/GHO Ready.app/Contents": {
+       "dir": true
+      },
+      "Applications/GHO Ready.app/Contents/Info.plist": {
+       "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\"><dict>\n<key>CFBundleIdentifier</key><string>com.vector67.github-orchestrator.ready</string>\n<key>CFBundleName</key><string>GHO Ready</string>\n<key>CFBundleExecutable</key><string>notify</string>\n<key>CFBundleIconFile</key><string>AppIcon</string>\n<key>CFBundlePackageType</key><string>APPL</string>\n<key>CFBundleShortVersionString</key><string>1.0</string>\n<key>LSUIElement</key><true/>\n</dict></plist>\n"
+      },
+      "Applications/GHO Ready.app/Contents/MacOS": {
+       "dir": true
+      },
+      "Applications/GHO Ready.app/Contents/MacOS/notify": {
+       "text": "#!/bin/sh\n"
+      },
+      "Applications/GHO Ready.app/Contents/Resources": {
+       "dir": true
+      },
+      "restart-all.lock": {
+       "text": ""
+      },
+      "served": {
+       "dir": true
+      },
+      "served/index.html": {
+       "text": "built"
+      },
+      "stub.log": {
+       "text": "uv sync\nnpm ci --silent\nnpm run build --silent\npython -m github_orchestrator.cli restart-all\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "==> Syncing dependencies\n==> Rebuilding the review board front end\nfront end built into <TMP>/served\n==> Building the notification apps\nbuilt <TMP>/Applications/GHO Ready.app\nbuilt <TMP>/Applications/GHO Failed.app\nbuilt <TMP>/Applications/GHO Needs You.app\nbuilt <TMP>/Applications/GHO Info.app\nbuilt <TMP>/Applications/GHO Comments.app\n"
     }
    ]
   },
@@ -179937,6 +180169,34 @@
     }
    ]
   },
+  "tests/test_makefile_restart_all.py::test_the_rebuild_serves_the_build_it_just_made#3c00c9b22138": {
+   "[[\"make\", \"build_frontend\", \"FRONTEND_DIR=<TMP>/frontend\", \"SERVED_APP=<TMP>/served\", \"VENV_PYTHON=<REPO>/tests/stubs/restart-all/python\", \"RESTART_LOCK=<TMP>/restart-all.lock\"], \"<REPO>\", null]": [
+    {
+     "argv": [
+      "make",
+      "build_frontend",
+      "FRONTEND_DIR=<TMP>/frontend",
+      "SERVED_APP=<TMP>/served",
+      "VENV_PYTHON=<REPO>/tests/stubs/restart-all/python",
+      "RESTART_LOCK=<TMP>/restart-all.lock"
+     ],
+     "fs": {
+      "served": {
+       "dir": true
+      },
+      "served/index.html": {
+       "text": "built"
+      },
+      "stub.log": {
+       "text": "npm ci --silent\nnpm run build --silent\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "front end built into <TMP>/served\n"
+    }
+   ]
+  },
   "tests/test_makefile_restart_all.py::test_the_rebuild_serves_the_build_it_just_made#9e81d641e36e": {
    "[[\"make\", \"build_frontend\", \"FRONTEND_DIR=<TMP>/frontend\", \"SERVED_APP=<TMP>/served\", \"VENV_PYTHON=<REPO>/tests/stubs/restart-all/python\", \"RESTART_LOCK=<TMP>/restart-all.lock\"], \"<REPO>\", null]": [
     {
@@ -180061,6 +180321,40 @@
     }
    ]
   },
+  "tests/test_makefile_warm_worktree.py::test_a_fresh_worktree_clones_the_main_checkouts_packages_when_the_lockfiles_match#d9833a2e4d1a": {
+   "[[\"make\", \"frontend_deps\", \"FRONTEND_DIR=<TMP>/tree/frontend\", \"MAIN_CHECKOUT=<TMP>/main\", \"SHARED_CACHE=<TMP>/shared\", \"TEST_LOCK=<TMP>/make-test.lock\"], \"<REPO>\", null]": [
+    {
+     "argv": [
+      "make",
+      "frontend_deps",
+      "FRONTEND_DIR=<TMP>/tree/frontend",
+      "MAIN_CHECKOUT=<TMP>/main",
+      "SHARED_CACHE=<TMP>/shared",
+      "TEST_LOCK=<TMP>/make-test.lock"
+     ],
+     "fs": {
+      "tree/frontend/node_modules": {
+       "dir": true
+      },
+      "tree/frontend/node_modules/.bin": {
+       "dir": true
+      },
+      "tree/frontend/node_modules/.bin/testem": {
+       "text": "#!/bin/sh\n"
+      },
+      "tree/frontend/node_modules/.package-lock.json": {
+       "text": "{}"
+      },
+      "tree/frontend/node_modules/left-pad.js": {
+       "text": "module.exports = 1;\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "cloned node_modules from the main checkout\n"
+    }
+   ]
+  },
   "tests/test_makefile_warm_worktree.py::test_a_fresh_worktree_installs_when_its_lockfile_differs_from_the_main_checkouts#42d5073ceafc": {
    "[[\"make\", \"frontend_deps\", \"FRONTEND_DIR=<TMP>/tree/frontend\", \"MAIN_CHECKOUT=<TMP>/main\", \"SHARED_CACHE=<TMP>/shared\", \"TEST_LOCK=<TMP>/make-test.lock\"], \"<REPO>\", null]": [
     {
@@ -180084,6 +180378,28 @@
    ]
   },
   "tests/test_makefile_warm_worktree.py::test_a_fresh_worktree_installs_when_its_lockfile_differs_from_the_main_checkouts#9d614ad685f6": {
+   "[[\"make\", \"frontend_deps\", \"FRONTEND_DIR=<TMP>/tree/frontend\", \"MAIN_CHECKOUT=<TMP>/main\", \"SHARED_CACHE=<TMP>/shared\", \"TEST_LOCK=<TMP>/make-test.lock\"], \"<REPO>\", null]": [
+    {
+     "argv": [
+      "make",
+      "frontend_deps",
+      "FRONTEND_DIR=<TMP>/tree/frontend",
+      "MAIN_CHECKOUT=<TMP>/main",
+      "SHARED_CACHE=<TMP>/shared",
+      "TEST_LOCK=<TMP>/make-test.lock"
+     ],
+     "fs": {
+      "stub.log": {
+       "text": "npm ci --silent\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ]
+  },
+  "tests/test_makefile_warm_worktree.py::test_a_fresh_worktree_installs_when_its_lockfile_differs_from_the_main_checkouts#d9833a2e4d1a": {
    "[[\"make\", \"frontend_deps\", \"FRONTEND_DIR=<TMP>/tree/frontend\", \"MAIN_CHECKOUT=<TMP>/main\", \"SHARED_CACHE=<TMP>/shared\", \"TEST_LOCK=<TMP>/make-test.lock\"], \"<REPO>\", null]": [
     {
      "argv": [
@@ -180160,6 +180476,156 @@
       },
       "stub.log": {
        "text": "npm run lint\ncache {\"<TMP>/second/frontend/app/app.ts\":\"1\"}\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ]
+  },
+  "tests/test_makefile_warm_worktree.py::test_a_fresh_worktree_lints_from_the_eslint_cache_the_last_worktree_left_at_its_own_paths#d9833a2e4d1a": {
+   "[[\"make\", \"lint-frontend\", \"FRONTEND_DIR=<TMP>/first/frontend\", \"MAIN_CHECKOUT=<TMP>/main\", \"SHARED_CACHE=<TMP>/shared\", \"TEST_LOCK=<TMP>/make-test.lock\"], \"<REPO>\", null]": [
+    {
+     "argv": [
+      "make",
+      "lint-frontend",
+      "FRONTEND_DIR=<TMP>/first/frontend",
+      "MAIN_CHECKOUT=<TMP>/main",
+      "SHARED_CACHE=<TMP>/shared",
+      "TEST_LOCK=<TMP>/make-test.lock"
+     ],
+     "fs": {
+      "first/frontend/.eslintcache": {
+       "text": "{\"<TMP>/first/frontend/app/app.ts\":\"1\"}"
+      },
+      "first/frontend/.lint-refresh.lock": {
+       "text": ""
+      },
+      "first/frontend/.tsbuildinfo": {
+       "text": "{\"root\":[\"./app/app.ts\"]}"
+      },
+      "shared": {
+       "dir": true
+      },
+      "shared/eslintcache": {
+       "text": "{\"@FRONTEND@/app/app.ts\":\"1\"}"
+      },
+      "shared/tsbuildinfo": {
+       "text": "{\"root\":[\"./app/app.ts\"]}"
+      },
+      "stub.log": {
+       "text": "npm run lint\ncache none\nbuild info none\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"make\", \"lint-frontend\", \"FRONTEND_DIR=<TMP>/second/frontend\", \"MAIN_CHECKOUT=<TMP>/main\", \"SHARED_CACHE=<TMP>/shared\", \"TEST_LOCK=<TMP>/make-test.lock\"], \"<REPO>\", null]": [
+    {
+     "argv": [
+      "make",
+      "lint-frontend",
+      "FRONTEND_DIR=<TMP>/second/frontend",
+      "MAIN_CHECKOUT=<TMP>/main",
+      "SHARED_CACHE=<TMP>/shared",
+      "TEST_LOCK=<TMP>/make-test.lock"
+     ],
+     "fs": {
+      "second/frontend/.eslintcache": {
+       "text": "{\"<TMP>/second/frontend/app/app.ts\":\"1\"}"
+      },
+      "second/frontend/.lint-refresh.lock": {
+       "text": ""
+      },
+      "second/frontend/.tsbuildinfo": {
+       "text": "{\"root\":[\"./app/app.ts\"]}"
+      },
+      "shared/eslintcache": {
+       "text": "{\"@FRONTEND@/app/app.ts\":\"1\"}"
+      },
+      "shared/tsbuildinfo": {
+       "text": "{\"root\":[\"./app/app.ts\"]}"
+      },
+      "stub.log": {
+       "text": "npm run lint\ncache {\"<TMP>/second/frontend/app/app.ts\":\"1\"}\nbuild info {\"root\":[\"./app/app.ts\"]}\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ]
+  },
+  "tests/test_makefile_warm_worktree.py::test_a_fresh_worktree_type_checks_from_the_build_info_the_last_worktree_left#d9833a2e4d1a": {
+   "[[\"make\", \"lint-frontend\", \"FRONTEND_DIR=<TMP>/first/frontend\", \"MAIN_CHECKOUT=<TMP>/main\", \"SHARED_CACHE=<TMP>/shared\", \"TEST_LOCK=<TMP>/make-test.lock\"], \"<REPO>\", null]": [
+    {
+     "argv": [
+      "make",
+      "lint-frontend",
+      "FRONTEND_DIR=<TMP>/first/frontend",
+      "MAIN_CHECKOUT=<TMP>/main",
+      "SHARED_CACHE=<TMP>/shared",
+      "TEST_LOCK=<TMP>/make-test.lock"
+     ],
+     "fs": {
+      "first/frontend/.eslintcache": {
+       "text": "{\"<TMP>/first/frontend/app/app.ts\":\"1\"}"
+      },
+      "first/frontend/.lint-refresh.lock": {
+       "text": ""
+      },
+      "first/frontend/.tsbuildinfo": {
+       "text": "{\"root\":[\"./app/app.ts\"]}"
+      },
+      "shared": {
+       "dir": true
+      },
+      "shared/eslintcache": {
+       "text": "{\"@FRONTEND@/app/app.ts\":\"1\"}"
+      },
+      "shared/tsbuildinfo": {
+       "text": "{\"root\":[\"./app/app.ts\"]}"
+      },
+      "stub.log": {
+       "text": "npm run lint\ncache none\nbuild info none\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"make\", \"lint-frontend\", \"FRONTEND_DIR=<TMP>/second/frontend\", \"MAIN_CHECKOUT=<TMP>/main\", \"SHARED_CACHE=<TMP>/shared\", \"TEST_LOCK=<TMP>/make-test.lock\"], \"<REPO>\", null]": [
+    {
+     "argv": [
+      "make",
+      "lint-frontend",
+      "FRONTEND_DIR=<TMP>/second/frontend",
+      "MAIN_CHECKOUT=<TMP>/main",
+      "SHARED_CACHE=<TMP>/shared",
+      "TEST_LOCK=<TMP>/make-test.lock"
+     ],
+     "fs": {
+      "second/frontend/.eslintcache": {
+       "text": "{\"<TMP>/second/frontend/app/app.ts\":\"1\"}"
+      },
+      "second/frontend/.lint-refresh.lock": {
+       "text": ""
+      },
+      "second/frontend/.tsbuildinfo": {
+       "text": "{\"root\":[\"./app/app.ts\"]}"
+      },
+      "shared/eslintcache": {
+       "text": "{\"@FRONTEND@/app/app.ts\":\"1\"}"
+      },
+      "shared/tsbuildinfo": {
+       "text": "{\"root\":[\"./app/app.ts\"]}"
+      },
+      "stub.log": {
+       "text": "npm run lint\ncache {\"<TMP>/second/frontend/app/app.ts\":\"1\"}\nbuild info {\"root\":[\"./app/app.ts\"]}\n"
       }
      },
      "returncode": 0,
@@ -180256,6 +180722,93 @@
    ]
   },
   "tests/test_makefile_warm_worktree.py::test_a_test_build_of_other_sources_is_not_reused#9d614ad685f6": {
+   "[[\"make\", \"test-frontend\", \"FRONTEND_DIR=<TMP>/first/frontend\", \"MAIN_CHECKOUT=<TMP>/main\", \"SHARED_CACHE=<TMP>/shared\", \"TEST_LOCK=<TMP>/make-test.lock\"], \"<REPO>\", null]": [
+    {
+     "argv": [
+      "make",
+      "test-frontend",
+      "FRONTEND_DIR=<TMP>/first/frontend",
+      "MAIN_CHECKOUT=<TMP>/main",
+      "SHARED_CACHE=<TMP>/shared",
+      "TEST_LOCK=<TMP>/make-test.lock"
+     ],
+     "fs": {
+      "first/frontend/dist-tests": {
+       "dir": true
+      },
+      "first/frontend/dist-tests/.built-for-tests": {
+       "text": ""
+      },
+      "first/frontend/dist-tests/index.html": {
+       "text": "built\n"
+      },
+      "make-test.lock": {
+       "text": ""
+      },
+      "shared": {
+       "dir": true
+      },
+      "shared/dist-tests": {
+       "dir": true
+      },
+      "shared/dist-tests/0dea930d62d3c35b": {
+       "dir": true
+      },
+      "shared/dist-tests/0dea930d62d3c35b/.built-for-tests": {
+       "text": ""
+      },
+      "shared/dist-tests/0dea930d62d3c35b/index.html": {
+       "text": "built\n"
+      },
+      "stub.log": {
+       "text": "npx vite build --mode development --outDir dist-tests\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"make\", \"test-frontend\", \"FRONTEND_DIR=<TMP>/second/frontend\", \"MAIN_CHECKOUT=<TMP>/main\", \"SHARED_CACHE=<TMP>/shared\", \"TEST_LOCK=<TMP>/make-test.lock\"], \"<REPO>\", null]": [
+    {
+     "argv": [
+      "make",
+      "test-frontend",
+      "FRONTEND_DIR=<TMP>/second/frontend",
+      "MAIN_CHECKOUT=<TMP>/main",
+      "SHARED_CACHE=<TMP>/shared",
+      "TEST_LOCK=<TMP>/make-test.lock"
+     ],
+     "fs": {
+      "second/frontend/dist-tests": {
+       "dir": true
+      },
+      "second/frontend/dist-tests/.built-for-tests": {
+       "text": ""
+      },
+      "second/frontend/dist-tests/index.html": {
+       "text": "built\n"
+      },
+      "shared/dist-tests/e34d7babac2d9681": {
+       "dir": true
+      },
+      "shared/dist-tests/e34d7babac2d9681/.built-for-tests": {
+       "text": ""
+      },
+      "shared/dist-tests/e34d7babac2d9681/index.html": {
+       "text": "built\n"
+      },
+      "stub.log": {
+       "text": "npx vite build --mode development --outDir dist-tests\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ]
+  },
+  "tests/test_makefile_warm_worktree.py::test_a_test_build_of_other_sources_is_not_reused#d9833a2e4d1a": {
    "[[\"make\", \"test-frontend\", \"FRONTEND_DIR=<TMP>/first/frontend\", \"MAIN_CHECKOUT=<TMP>/main\", \"SHARED_CACHE=<TMP>/shared\", \"TEST_LOCK=<TMP>/make-test.lock\"], \"<REPO>\", null]": [
     {
      "argv": [
@@ -180492,6 +181045,81 @@
     }
    ]
   },
+  "tests/test_makefile_warm_worktree.py::test_a_test_build_of_the_same_sources_is_reused_by_the_next_worktree#d9833a2e4d1a": {
+   "[[\"make\", \"test-frontend\", \"FRONTEND_DIR=<TMP>/first/frontend\", \"MAIN_CHECKOUT=<TMP>/main\", \"SHARED_CACHE=<TMP>/shared\", \"TEST_LOCK=<TMP>/make-test.lock\"], \"<REPO>\", null]": [
+    {
+     "argv": [
+      "make",
+      "test-frontend",
+      "FRONTEND_DIR=<TMP>/first/frontend",
+      "MAIN_CHECKOUT=<TMP>/main",
+      "SHARED_CACHE=<TMP>/shared",
+      "TEST_LOCK=<TMP>/make-test.lock"
+     ],
+     "fs": {
+      "first/frontend/dist-tests": {
+       "dir": true
+      },
+      "first/frontend/dist-tests/.built-for-tests": {
+       "text": ""
+      },
+      "first/frontend/dist-tests/index.html": {
+       "text": "built\n"
+      },
+      "make-test.lock": {
+       "text": ""
+      },
+      "shared": {
+       "dir": true
+      },
+      "shared/dist-tests": {
+       "dir": true
+      },
+      "shared/dist-tests/0dea930d62d3c35b": {
+       "dir": true
+      },
+      "shared/dist-tests/0dea930d62d3c35b/.built-for-tests": {
+       "text": ""
+      },
+      "shared/dist-tests/0dea930d62d3c35b/index.html": {
+       "text": "built\n"
+      },
+      "stub.log": {
+       "text": "npx vite build --mode development --outDir dist-tests\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"make\", \"test-frontend\", \"FRONTEND_DIR=<TMP>/second/frontend\", \"MAIN_CHECKOUT=<TMP>/main\", \"SHARED_CACHE=<TMP>/shared\", \"TEST_LOCK=<TMP>/make-test.lock\"], \"<REPO>\", null]": [
+    {
+     "argv": [
+      "make",
+      "test-frontend",
+      "FRONTEND_DIR=<TMP>/second/frontend",
+      "MAIN_CHECKOUT=<TMP>/main",
+      "SHARED_CACHE=<TMP>/shared",
+      "TEST_LOCK=<TMP>/make-test.lock"
+     ],
+     "fs": {
+      "second/frontend/dist-tests": {
+       "dir": true
+      },
+      "second/frontend/dist-tests/.built-for-tests": {
+       "text": ""
+      },
+      "second/frontend/dist-tests/index.html": {
+       "text": "built\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "reused the test build of these sources from another worktree\n"
+    }
+   ]
+  },
   "tests/test_makefile_warm_worktree.py::test_a_worktree_keeps_its_own_test_durations#42d5073ceafc": {
    "[[\"sh\", \"<REPO>/tools/warm_worktree.sh\", \"durations\"], \"<TMP>/tree\", null]": [
     {
@@ -180508,6 +181136,21 @@
    ]
   },
   "tests/test_makefile_warm_worktree.py::test_a_worktree_keeps_its_own_test_durations#9d614ad685f6": {
+   "[[\"sh\", \"<REPO>/tools/warm_worktree.sh\", \"durations\"], \"<TMP>/tree\", null]": [
+    {
+     "argv": [
+      "sh",
+      "<REPO>/tools/warm_worktree.sh",
+      "durations"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": null,
+     "stdout": null
+    }
+   ]
+  },
+  "tests/test_makefile_warm_worktree.py::test_a_worktree_keeps_its_own_test_durations#d9833a2e4d1a": {
    "[[\"sh\", \"<REPO>/tools/warm_worktree.sh\", \"durations\"], \"<TMP>/tree\", null]": [
     {
      "argv": [
@@ -180585,6 +181228,156 @@
     }
    ]
   },
+  "tests/test_makefile_warm_worktree.py::test_a_worktree_lints_from_its_own_eslint_cache#d9833a2e4d1a": {
+   "[[\"make\", \"lint-frontend\", \"FRONTEND_DIR=<TMP>/first/frontend\", \"MAIN_CHECKOUT=<TMP>/main\", \"SHARED_CACHE=<TMP>/shared\", \"TEST_LOCK=<TMP>/make-test.lock\"], \"<REPO>\", null]": [
+    {
+     "argv": [
+      "make",
+      "lint-frontend",
+      "FRONTEND_DIR=<TMP>/first/frontend",
+      "MAIN_CHECKOUT=<TMP>/main",
+      "SHARED_CACHE=<TMP>/shared",
+      "TEST_LOCK=<TMP>/make-test.lock"
+     ],
+     "fs": {
+      "first/frontend/.eslintcache": {
+       "text": "{\"<TMP>/first/frontend/app/app.ts\":\"1\"}"
+      },
+      "first/frontend/.lint-refresh.lock": {
+       "text": ""
+      },
+      "first/frontend/.tsbuildinfo": {
+       "text": "{\"root\":[\"./app/app.ts\"]}"
+      },
+      "shared": {
+       "dir": true
+      },
+      "shared/eslintcache": {
+       "text": "{\"@FRONTEND@/app/app.ts\":\"1\"}"
+      },
+      "shared/tsbuildinfo": {
+       "text": "{\"root\":[\"./app/app.ts\"]}"
+      },
+      "stub.log": {
+       "text": "npm run lint\ncache none\nbuild info none\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"make\", \"lint-frontend\", \"FRONTEND_DIR=<TMP>/second/frontend\", \"MAIN_CHECKOUT=<TMP>/main\", \"SHARED_CACHE=<TMP>/shared\", \"TEST_LOCK=<TMP>/make-test.lock\"], \"<REPO>\", null]": [
+    {
+     "argv": [
+      "make",
+      "lint-frontend",
+      "FRONTEND_DIR=<TMP>/second/frontend",
+      "MAIN_CHECKOUT=<TMP>/main",
+      "SHARED_CACHE=<TMP>/shared",
+      "TEST_LOCK=<TMP>/make-test.lock"
+     ],
+     "fs": {
+      "second/frontend/.eslintcache": {
+       "text": "{\"<TMP>/second/frontend/app/app.ts\":\"1\"}"
+      },
+      "second/frontend/.lint-refresh.lock": {
+       "text": ""
+      },
+      "second/frontend/.tsbuildinfo": {
+       "text": "{\"root\":[\"./app/app.ts\"]}"
+      },
+      "shared/eslintcache": {
+       "text": "{\"@FRONTEND@/app/app.ts\":\"1\"}"
+      },
+      "shared/tsbuildinfo": {
+       "text": "{\"root\":[\"./app/app.ts\"]}"
+      },
+      "stub.log": {
+       "text": "npm run lint\ncache {mine}\nbuild info {\"root\":[\"./app/app.ts\"]}\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ]
+  },
+  "tests/test_makefile_warm_worktree.py::test_a_worktree_type_checks_from_its_own_build_info#d9833a2e4d1a": {
+   "[[\"make\", \"lint-frontend\", \"FRONTEND_DIR=<TMP>/first/frontend\", \"MAIN_CHECKOUT=<TMP>/main\", \"SHARED_CACHE=<TMP>/shared\", \"TEST_LOCK=<TMP>/make-test.lock\"], \"<REPO>\", null]": [
+    {
+     "argv": [
+      "make",
+      "lint-frontend",
+      "FRONTEND_DIR=<TMP>/first/frontend",
+      "MAIN_CHECKOUT=<TMP>/main",
+      "SHARED_CACHE=<TMP>/shared",
+      "TEST_LOCK=<TMP>/make-test.lock"
+     ],
+     "fs": {
+      "first/frontend/.eslintcache": {
+       "text": "{\"<TMP>/first/frontend/app/app.ts\":\"1\"}"
+      },
+      "first/frontend/.lint-refresh.lock": {
+       "text": ""
+      },
+      "first/frontend/.tsbuildinfo": {
+       "text": "{\"root\":[\"./app/app.ts\"]}"
+      },
+      "shared": {
+       "dir": true
+      },
+      "shared/eslintcache": {
+       "text": "{\"@FRONTEND@/app/app.ts\":\"1\"}"
+      },
+      "shared/tsbuildinfo": {
+       "text": "{\"root\":[\"./app/app.ts\"]}"
+      },
+      "stub.log": {
+       "text": "npm run lint\ncache none\nbuild info none\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ],
+   "[[\"make\", \"lint-frontend\", \"FRONTEND_DIR=<TMP>/second/frontend\", \"MAIN_CHECKOUT=<TMP>/main\", \"SHARED_CACHE=<TMP>/shared\", \"TEST_LOCK=<TMP>/make-test.lock\"], \"<REPO>\", null]": [
+    {
+     "argv": [
+      "make",
+      "lint-frontend",
+      "FRONTEND_DIR=<TMP>/second/frontend",
+      "MAIN_CHECKOUT=<TMP>/main",
+      "SHARED_CACHE=<TMP>/shared",
+      "TEST_LOCK=<TMP>/make-test.lock"
+     ],
+     "fs": {
+      "second/frontend/.eslintcache": {
+       "text": "{\"<TMP>/second/frontend/app/app.ts\":\"1\"}"
+      },
+      "second/frontend/.lint-refresh.lock": {
+       "text": ""
+      },
+      "second/frontend/.tsbuildinfo": {
+       "text": "{\"root\":[\"./app/app.ts\"]}"
+      },
+      "shared/eslintcache": {
+       "text": "{\"@FRONTEND@/app/app.ts\":\"1\"}"
+      },
+      "shared/tsbuildinfo": {
+       "text": "{\"root\":[\"./app/app.ts\"]}"
+      },
+      "stub.log": {
+       "text": "npm run lint\ncache {\"<TMP>/second/frontend/app/app.ts\":\"1\"}\nbuild info {mine}\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ]
+  },
   "tests/test_makefile_warm_worktree.py::test_a_worktree_without_test_durations_starts_from_the_main_checkouts#42d5073ceafc": {
    "[[\"sh\", \"<REPO>/tools/warm_worktree.sh\", \"durations\"], \"<TMP>/tree\", null]": [
     {
@@ -180614,6 +181407,34 @@
    ]
   },
   "tests/test_makefile_warm_worktree.py::test_a_worktree_without_test_durations_starts_from_the_main_checkouts#9d614ad685f6": {
+   "[[\"sh\", \"<REPO>/tools/warm_worktree.sh\", \"durations\"], \"<TMP>/tree\", null]": [
+    {
+     "argv": [
+      "sh",
+      "<REPO>/tools/warm_worktree.sh",
+      "durations"
+     ],
+     "fs": {
+      "tree/.pytest_cache": {
+       "dir": true
+      },
+      "tree/.pytest_cache/v": {
+       "dir": true
+      },
+      "tree/.pytest_cache/v/forked_run": {
+       "dir": true
+      },
+      "tree/.pytest_cache/v/forked_run/seconds": {
+       "text": "{\"tests/test_a.py::test_slow\": 9.0}"
+      }
+     },
+     "returncode": 0,
+     "stderr": null,
+     "stdout": null
+    }
+   ]
+  },
+  "tests/test_makefile_warm_worktree.py::test_a_worktree_without_test_durations_starts_from_the_main_checkouts#d9833a2e4d1a": {
    "[[\"sh\", \"<REPO>/tools/warm_worktree.sh\", \"durations\"], \"<TMP>/tree\", null]": [
     {
      "argv": [
@@ -180737,7 +181558,55 @@
     }
    ]
   },
-  "tests/test_makefile_warm_worktree.py::test_refreshing_the_eslint_cache_leaves_it_for_the_next_worktree#42d5073ceafc": {
+  "tests/test_makefile_warm_worktree.py::test_cloned_packages_count_as_installed_on_the_next_run#d9833a2e4d1a": {
+   "[[\"make\", \"frontend_deps\", \"FRONTEND_DIR=<TMP>/tree/frontend\", \"MAIN_CHECKOUT=<TMP>/main\", \"SHARED_CACHE=<TMP>/shared\", \"TEST_LOCK=<TMP>/make-test.lock\"], \"<REPO>\", null]": [
+    {
+     "argv": [
+      "make",
+      "frontend_deps",
+      "FRONTEND_DIR=<TMP>/tree/frontend",
+      "MAIN_CHECKOUT=<TMP>/main",
+      "SHARED_CACHE=<TMP>/shared",
+      "TEST_LOCK=<TMP>/make-test.lock"
+     ],
+     "fs": {
+      "tree/frontend/node_modules": {
+       "dir": true
+      },
+      "tree/frontend/node_modules/.bin": {
+       "dir": true
+      },
+      "tree/frontend/node_modules/.bin/testem": {
+       "text": "#!/bin/sh\n"
+      },
+      "tree/frontend/node_modules/.package-lock.json": {
+       "text": "{}"
+      },
+      "tree/frontend/node_modules/left-pad.js": {
+       "text": "module.exports = 1;\n"
+      }
+     },
+     "returncode": 0,
+     "stderr": "",
+     "stdout": "cloned node_modules from the main checkout\n"
+    },
+    {
+     "argv": [
+      "make",
+      "frontend_deps",
+      "FRONTEND_DIR=<TMP>/tree/frontend",
+      "MAIN_CHECKOUT=<TMP>/main",
+      "SHARED_CACHE=<TMP>/shared",
+      "TEST_LOCK=<TMP>/make-test.lock"
+     ],
+     "fs": {},
+     "returncode": 0,
+     "stderr": "",
+     "stdout": ""
+    }
+   ]
+  },
+  "tests/test_makefile_warm_worktree.py::test_refreshing_the_lint_caches_leaves_them_for_the_next_worktree#d9833a2e4d1a": {
    "[[\"make\", \"lint-frontend\", \"FRONTEND_DIR=<TMP>/second/frontend\", \"MAIN_CHECKOUT=<TMP>/main\", \"SHARED_CACHE=<TMP>/shared\", \"TEST_LOCK=<TMP>/make-test.lock\"], \"<REPO>\", null]": [
     {
      "argv": [
@@ -180749,17 +181618,23 @@
       "TEST_LOCK=<TMP>/make-test.lock"
      ],
      "fs": {
-      "second/frontend/.eslint-refresh.lock": {
-       "text": ""
-      },
       "second/frontend/.eslintcache": {
        "text": "{\"<TMP>/second/frontend/app/app.ts\":\"1\"}"
+      },
+      "second/frontend/.lint-refresh.lock": {
+       "text": ""
+      },
+      "second/frontend/.tsbuildinfo": {
+       "text": "{\"root\":[\"./app/app.ts\"]}"
       },
       "shared/eslintcache": {
        "text": "{\"@FRONTEND@/app/app.ts\":\"1\"}"
       },
+      "shared/tsbuildinfo": {
+       "text": "{\"root\":[\"./app/app.ts\"]}"
+      },
       "stub.log": {
-       "text": "npm run lint\ncache {\"<TMP>/second/frontend/app/app.ts\":\"1\"}\n"
+       "text": "npm run lint\ncache {\"<TMP>/second/frontend/app/app.ts\":\"1\"}\nbuild info {\"root\":[\"./app/app.ts\"]}\n"
       }
      },
      "returncode": 0,
@@ -180767,22 +181642,25 @@
      "stdout": ""
     }
    ],
-   "[[\"make\", \"refresh_eslint_cache\", \"FRONTEND_DIR=<TMP>/first/frontend\", \"MAIN_CHECKOUT=<TMP>/main\", \"SHARED_CACHE=<TMP>/shared\", \"TEST_LOCK=<TMP>/make-test.lock\"], \"<REPO>\", null]": [
+   "[[\"make\", \"refresh_lint_caches\", \"FRONTEND_DIR=<TMP>/first/frontend\", \"MAIN_CHECKOUT=<TMP>/main\", \"SHARED_CACHE=<TMP>/shared\", \"TEST_LOCK=<TMP>/make-test.lock\"], \"<REPO>\", null]": [
     {
      "argv": [
       "make",
-      "refresh_eslint_cache",
+      "refresh_lint_caches",
       "FRONTEND_DIR=<TMP>/first/frontend",
       "MAIN_CHECKOUT=<TMP>/main",
       "SHARED_CACHE=<TMP>/shared",
       "TEST_LOCK=<TMP>/make-test.lock"
      ],
      "fs": {
-      "first/frontend/.eslint-refresh.lock": {
-       "text": ""
-      },
       "first/frontend/.eslintcache": {
        "text": "{\"<TMP>/first/frontend/app/app.ts\":\"1\"}"
+      },
+      "first/frontend/.lint-refresh.lock": {
+       "text": ""
+      },
+      "first/frontend/.tsbuildinfo": {
+       "text": "{\"root\":[\"./app/app.ts\"]}"
       },
       "shared": {
        "dir": true
@@ -180790,8 +181668,11 @@
       "shared/eslintcache": {
        "text": "{\"@FRONTEND@/app/app.ts\":\"1\"}"
       },
+      "shared/tsbuildinfo": {
+       "text": "{\"root\":[\"./app/app.ts\"]}"
+      },
       "stub.log": {
-       "text": "npm run --silent lint:js\ncache none\n"
+       "text": "npm run --silent lint:js\nnpm run --silent lint:types\ncache none\nbuild info none\n"
       }
      },
      "returncode": 0,

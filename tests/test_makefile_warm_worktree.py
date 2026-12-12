@@ -159,16 +159,47 @@ def test_a_worktree_lints_from_its_own_eslint_cache(tmp_path):
 
 @needs_make
 @replays
-def test_refreshing_the_eslint_cache_leaves_it_for_the_next_worktree(tmp_path):
+def test_refreshing_the_lint_caches_leaves_them_for_the_next_worktree(tmp_path):
     first = _checkout(tmp_path / "first")
     _installed(first)
     second = _checkout(tmp_path / "second")
     _installed(second)
-    _make(tmp_path, "refresh_eslint_cache", first, tmp_path / "main")
+    _make(tmp_path, "refresh_lint_caches", first, tmp_path / "main")
 
     calls = _make(tmp_path, "lint-frontend", second, tmp_path / "main")
 
     assert f'cache {{"{os.path.realpath(second)}/app/app.ts":"1"}}' in calls
+    assert 'build info {"root":["./app/app.ts"]}' in calls
+
+
+@needs_make
+@replays
+def test_a_fresh_worktree_type_checks_from_the_build_info_the_last_worktree_left(tmp_path):
+    first = _checkout(tmp_path / "first")
+    _installed(first)
+    second = _checkout(tmp_path / "second")
+    _installed(second)
+    _make(tmp_path, "lint-frontend", first, tmp_path / "main")
+
+    calls = _make(tmp_path, "lint-frontend", second, tmp_path / "main")
+
+    assert 'build info {"root":["./app/app.ts"]}' in calls, (
+        "without the build info, ember-tsc checks the whole program again")
+
+
+@needs_make
+@replays
+def test_a_worktree_type_checks_from_its_own_build_info(tmp_path):
+    first = _checkout(tmp_path / "first")
+    _installed(first)
+    second = _checkout(tmp_path / "second")
+    _installed(second)
+    _make(tmp_path, "lint-frontend", first, tmp_path / "main")
+    (second / ".tsbuildinfo").write_text("{mine}")
+
+    calls = _make(tmp_path, "lint-frontend", second, tmp_path / "main")
+
+    assert "build info {mine}" in calls
 
 
 @replays

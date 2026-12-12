@@ -6,3 +6,9 @@ case "$*" in
 	printf '{"%s/app/app.ts":"1"}' "$(pwd -P)" > .eslintcache
 	;;
 esac
+case "$*" in
+"run lint" | "run --silent lint:types")
+	printf "build info %s\n" "$(cat .tsbuildinfo 2>/dev/null || echo none)" >> "$STUB_LOG"
+	printf '{"root":["./app/app.ts"]}' > .tsbuildinfo
+	;;
+esac

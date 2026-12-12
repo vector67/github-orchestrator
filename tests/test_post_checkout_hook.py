@@ -28,22 +28,22 @@ def _repository(tmp_path):
     return main, log
 
 
-def test_a_new_worktree_warms_its_eslint_cache(tmp_path):
+def test_a_new_worktree_warms_its_lint_caches(tmp_path):
     main, log = _repository(tmp_path)
     tree = tmp_path / "tree"
 
     _git(main, log, "worktree", "add", "-q", str(tree))
 
-    warmed = f"{os.path.realpath(tree)}: make --no-print-directory refresh_eslint_cache"
+    warmed = f"{os.path.realpath(tree)}: make --no-print-directory refresh_lint_caches"
     assert until(lambda: warmed in log.read_text().splitlines(), seconds=5), (
         f"a new worktree lints from cold until its cache is warm; the hook ran {log.read_text()!r}")
 
 
-def test_switching_branches_leaves_the_eslint_cache_alone(tmp_path):
+def test_switching_branches_leaves_the_lint_caches_alone(tmp_path):
     main, log = _repository(tmp_path)
     _git(main, log, "branch", "other")
 
     _git(main, log, "checkout", "-q", "other")
 
     assert not until(lambda: log.read_text(), seconds=1), (
-        "an existing tree keeps its own cache, which lint refreshes as it goes")
+        "an existing tree keeps its own caches, which lint refreshes as it goes")

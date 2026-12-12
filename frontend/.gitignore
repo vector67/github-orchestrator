@@ -10,7 +10,8 @@
 *.local
 /.pnp*
 /.eslintcache
-/.eslint-refresh.lock
+/.lint-refresh.lock
+/.tsbuildinfo
 /coverage/
 /npm-debug.log*
 /testem.log

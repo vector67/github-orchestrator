@@ -26,7 +26,7 @@
     "lint:hbs:fix": "ember-template-lint . --fix",
     "lint:js": "eslint . --cache --cache-strategy content",
     "lint:js:fix": "eslint . --fix",
-    "lint:types": "ember-tsc --noEmit",
+    "lint:types": "ember-tsc --noEmit --incremental --tsBuildInfoFile .tsbuildinfo",
     "start": "vite",
     "test": "vite build --mode development --outDir dist-tests && npm run test:built",
     "test:built": "testem ci -f testem.cjs --port 0",

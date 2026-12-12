@@ -4,7 +4,7 @@ PYTEST_WORKERS ?= 8
 SERVED_APP := $(CURDIR)/src/github_orchestrator/board_api/static/app
 PREVIEW_PORT ?= 8791
 RESTART_LOCK := $(CURDIR)/.restart-all.lock
-ESLINT_REFRESH_LOCK = $(FRONTEND_DIR)/.eslint-refresh.lock
+LINT_REFRESH_LOCK = $(FRONTEND_DIR)/.lint-refresh.lock
 HOLDING_LOCK := $(if $(shell command -v lockf),lockf -k,flock -o)
 TRYING_LOCK := $(if $(shell command -v lockf),lockf -k -s -t 0,flock -o -n)
 WARM_WORKTREE := sh $(CURDIR)/tools/warm_worktree.sh
@@ -19,7 +19,7 @@ IN_TEST_LOCK = if [ -n "$$HOLDING_TEST_LOCK" ]; then \
 		HOLDING_TEST_LOCK=1 $(HOLDING_LOCK) $(TEST_LOCK) $(MAKE) --no-print-directory $@-holding-the-lock; \
 	fi
 
-.PHONY: dev-install build_frontend frontend_deps install_hooks restart-all restart-all-holding-the-lock notifier_apps fmt fmt-check lint lint-python lint-frontend refresh_eslint_cache refresh_eslint_cache-holding-the-lock lint-fix lint-python-fix lint-frontend-fix test test-python test-frontend test-holding-the-lock test-python-holding-the-lock test-frontend-holding-the-lock record interface-report measure-test-speed measure-test-speed-holding-the-lock watch preview contract
+.PHONY: dev-install build_frontend frontend_deps install_hooks restart-all restart-all-holding-the-lock notifier_apps fmt fmt-check lint lint-python lint-frontend refresh_lint_caches refresh_lint_caches-holding-the-lock lint-fix lint-python-fix lint-frontend-fix test test-python test-frontend test-holding-the-lock test-python-holding-the-lock test-frontend-holding-the-lock record interface-report measure-test-speed measure-test-speed-holding-the-lock watch preview contract
 
 dev-install:
 	uv tool install --force --editable .
@@ -108,23 +108,24 @@ lint-python:
 	[ "$$(verdict ruff)$$(verdict ty)$$(verdict layering)" = okokok ]
 
 lint-frontend:
-	@$(HOLDING_LOCK) $(ESLINT_REFRESH_LOCK) true
+	@$(HOLDING_LOCK) $(LINT_REFRESH_LOCK) true
 	@$(MAKE) frontend_deps
-	@cd $(FRONTEND_DIR) && $(WARM_WORKTREE) restore_eslint_cache . && log=$$(mktemp) && trap 'rm -f "$$log" "$$log.status"' EXIT; \
+	@cd $(FRONTEND_DIR) && $(WARM_WORKTREE) restore_lint_caches . && log=$$(mktemp) && trap 'rm -f "$$log" "$$log.status"' EXIT; \
 	{ npm run lint; echo $$? > "$$log.status"; } 2>&1 | tee "$$log"; \
-	$(WARM_WORKTREE) store_eslint_cache .; \
+	$(WARM_WORKTREE) store_lint_caches .; \
 	[ "$$(cat "$$log.status")" -eq 0 ] && exit 0; \
 	grep -qE 'lint:(format|js|css|hbs) exited with code [1-9]' "$$log" && \
 	echo "fix: make lint-frontend-fix fixes prettier and what eslint, stylelint and ember-template-lint can; edit the rest"; \
 	exit 1
 
-refresh_eslint_cache:
-	@$(HOLDING_LOCK) $(ESLINT_REFRESH_LOCK) $(MAKE) --no-print-directory refresh_eslint_cache-holding-the-lock
+refresh_lint_caches:
+	@$(HOLDING_LOCK) $(LINT_REFRESH_LOCK) $(MAKE) --no-print-directory refresh_lint_caches-holding-the-lock
 
-refresh_eslint_cache-holding-the-lock:
+refresh_lint_caches-holding-the-lock:
 	@$(MAKE) --no-print-directory frontend_deps
-	@cd $(FRONTEND_DIR) && $(WARM_WORKTREE) restore_eslint_cache . && \
-	{ npm run --silent lint:js > /dev/null 2>&1; $(WARM_WORKTREE) store_eslint_cache .; }
+	@cd $(FRONTEND_DIR) && $(WARM_WORKTREE) restore_lint_caches . && \
+	{ npm run --silent lint:js > /dev/null 2>&1 & npm run --silent lint:types > /dev/null 2>&1 & wait; \
+	$(WARM_WORKTREE) store_lint_caches .; }
 
 lint-fix:
 	@echo "==> Fixing python"

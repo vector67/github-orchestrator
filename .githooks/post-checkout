@@ -1,4 +1,4 @@
 #!/bin/sh
 [ "$1" = 0000000000000000000000000000000000000000 ] || exit 0
-nohup make --no-print-directory refresh_eslint_cache > /dev/null 2>&1 &
+nohup make --no-print-directory refresh_lint_caches > /dev/null 2>&1 &
 exit 0

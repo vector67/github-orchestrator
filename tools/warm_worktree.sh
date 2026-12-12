@@ -47,20 +47,27 @@ store_test_build() {
 }
 
 shared_eslint_cache=${SHARED_CACHE:-}/eslintcache
+shared_tsbuildinfo=${SHARED_CACHE:-}/tsbuildinfo
 frontend_placeholder=@FRONTEND@
 
-restore_eslint_cache() {
+restore_lint_caches() {
 	frontend=$(cd "$1" && pwd -P)
-	[ ! -e "$frontend/.eslintcache" ] && [ -e "$shared_eslint_cache" ] || return 0
-	sed "s#$frontend_placeholder/#$frontend/#g" "$shared_eslint_cache" > "$frontend/.eslintcache"
+	[ -e "$frontend/.eslintcache" ] || [ ! -e "$shared_eslint_cache" ] ||
+		sed "s#$frontend_placeholder/#$frontend/#g" "$shared_eslint_cache" > "$frontend/.eslintcache"
+	[ -e "$frontend/.tsbuildinfo" ] || [ ! -e "$shared_tsbuildinfo" ] ||
+		cp "$shared_tsbuildinfo" "$frontend/.tsbuildinfo"
 }
 
-store_eslint_cache() {
+store_lint_caches() {
 	frontend=$(cd "$1" && pwd -P)
-	[ -e "$frontend/.eslintcache" ] || return 0
 	mkdir -p "$SHARED_CACHE"
-	sed "s#$frontend/#$frontend_placeholder/#g" "$frontend/.eslintcache" > "$shared_eslint_cache.$$" &&
-		mv "$shared_eslint_cache.$$" "$shared_eslint_cache"
+	[ ! -e "$frontend/.eslintcache" ] || {
+		sed "s#$frontend/#$frontend_placeholder/#g" "$frontend/.eslintcache" > "$shared_eslint_cache.$$" &&
+			mv "$shared_eslint_cache.$$" "$shared_eslint_cache"
+	}
+	[ ! -e "$frontend/.tsbuildinfo" ] || {
+		cp "$frontend/.tsbuildinfo" "$shared_tsbuildinfo.$$" && mv "$shared_tsbuildinfo.$$" "$shared_tsbuildinfo"
+	}
 }
 
 durations() {
@@ -71,10 +78,10 @@ durations() {
 }
 
 case "${1:-}" in
-clone_node_modules | restore_test_build | store_test_build | restore_eslint_cache | store_eslint_cache) "$1" "$2" ;;
+clone_node_modules | restore_test_build | store_test_build | restore_lint_caches | store_lint_caches) "$1" "$2" ;;
 durations) durations ;;
 *)
-	echo "usage: $0 clone_node_modules|restore_test_build|store_test_build|restore_eslint_cache|store_eslint_cache <frontend> | durations" >&2
+	echo "usage: $0 clone_node_modules|restore_test_build|store_test_build|restore_lint_caches|store_lint_caches <frontend> | durations" >&2
 	exit 2
 	;;
 esac
