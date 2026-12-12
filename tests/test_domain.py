@@ -8,29 +8,35 @@ from tests.builders import a_pr
     ("[PROJ-70] Rename order totals", "stress-live-070", "PROJ-70"),
     ("[PROJ-70] Rename order totals", "PROJ-7-widgets", "PROJ-70"),
     ("PROJ-70: Rename order totals", "PROJ-7-widgets", "PROJ-70"),
+    ("Rename order totals (PROJ-70)", "rename-totals", "PROJ-70"),
+    ("Fix login (PROJ-12)", "PROJ-7-login", "PROJ-12"),
+    ("Move OPS-3 next to PROJ-70", "move", "OPS-3"),
     ("Add widgets", "PROJ-7-widgets", "PROJ-7"),
     ("Ship 0.7.0", "release-0.7.0", None),
     ("Rename order totals", "stress-live-070", None),
     ("Bump lodash", "fix-123-lodash", None),
     ("Bump the parser to V-2.1", "parser-v2", None),
-    ("Use UTF-8 for exports", "utf8-exports", None),
-    ("Follow ISO-9001 for audits", "audits", None),
-    ("Hash with SHA-256", "PROJ-7-hashes", "PROJ-7"),
-    ("HTTP-2 for the API", "http2", None),
-    ("Rename order totals (PROJ-70)", "rename-totals", None),
+    ("Use UTF-8 for exports", "utf8-exports", "UTF-8"),
+    ("Follow ISO-9001 for audits", "audits", "ISO-9001"),
+    ("Hash with SHA-256", "PROJ-7-hashes", "SHA-256"),
+    ("HTTP-2 for the API", "http2", "HTTP-2"),
 ])
-def test_a_title_names_a_ticket_only_leading_it_and_a_branch_anywhere(title, branch, ticket):
+def test_without_a_tracker_project_the_first_key_anywhere_in_the_title_then_the_branch_counts(title, branch, ticket):
     assert ticket_key(title, branch, None) == ticket
 
 
 @pytest.mark.parametrize(("title", "branch", "ticket"), [
     ("Use UTF-8 for PROJ-7 exports", "utf8-exports", "PROJ-7"),
     ("[OPS-3] Move the exporter", "PROJ-7-move-exporter", "PROJ-7"),
-    ("[OPS-3] Move the exporter", "move-exporter", "OPS-3"),
+    ("[OPS-3] Move the exporter", "move-exporter", None),
     ("Use UTF-8 for exports", "utf8-exports", None),
-    ("[PROJECT-3] Move the exporter", "move-exporter", "PROJECT-3"),
+    ("Follow ISO-9001 for audits", "audits", None),
+    ("Hash with SHA-256", "hashes", None),
+    ("[PROJECT-3] Move the exporter", "move-exporter", None),
+    ("Fix login (PROJ-12)", "PROJ-7-login", "PROJ-12"),
+    ("Move PROJ-3 next to PROJ-70", "move", "PROJ-3"),
 ])
-def test_a_key_of_the_tracker_project_wins_wherever_it_stands(title, branch, ticket):
+def test_with_a_tracker_project_only_its_keys_count_in_the_title_then_the_branch(title, branch, ticket):
     assert ticket_key(title, branch, "PROJ") == ticket
 
 

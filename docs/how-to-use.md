@@ -261,8 +261,11 @@ issues on the pull request's repo, `"jira"` for a Jira project, or `"none"`, the
 which proposes a reply saying the work belongs elsewhere and never a ticket.
 `tracker_project` is the Jira project key tickets go to by default; it is
 required with `"jira"` and refused with any other tracker. Only with `"jira"`
-does a review run look for a ticket key in the branch and read the ticket
-through the Atlassian MCP server, and only then does `doctor` check that server.
+does a review run look for a ticket key and read the ticket through the
+Atlassian MCP server, and only then does `doctor` check that server. The key is
+the first one anywhere in the pull request's title, else the first in its branch;
+with `tracker_project` set only that project's keys count, and without it any
+Jira-shaped key does.
 
 `jev_verdicts` (default `false`) is an unfinished experiment, not ready to use:
 it gives the verdict on a thread in someone else's PR with Jev, TypeSafe's
