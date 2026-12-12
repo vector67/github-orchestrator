@@ -225,10 +225,13 @@ def test_a_hub_that_answers_is_up_whatever_the_watcher_lock_says(machine, run_cl
     assert _hub(run_cli) == "Hub: http://127.0.0.1:8720, watching 1 repo"
 
 
-def test_a_hub_that_answers_has_its_watcher_running_whatever_the_lock_says(machine, run_cli):
+def test_a_hub_that_answers_while_no_watcher_holds_the_lock_says_the_watcher_is_not_running(
+        machine, run_cli):
     machine.serving("http://127.0.0.1:8720")
     _beat(machine, 42)
-    assert _health(run_cli) == "Watcher: alive, last polled 42s ago"
+    ran = run_cli("status")
+    assert _health(run_cli) == "Watcher: not running — last polled 42s ago"
+    assert ran.code == 1
 
 
 def test_status_first_names_the_version_the_hub_runs_and_the_instance(machine, run_cli):
@@ -355,7 +358,8 @@ def test_status_exits_0_while_the_hub_watches_and_the_watcher_polls(machine, run
     machine.serving("http://127.0.0.1:8720")
     _beat(machine, 42)
 
-    assert run_cli("status").code == 0
+    with _lock(machine):
+        assert run_cli("status").code == 0
 
 
 def test_status_exits_1_when_no_hub_answers(machine, run_cli):
