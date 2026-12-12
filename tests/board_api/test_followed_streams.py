@@ -112,5 +112,31 @@ def test_following_anything_but_a_pull_requests_stream_is_refused(server, path):
     assert answer.json()["errors"][0]["code"] == "malformed-request"
 
 
+def test_streams_followed_from_another_sites_page_are_refused(server):
+    stream = Events(server["port"], f"/api/streams?{urlencode({'follow': WIDGETS_NOTES})}",
+                    headers={"Origin": "http://evil.example", "Sec-Fetch-Site": "cross-site"})
+    try:
+        assert stream.answer.status == 403
+    finally:
+        stream.close()
+
+
+def test_a_path_followed_twice_is_streamed_once(server, followed):
+    stream = followed(WIDGETS_NOTES, WIDGETS_NOTES)
+    stream.event()
+
+    server["server"].panels.panel.changes_text = "# Renamed the helper\n"
+
+    assert json.loads(stream.event()["data"])["data"] == {"markdown": "# Renamed the helper\n"}
+
+
+def test_following_more_paths_than_one_page_could_show_is_refused(followed):
+    stream = followed(*[f"/pr/acme/widgets/{number}/api/manager/changes/stream"
+                        for number in range(1, 102)])
+
+    assert stream.answer.status == 400
+    assert json.loads(stream.answer.read())["errors"][0]["code"] == "malformed-request"
+
+
 def test_following_nothing_is_refused(server):
     assert server["server"].client.get("/api/streams").status_code == 400

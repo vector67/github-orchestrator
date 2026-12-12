@@ -119,6 +119,14 @@ def test_a_question_holding_a_lone_surrogate_is_refused_before_the_manager_hears
     assert manager.asked == []
 
 
+def test_a_question_holding_a_nul_byte_is_refused_before_the_manager_hears_it(web, manager):
+    answer = web.post("/api/terminal/questions", json={"prompt": "why\u0000this"})
+
+    assert answer.status_code == 400
+    assert answer.json()["errors"][0]["code"] == "malformed-request"
+    assert manager.asked == []
+
+
 def test_a_question_too_long_to_hand_the_agent_as_one_argument_is_refused(web, manager):
     answer = web.post("/api/terminal/questions", json={"prompt": "why " * 5000})
 

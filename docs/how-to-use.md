@@ -253,7 +253,9 @@ wall, each PR's page with its board, the Runs page and the Terminals page.
 
 `hub_host` (default `"127.0.0.1"`) is the address the hub listens on. Set it to
 `"0.0.0.0"` to open the board from another device on your network, such as a
-phone. The board has no login, so anyone on that network can then use it.
+phone. The board has no login, so anyone on that network can then run any
+command on this machine as you: the board opens terminals and sets the command
+each new worktree runs.
 
 `tracker` says where the comment agent looks for and proposes tickets when a
 comment asks for work that belongs outside the pull request: `"github"` for

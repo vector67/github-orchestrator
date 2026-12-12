@@ -64,6 +64,14 @@ def test_the_reserved_name_is_refused_from_the_environment_too(entry, monkeypatc
     assert "config is reserved" in capsys.readouterr().err
 
 
+def test_the_name_accounts_is_reserved_for_the_folder_every_instance_shares(entry, capsys):
+    code, env = entry("--instance", "accounts", "status")
+
+    assert code == 2
+    assert env is None
+    assert "accounts is reserved" in capsys.readouterr().err
+
+
 def test_an_instance_name_that_is_not_a_plain_name_is_refused(entry, capsys):
     code, _ = entry("--instance", "../work", "status")
 
