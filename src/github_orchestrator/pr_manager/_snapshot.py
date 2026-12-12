@@ -14,7 +14,7 @@ from github_orchestrator.change_detection import (
     ReviewerStatus,
 )
 from github_orchestrator.conversation import ConversationManager
-from github_orchestrator.domain import RerequestCancellation, ReviewerPick
+from github_orchestrator.domain import RerequestCancellation, ReviewerPick, ticket_key
 from github_orchestrator.pr_manager._config import ManagerConfig
 from github_orchestrator.working_copies import WrongBranch
 
@@ -65,7 +65,8 @@ def dashboard_of(config: ManagerConfig, facts: Facts | None, *, run: Run | None,
         url=(facts.url if facts else None) or None,
         branch=None if facts is None else facts.branch,
         base_branch=None if facts is None else facts.base_branch,
-        ticket=None if facts is None else facts.ticket,
+        ticket=None if facts is None else ticket_key(
+            facts.title, facts.branch, config.tracker_project),
         author=None if facts is None or facts.author == "unknown" else facts.author,
         is_author=None if facts is None else facts.is_author,
         detailed_reviewer=None if facts is None else facts.detailed_reviewer,

@@ -12,3 +12,4 @@ class ManagerConfig:
     agent_name: str
     refresh_interval: float
     undismiss_command: str
+    tracker_project: str | None

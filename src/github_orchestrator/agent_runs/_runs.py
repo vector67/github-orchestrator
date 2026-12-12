@@ -322,9 +322,10 @@ class AgentRuns:
                  agent: Agent, command: str, model: str,
                  summary_model: str, pytest_workers: int, transcripts_dir: Path,
                  runs_log: Path, clamp: Sequence[str], trust: AgentConfigTrust,
-                 jira_tickets: bool) -> None:
+                 jira_tickets: bool, tracker_project: str | None) -> None:
         self._popen = popen
         self._jira_tickets = jira_tickets
+        self._tracker_project = tracker_project
         self._trust = trust
         self._clamp = tuple(clamp)
         self._command = command_argv(command)
@@ -431,7 +432,7 @@ class AgentRuns:
                branch: str, additions: int, deletions: int) -> AgentRun | str:
         return self._pr_run(worktree, pr, event_type, review_prompt(
             self._commands, self._changes_file, pr, title, url, branch, additions, deletions,
-            jira_tickets=self._jira_tickets),
+            jira_tickets=self._jira_tickets, tracker_project=self._tracker_project),
             yours=False)
 
     def rereview(self, worktree: str, pr: Pr, event_type: str, *, title: str, url: str,
