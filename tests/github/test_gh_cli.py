@@ -315,6 +315,29 @@ def test_a_mutation_github_answers_with_errors_is_a_failure():
         real_github(gh=gh).reply_to_thread("PRRT_bogus", "on it")
 
 
+class _GraphqlWantingStringNames(ScriptedGh):
+    def world_answers(self, request):
+        for key in ("owner", "name"):
+            if key in request.variables and not isinstance(request.variables[key], str):
+                return Failure(f"gh: Variable ${key} of type String! was provided invalid value")
+        return super().world_answers(request)
+
+
+def _world_in(repo):
+    world = FakeGitHub(account=ME)
+    world.add_pr(a_pr(7, repo), PullRequestState(author="anna", head_sha="a" * 40, branch="PROJ-7"),
+                 created_at="2026-09-01T00:00:00Z")
+    return world
+
+
+@pytest.mark.parametrize("repo", ["acme/2048", "null/widgets", "acme/true"])
+def test_a_repo_named_like_a_number_or_keyword_still_loads_its_threads_and_state(repo):
+    github = real_github(gh=_GraphqlWantingStringNames(_world_in(repo)))
+
+    assert github.threads(a_pr(7, repo)) == []
+    assert github.pr_state(a_pr(7, repo)).head_sha == "a" * 40
+
+
 def test_a_write_github_refuses_carries_its_reason():
     gh = ScriptedGh().answer(f"POST repos/{REPO}/pulls/7/comments",
                              Failure("gh: Validation Failed (HTTP 422)"))
