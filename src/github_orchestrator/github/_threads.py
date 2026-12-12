@@ -1,5 +1,6 @@
 import logging
 import subprocess
+from collections import Counter
 from collections.abc import Sequence
 from dataclasses import replace
 from typing import Any
@@ -472,22 +473,76 @@ def _taken_back_out(gh: Gh, pr: Pr, added: Sequence[int]) -> None:
                         comment_id, pr, exc)
 
 
+def _listed_in_review(gh: Gh, pr: Pr, review_id: int) -> list[dict[str, Any]]:
+    listed = gh.api(f"repos/{pr.repo}/pulls/{pr.number}/reviews/{review_id}/comments",
+                    paginate=True)
+    if not isinstance(listed, list):
+        return []
+    return [comment for comment in listed if isinstance(comment, dict)]
+
+
+def _identity(comment: dict[str, Any]) -> tuple[Any, Any, Any]:
+    return comment.get("path"), comment.get("line"), comment.get("body")
+
+
+def _added_without_an_answer(gh: Gh, pr: Pr, review_id: int, before: set[Any],
+                             sent: set[tuple[Any, Any, Any]]) -> list[int]:
+    try:
+        listed = _listed_in_review(gh, pr, review_id)
+    except (GhError, subprocess.TimeoutExpired, ValueError) as exc:
+        log.warning("could not read the pending review of %s to take a timed-out "
+                    "comment back out: %s", pr, exc)
+        return []
+    return [comment["id"] for comment in listed
+            if comment.get("id") not in before and _identity(comment) in sent]
+
+
+def _sent_after_all(gh: Gh, pr: Pr, review_id: int) -> dict[str, Any] | None:
+    try:
+        review = gh.api(f"repos/{pr.repo}/pulls/{pr.number}/reviews/{review_id}")
+    except (GhError, subprocess.TimeoutExpired, ValueError) as exc:
+        log.warning("could not tell whether review %d on %s went out: %s",
+                    review_id, pr, exc)
+        return None
+    if not isinstance(review, dict) or review.get("state") in (None, "PENDING"):
+        return None
+    return review
+
+
 def _submitted_pending_review(gh: Gh, pr: Pr, pending: tuple[str, int], verdict: Verdict,
                               body: str | None,
                               comments: Sequence[tuple[Location, str]]) -> object:
     node_id, review_id = pending
+    before = _listed_in_review(gh, pr, review_id)
+    already_there = Counter(_identity(comment) for comment in before)
     added: list[int] = []
     try:
         for where, text in comments:
+            identity = (where.path, where.line, text)
+            if already_there[identity]:
+                already_there[identity] -= 1
+                continue
             added.append(_added_to_pending_review(gh, pr, node_id, where, text))
-    except (GhError, subprocess.TimeoutExpired):
+    except subprocess.TimeoutExpired:
+        unanswered = _added_without_an_answer(
+            gh, pr, review_id, {comment.get("id") for comment in before},
+            {(where.path, where.line, text) for where, text in comments})
+        _taken_back_out(gh, pr, list(dict.fromkeys([*added, *unanswered])))
+        raise
+    except GhError:
         _taken_back_out(gh, pr, added)
         raise
     submitted: dict[str, Any] = {"event": verdict.value}
     if body is not None:
         submitted["body"] = body
-    return gh.api_json(f"repos/{pr.repo}/pulls/{pr.number}/reviews/{review_id}/events",
-                       submitted)
+    try:
+        return gh.api_json(f"repos/{pr.repo}/pulls/{pr.number}/reviews/{review_id}/events",
+                           submitted)
+    except (GhError, subprocess.TimeoutExpired):
+        sent = _sent_after_all(gh, pr, review_id)
+        if sent is None:
+            raise
+        return sent
 
 
 def post_review(gh: Gh, pr: Pr, head: str, verdict: Verdict,
@@ -519,12 +574,8 @@ def post_review(gh: Gh, pr: Pr, head: str, verdict: Verdict,
 
 
 def _review_comments(gh: Gh, pr: Pr, review_id: int) -> tuple[ReviewComment, ...]:
-    listed = gh.api(f"repos/{pr.repo}/pulls/{pr.number}/reviews/{review_id}/comments",
-                    paginate=True)
-    if not isinstance(listed, list):
-        return ()
     return tuple(ReviewComment(path=comment.get("path"), comment=_rest_comment(comment))
-                 for comment in listed if isinstance(comment, dict))
+                 for comment in _listed_in_review(gh, pr, review_id))
 
 
 def comment_on_pr(gh: Gh, pr: Pr, body: str) -> PostedComment:
