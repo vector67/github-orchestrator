@@ -1201,12 +1201,14 @@ class ManagerPanelsProvider(Provider):
                status_files: StatusFiles, command_files: CommandFiles,
                dashboards: DashboardSource, agent_changes: AgentChanges, history: History,
                pr_processes: PrProcesses, pr_work: PrWork,
-               change_detection: ChangeDetection) -> ManagerPanels:
+               change_detection: ChangeDetection,
+               working_copies: WorkingCopies) -> ManagerPanels:
         return FilePanels(config_of, wiring.run, monotonic, status_files=status_files,
                           command_files=command_files, dashboards=dashboards,
                           agent_changes=agent_changes, history=history,
                           pr_processes=pr_processes, pr_work=pr_work,
-                          change_detection=change_detection)
+                          change_detection=change_detection,
+                          working_copies=working_copies)
 
 
 @dataclass(frozen=True)

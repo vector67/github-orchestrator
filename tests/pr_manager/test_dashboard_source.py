@@ -13,7 +13,7 @@ from github_orchestrator.board_api.interface import (
     WorktreeCleanUp,
 )
 from github_orchestrator.conversation import ConversationManagerFactory
-from github_orchestrator.domain import AuthorKind
+from github_orchestrator.domain import AuthorKind, Sha
 from github_orchestrator.pr_processes import PrProcesses
 from github_orchestrator.pr_processes.fake import FakePrProcesses
 from github_orchestrator.wiring import dashboard_source_wiring
@@ -362,8 +362,8 @@ def test_a_worktree_has_diverged_when_each_side_holds_commits_the_other_lacks(
     assert unmanaged.diverged is diverged
 
 
-def _worktree_on_origin(tmp_path):
-    copies = FakeWorkingCopies()
+def _worktree_on_origin(tmp_path, copies=None):
+    copies = FakeWorkingCopies() if copies is None else copies
     base = copies.add_repo(tmp_path / "repo", {"a": "0\n"}, "init")
     copies.add_worktree(tmp_path, BRANCH)
     copies.place(THE_PR, tmp_path)
@@ -386,6 +386,66 @@ def test_a_worktree_origin_dropped_commits_from_has_diverged(settings, tmp_path)
 
     assert ([commit.subject for commit in unmanaged.unpushed_commits or ()],
             unmanaged.diverged) == (["soon dropped"], True)
+
+
+def test_a_force_push_dropping_the_boards_push_reads_as_diverged_before_anything_fetches(
+        settings, tmp_path):
+    copies = _worktree_on_origin(tmp_path)
+    kept = copies.origin[BRANCH]
+    copies.commit(tmp_path, {"c": "2\n"}, "pushed from the board")
+    assert copies.checkout(THE_PR).push() is None
+    copies.origin[BRANCH] = kept
+    seed(settings, polled_pr(head_sha=kept))
+
+    _, unmanaged = _both(settings, tmp_path, working_copies=copies)
+
+    assert ([commit.subject for commit in unmanaged.unpushed_commits or ()],
+            unmanaged.diverged) == (["pushed from the board"], True)
+
+
+class _ResetDuringARead(FakeWorkingCopies):
+    def __init__(self):
+        super().__init__()
+        self.reset_after: int | None = None
+
+    def commits_since(self, worktree, sha, *, behind=False, beyond_origin=False):
+        listed = super().commits_since(worktree, sha, behind=behind, beyond_origin=beyond_origin)
+        self._read(worktree)
+        return listed
+
+    def _origin_dropped(self, worktree, origin, head):
+        dropped = super()._origin_dropped(worktree, origin, head)
+        self._read(worktree)
+        return dropped
+
+    def _read(self, worktree):
+        if self.reset_after is None:
+            return
+        self.reset_after -= 1
+        if self.reset_after == 0:
+            self.reset_after = None
+            assert self.checkout(THE_PR).reset_to_origin(BRANCH, Sha(self.head_of(worktree))) is None
+
+
+@pytest.mark.parametrize("reads", [1, 2, 3, 4])
+def test_a_reset_landing_between_the_dashboards_reads_shows_the_worktree_before_or_after_it(
+        settings, tmp_path, reads):
+    copies = _worktree_on_origin(tmp_path, _ResetDuringARead())
+    kept = copies.origin[BRANCH]
+    copies.commit(tmp_path, {"c": "2\n"}, "soon dropped")
+    assert copies.checkout(THE_PR).push() is None
+    copies.origin[BRANCH] = kept
+    assert copies.checkout(THE_PR).fetch(None) is None
+    seed(settings, polled_pr(head_sha=kept))
+    manager = manager_over(settings, None, worktree=tmp_path, is_author=True,
+                           pr_processes=_windows_at(tmp_path), working_copies=copies)
+    manager.run()
+    copies.reset_after = reads
+
+    shown = manager.container.get(Dashboards).dashboard(THE_PR)
+
+    assert ([commit.subject for commit in shown.unpushed_commits or ()], shown.diverged) in (
+        (["soon dropped"], True), ([], False))
 
 
 def test_the_boards_own_push_leaves_nothing_unpushed_before_the_next_poll(settings, tmp_path):

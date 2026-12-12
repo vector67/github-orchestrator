@@ -2,6 +2,8 @@ import logging
 import subprocess
 from pathlib import Path
 
+from github_orchestrator.working_copies._worktree import fetch_branch
+
 log = logging.getLogger(__name__)
 
 HeadState = tuple[str, str]
@@ -100,6 +102,7 @@ class GitStatus:
     def __init__(self) -> None:
         self._answers: dict[tuple[Path, str], tuple[HeadState, str, str]] = {}
         self._unfetched: set[tuple[Path, str]] = set()
+        self._caught_up: set[tuple[Path, str, str]] = set()
 
     def _git(self, worktree: Path, question: str, *args: str) -> str | None:
         state = head_state(worktree)
@@ -137,7 +140,7 @@ class GitStatus:
                 return self._not_on_any_remote(worktree, behind=behind)
             self._unfetched.discard((worktree, sha))
         branch = self.current_branch(worktree) if beyond_origin and not behind else None
-        tracked = None if branch is None else _origin_tip(worktree, branch)
+        tracked = None if branch is None else self._tracked(worktree, branch, sha)
         beyond = (f"^{tracked}",) if tracked and tracked != sha else ()
         span = f"HEAD..{sha}" if behind else f"{sha}..HEAD"
         listed = self._git(worktree, "behind" if behind else "since", "log", "-z", "--format=%h %s",
@@ -148,6 +151,17 @@ class GitStatus:
             self._unfetched.add((worktree, sha))
             return self._not_on_any_remote(worktree, behind=behind)
         return tuple(listed.split("\0")[:-1])
+
+    def _tracked(self, worktree: Path, branch: str, polled: str) -> str | None:
+        tracked = _origin_tip(worktree, branch)
+        if tracked is None or tracked == polled or (worktree, polled, tracked) in self._caught_up:
+            return tracked
+        self._caught_up.add((worktree, polled, tracked))
+        try:
+            fetch_branch(worktree, branch)
+        except RuntimeError as exc:
+            log.warning("could not fetch %s to compare it with the polled head: %s", branch, exc)
+        return _origin_tip(worktree, branch)
 
     def _not_on_any_remote(self, worktree: Path, *, behind: bool) -> tuple[str, ...] | None:
         if behind:

@@ -1,4 +1,5 @@
 from collections.abc import Mapping, Sequence
+from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
@@ -253,6 +254,8 @@ class PrCheckout(Protocol):
     def reset_to_origin(self, branch: str, seen: Sha) -> ResetRefused | None: ...
 
     def origin_dropped(self) -> bool: ...
+
+    def serialized(self) -> AbstractContextManager[None]: ...
 
     def base_standing(self, base_branch: str | None) -> BaseStanding | None: ...
 
