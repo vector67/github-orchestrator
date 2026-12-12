@@ -97,7 +97,14 @@ def test_the_watcher_says_when_it_last_polled_and_when_it_polls_next():
         "next_poll_at": "2026-09-28T10:00:41+00:00", "overdue": False, "last_error": None,
         "mentions_error": None, "last_error_cause": None, "mentions_error_cause": None,
         "last_error_fault": None, "mentions_error_fault": None, "hidden_repo": None,
-        "account": "octocat", "config_path": "/home/octocat/config.toml"}
+        "account": "octocat", "config_path": "/home/octocat/config.toml", "running": True}
+
+
+def test_the_watcher_says_it_is_not_running_while_no_process_holds_its_lock():
+    stopped = Health(alive=False, polled_at=NOW - timedelta(seconds=19), read_at=NOW,
+                     last_error=None, polls_every=MINUTE)
+
+    assert runs_read(health=stopped).json()["watcher"]["running"] is False
 
 
 def test_the_poll_time_is_the_heartbeat_stamp_whenever_the_health_was_read():

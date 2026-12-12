@@ -10658,6 +10658,9 @@
        "type": "null"
       }
      ]
+    },
+    "running": {
+     "type": "boolean"
     }
    },
    "required": [
@@ -10672,7 +10675,8 @@
     "mentions_error_fault",
     "hidden_repo",
     "account",
-    "config_path"
+    "config_path",
+    "running"
    ],
    "type": "object"
   },

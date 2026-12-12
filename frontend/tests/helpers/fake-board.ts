@@ -675,6 +675,7 @@ export function runLedger(
       hidden_repo: null,
       account: 'octocat',
       config_path: '/home/octocat/config.toml',
+      running: true,
       ...over.watcher,
     },
     today: { runs: 0, cost_usd: null, unpriced: 0, ...over.today },

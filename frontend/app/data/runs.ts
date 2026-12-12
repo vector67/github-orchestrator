@@ -88,6 +88,7 @@ export function pollOf(
   now: number,
 ): Said {
   if (state && state !== 'watching') return STATE_WORDS[state];
+  if (!watcher.running) return { text: 'watcher not running', alarm: true };
   const polled = watcher.polled_at;
   if (watcher.last_error) {
     if (watcher.last_error_cause === 'network') {
@@ -171,8 +172,12 @@ export function factsOf(
     today.cost_usd !== null && today.unpriced
       ? `, ${today.unpriced} without a cost`
       : '';
+  const stateWords =
+    state === 'watching' && !watcher.running
+      ? { text: 'not running', alarm: true }
+      : state && STATE_WORDS[state];
   const facts: Fact[] = [
-    ...(state ? [{ label: 'Watcher', ...STATE_WORDS[state] }] : []),
+    ...(stateWords ? [{ label: 'Watcher', ...stateWords }] : []),
     {
       label: 'Last poll',
       text: polled ? agedAt(polled, now) : 'none yet',

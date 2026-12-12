@@ -442,6 +442,9 @@ class WatcherHealth(BaseModel):
                     "Null otherwise.")
     account: str = Field(description="The GitHub account the watcher polls as.")
     config_path: str = Field(description="Where the config file the operator edits is.")
+    running: bool = Field(
+        description="Whether a watcher process holds the watcher's lock. False while "
+                    "none runs, so no poll is coming until one is started.")
 
 
 class NewestRelease(BaseModel):

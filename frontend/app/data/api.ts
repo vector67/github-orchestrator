@@ -1471,6 +1471,7 @@ export interface WatcherHealth {
   hidden_repo: string | null;
   account: string;
   config_path: string;
+  running: boolean;
 }
 
 export interface WitnessProgress {
