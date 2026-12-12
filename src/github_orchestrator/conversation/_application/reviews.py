@@ -21,9 +21,10 @@ def send_reviews(pr: Pr, ports: Ports) -> None:
         if review.state != OperationState.PENDING:
             continue
         try:
-            sent = _sent(ports, review)
-            with ports.records.update_reviews() as held:
-                held.save(sent)
+            with ports.records.sending():
+                sent = _sent(ports, review)
+                with ports.records.update_reviews() as held:
+                    held.save(sent)
         except Exception:
             log.exception("The review %s for %s failed; it will be retried "
                           "on the next drain", review.id, pr)

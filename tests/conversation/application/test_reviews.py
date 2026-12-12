@@ -1,6 +1,8 @@
 from collections.abc import Callable
 from typing import Any
 
+import pytest
+
 from github_orchestrator.conversation import (
     ConversationState,
     Denied,
@@ -20,8 +22,11 @@ from tests.conversation.support import (
     diff_over,
     drain,
     hear,
+    sigterm,
+    stopped_by_sigterm,
     world,
 )
+from tests.thread_records.support import disk_thread_records
 
 THE_PR = a_pr(PR, REPO)
 
@@ -32,6 +37,19 @@ class ReviewRefused(FakeGitHub):
     def post_review(self, pr, head, verdict, body, comments):
         raise GhError("HTTP 422: Pull request review thread line must be part "
                       "of the diff")
+
+
+class StoppedAsGitHubAnswers(FakeGitHub):
+    def __init__(self) -> None:
+        super().__init__()
+        self.stop = False
+
+    def post_review(self, pr, head, verdict, body, comments):
+        sent = super().post_review(pr, head, verdict, body, comments)
+        if self.stop:
+            self.stop = False
+            sigterm()
+        return sent
 
 
 def _reviewing(settings, github=None):
@@ -95,6 +113,28 @@ def test_six_enrolled_drafts_go_out_as_one_review_and_each_is_posted(settings):
     assert sorted(review.drafts) == sorted(draft.key for draft in drafts)
     assert here.github.thread(f"PRR_{review.posted_review}").comments[0].body == "a few things"
     assert review.settled_at == NOW
+
+
+def test_a_review_github_took_as_the_manager_was_stopped_is_not_submitted_again(
+    settings, tmp_path,
+):
+    github = StoppedAsGitHubAnswers()
+    here = world(settings, github=github, clock=at(NOW),
+                 thread_records=disk_thread_records(tmp_path / "threads"))
+    here.github.add_pr(THE_PR)
+    diff_over(here, "billing/invoice_writer.py")
+    threads = here.threads()
+    for number in (1, 2, 3):
+        _draft(threads, number)
+    _request_review(threads)
+    github.stop = True
+
+    with stopped_by_sigterm(), pytest.raises(SystemExit):
+        drain(threads)
+    drain(threads)
+
+    assert len(here.github.pr_state(THE_PR).reviews) == 1
+    assert _review(threads).state is OperationState.APPLIED
 
 
 def test_a_draft_sent_in_a_review_records_the_commit_it_was_made_on(settings):
